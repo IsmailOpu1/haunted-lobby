@@ -625,7 +625,7 @@ namespace Haunted.Game
                     Show(letter, false);
                     letter.GetComponent<Collider>().enabled = false;
                     // The fire's light comes out of the grate: where it was, it burned a white spot on the mantel.
-                    light.transform.localPosition = P(0, 0.42, 0.8);
+                    light.transform.localPosition = P(0, 0.62, 0.95);
                     return fancy = new CursedLetter(g, hook, thread);
                 } },
             };

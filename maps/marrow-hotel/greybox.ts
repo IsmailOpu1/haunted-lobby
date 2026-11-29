@@ -464,13 +464,14 @@ export const marrowHotelGreybox = buildMap({
           trial: {
             item: "lighter",
             missing: "You need something to light it with.",
-            // The office desk, and tables in the Front and West Corridors, the Ballroom and the fuse room.
+            // Clear of what else is there: the office desk, a side table in the Front Corridor, the West
+            // Corridor's bench, the refreshment table and the fuse room's workbench.
             places: [
-              { x: -20, z: 11.7, heightM: 0.83 },
-              { x: 2.1, z: 1.75, heightM: 0.55 },
-              { x: -9.2, z: -3.5, heightM: 0.76 },
-              { x: -22.4, z: -11, heightM: 0.76 },
-              { x: 16.6, z: -18.1, heightM: 0.85 },
+              { x: -20.15, z: 12.06, heightM: 0.83 },
+              { x: 1.98, z: 2.42, heightM: 0.55 },
+              { x: -11.1, z: -6.4, heightM: 0.45 },
+              { x: -22.18, z: -11.45, heightM: 0.76 },
+              { x: 16.42, z: -18.5, heightM: 0.85 },
             ],
           },
         },
