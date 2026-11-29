@@ -24,7 +24,7 @@ where they say nothing; the owner can change any of them. All numbers go in `sha
 | 9 | N7 | The guest who isn't there | Guest Room 3 (default) | nothing: your camera | top notch; camera in the inventory |
 | 10 | N3 | The phone that rings | Upper Corridor (default) | nothing | must be of use in the game |
 | 11 | W2 | Repair the servants' bells | Kitchen, where the bell board hangs (default) | wire | AAA |
-| 12 | W5 | Tune the spirit radio | Guest Room 2 (default); aerial in Guest Room 4 | nothing | AAA |
+| 12 | W5 | Tune the spirit radio | Guest Room 2 (default); aerial in the Guest Corridor just outside | nothing | AAA |
 | 13 | W6 | Rebuild the guest register | Restaurant (default) | 4 torn pages | better everything |
 | 14 | W7 | Trap the lost soul | **see conflict 1** | bottle (in the same room) | better everything |
 | 15 | E1 | Restore the power | Service Room, fuse room (default) | a fuse | a solo task |
@@ -55,7 +55,8 @@ where they say nothing; the owner can change any of them. All numbers go in `sha
    each delivered item and finished step; only the hands-on step under way restarts.
 5. **Two-player tasks must not block the night**, nor a solo test. N3: the number is dialled at
    another phone, by a friend you tell, or by you if you run there. W5: the aerial keeps its
-   position, so one person can do both ends, slowly. A partner is faster, never required.
+   position, so one person can do both ends, slowly. A partner is faster, never required. Voices carry
+   15 m (25 m shouted): W5's aerial is within that, and N3's second phone must be too.
 6. **Lost items.** Downed, dead or voted out: your errand items drop where you are. Leaving the
    game: they return to where they lay. A Wisp touches nothing but tasks (GDD 17), so it needs no
    item and only does the hands-on step.
@@ -77,8 +78,10 @@ where they say nothing; the owner can change any of them. All numbers go in `sha
 The owner: "some big space", with room to grow for later features and maps. Salt, camera and its film,
 fetched things **and the relic** all go in it.
 
-- **The bag:** 16 slots (config), opened with I (B is taken). The game does not pause: the ghost can come.
-- **Quick slots:** 5 at the bottom of the screen, on the number keys and the wheel; you choose what sits there.
+- **15 slots** (the owner's; 3 rows of 5, default). **The bottom row of 5 is always on the screen.** Pressing the
+  bag key (I; B is taken) slides the other two rows up from it; pressing it again slides them down. Esc
+  or being hit also closes it (default). The game does not pause: the ghost can come.
+- The number keys 1 to 5 and the wheel choose from the bottom row. Drag things between slots while it is open.
 - The chosen thing is **seen in your hand**, and by others. E picks up, G drops, left click uses. Beside
   a friend, a key gives them the item (default).
 - **Built to grow:** an item is data (name, picture, model, stack size, slots, weight, what it does), so a
@@ -112,13 +115,35 @@ false, so silence never exposes them. Anyone near hears that lie too, which can 
 config distance, in that room or the corridor beside it. Everyone else gets nothing, so you must be told,
 and the one telling you may be lying. The possessed hear it too if they stand there.
 
-| | W2 servants' bells | W5 spirit radio |
-|---|---|---|
-| Why it is tricky | several wires, all alike: pull one and listen for which bell moves; a wrong joint sparks and undoes the last one | two dials and the aerial fight each other: the true signal drifts and false voices sit beside it |
-| How long (default, tuned in Practice) | about 60 to 90 s | about 60 to 90 s |
-| Danger while you work | each test ring can be heard by the ghost | the static can be heard by the ghost |
-| What you get | the board shows the room, only to those who can see or hear it, for 30 s | the room once, as it was 5 s ago |
-| Limits | silent in a hunt | silent in a hunt |
+**W2, step by step** (default numbers, in config, tuned in Practice; 60 to 90 s)
+
+1. Fetch the coil of wire. Use it at the bell board in the Kitchen: 6 bells, each with a room's name; 4 are dead.
+2. Four cut wires hang there, all alike. Pull one: somewhere on the board a bell **trembles** for a moment.
+   The draught makes another tremble too; the real one moves in time with your pull, so pull twice.
+3. Bring that wire to its bell and twist the joint 3 turns. Each joint gives one soft ring (the ghost hears a little).
+4. A wrong bell: the spring snaps, a loud clang (the ghost hears), and your last good joint comes undone.
+5. All 4 joined: pull the master cord. Every bell shakes once. **The task is done; the bar fills.**
+
+**What it does:** for 30 s the board is alive. The bell of the room the ghost is in moves and rings, and changes
+as it moves. Players in the Kitchen or the East Corridor by its door hear it, but **the room's name is read
+only on the board**. On another floor or in a corridor the bell marked with that floor rings. Each joint is kept if you leave.
+
+**W5, step by step** (the same; 60 to 90 s)
+
+1. Switch on the old radio in Guest Room 2. Static (the ghost hears it within a few metres while you work).
+2. Turn the dial: three voices hide in it and drift slowly. **Knock on the wood twice; only the true one knocks back.**
+3. Found it: it is too faint. Go to the aerial in the Guest Corridor and turn it until the hum is purest. One
+   player turns while the other listens and says "more, more, stop"; alone, you turn, go back and listen.
+4. Back at the dial: follow the drift and hold the true voice for 6 s. Lose it and the 6 s start again.
+5. A false voice held for 6 s: the radio screams, the ghost hears it, and the aerial spins round.
+6. Held: the static stops dead. **The task is done; the bar fills.** The aerial and the found voice are kept if you leave.
+
+**What it does:** after a second of silence a dead voice says, once, the room where the ghost was 5 s ago. Only
+players in Guest Room 2 or that part of the Guest Corridor hear it. There is no text or replay (subtitles,
+if on, show only to those same players).
+
+**Both:** in a hunt they stay silent and speak when it ends. A possessed player's fake one ends the same
+way but names a room the ghost is not in.
 
 Since these take longer, nobody is dealt both (default).
 
