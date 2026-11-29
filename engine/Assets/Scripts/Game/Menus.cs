@@ -730,7 +730,7 @@ namespace Haunted.Game
             var table = new VisualElement();
             table.AddToClassList("controls");
             KeyRow(table, "Mouse", "Look");
-            KeyRow(table, "Mouse button", "Flashlight on / off; with the camera raised, take the photo; at a task, your hand (point, hold to grab, move to work)");
+            KeyRow(table, "Mouse button", "Use what is in your hand (pour salt, take a photo), or the flashlight; at a task, your hand (point, hold to grab, move to work)");
             keyRows = new VisualElement();
             keyRows.AddToClassList("key-rows");
             table.Add(keyRows);
