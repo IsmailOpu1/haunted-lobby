@@ -301,6 +301,50 @@ namespace Haunted.Game
             {
                 case "strike": { var b = New(0.25); Noise(b, Filter.BandPass, Fixed(3000), 1, Tone(0.3, 0.25, 0), 0, 0.25); return b; }
                 case "fizz": { var b = New(0.4); Noise(b, Filter.HighPass, Fixed(5000), Math.Pow(10, 1 / 20.0), Tone(0.12, 0.4, 0), 0, 0.4); return b; }
+                // The lighter (GDD 26.18): its lid clinking open and shut, the flint, the flame's puff.
+                case "lid":
+                {
+                    var b = New(0.22);
+                    Noise(b, Filter.BandPass, Fixed(4200), 3, Tone(0.5, 0.02, 0), 0, 0.02);
+                    Osc(b, Wave.Sine, Fixed(5230), Tone(0.11, 0.16, 0.004), 0.004, 0.18);
+                    Osc(b, Wave.Sine, Fixed(7410), Tone(0.06, 0.1, 0.004), 0.004, 0.12);
+                    Osc(b, Wave.Triangle, Fixed(2950), Tone(0.07, 0.06, 0.03), 0.03, 0.12);
+                    return b;
+                }
+                case "lidShut":
+                {
+                    var b = New(0.2);
+                    Noise(b, Filter.BandPass, Fixed(2600), 2, Tone(0.7, 0.035, 0), 0, 0.04);
+                    Osc(b, Wave.Triangle, Exp(1500, 700, 0, 0.05), Tone(0.22, 0.06, 0), 0, 0.07);
+                    Osc(b, Wave.Sine, Fixed(4480), Tone(0.06, 0.12, 0.004), 0.004, 0.14);
+                    return b;
+                }
+                case "flint":
+                {
+                    var b = New(0.16);
+                    for (int i = 0; i < 6; i++) Noise(b, Filter.BandPass, Fixed(4200 + i * 420), 2, Tone(0.34 - i * 0.03, 0.02, i * 0.013), i * 0.013, i * 0.013 + 0.02);
+                    return b;
+                }
+                case "flare":
+                {
+                    var b = New(0.5);
+                    Noise(b, Filter.BandPass, Exp(520, 180, 0.06, 0.45), 0.8, t => t < 0.12 ? ExpAt(0.0001, 0.34, 0.06, 0.12, t) : ExpAt(0.34, 0.0001, 0.12, 0.45, t), 0.06, 0.45);
+                    return b;
+                }
+                case "catch":
+                {
+                    // Paper catching and burning away: a puff, a low breath of fire, and dry crackles.
+                    var b = New(5);
+                    Noise(b, Filter.BandPass, Exp(700, 260, 0, 0.6), 0.7, t => t < 0.12 ? ExpAt(0.0001, 0.5, 0, 0.12, t) : ExpAt(0.5, 0.0001, 0.12, 0.7, t), 0, 0.7);
+                    Noise(b, Filter.BandPass, Fixed(240), 0.6, t => t < 0.5 ? ExpAt(0.0001, 0.2, 0.1, 0.5, t) : ExpAt(0.2, 0.0001, 3, 4.6, Math.Max(3, t)), 0.1, 4.6);
+                    var dice = new System.Random(11);
+                    for (int i = 0; i < 46; i++)
+                    {
+                        double at = 0.2 + dice.NextDouble() * 4.1, loud = 0.1 + 0.22 * dice.NextDouble() * dice.NextDouble();
+                        Noise(b, Filter.BandPass, Fixed(1600 + 3800 * dice.NextDouble()), 2.5, Tone(loud, 0.018, at), at, at + 0.02);
+                    }
+                    return b;
+                }
                 case "tick": return Simple(Wave.Triangle, Fixed(1800), 0.12, 0.03);
                 case "click": return Simple(Wave.Triangle, Fixed(900), 0.18, 0.06);
                 case "wrong": return Simple(Wave.Square, Exp(140, 80, 0, 0.2), 0.2, 0.2);

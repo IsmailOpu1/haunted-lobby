@@ -34,6 +34,8 @@ namespace Haunted.Game
         public Play Play;
         /// <summary>A noise the ghost can hear (Game limits how often it is sent).</summary>
         public Action Noise;
+        /// <summary>What your hands hold, for a tool drawn as the torch is.</summary>
+        public HeldTorch Held;
     }
 
     public abstract class HandsTask
@@ -47,6 +49,8 @@ namespace Haunted.Game
         public virtual bool Glows(string part) { return CanHold(part); }
         public abstract void Update(HandsFrame f);
         public virtual void SetFound() { }
+        /// <summary>The tool is in your hand, so your hands are drawn while you work.</summary>
+        public virtual bool HandsShown { get { return false; } }
 
         protected static readonly System.Random Dice = new System.Random();
         protected static double Random() { return Dice.NextDouble(); }
@@ -83,8 +87,10 @@ namespace Haunted.Game
             return tool;
         }
 
-        public static HandsTask Create(HandsModel model, HandsEvents events)
+        /// <summary>trial: the task's new version (GDD 26.18).</summary>
+        public static HandsTask Create(HandsModel model, HandsEvents events, bool trial = false)
         {
+            if (trial && model.Kind == "letter") return new LighterLetterTask((LetterModel)model, events);
             switch (model.Kind)
             {
                 case "candelabra": return new CandelabraTask((CandelabraModel)model, events);
@@ -234,6 +240,86 @@ namespace Haunted.Game
             flame.SetActive(logic.Match.Lit);
             light.intensity = logic.Match.Lit ? (float)TOOL_LIGHT : 0;
             model.SetLetter(logic.Sway, logic.Heat / HandsConfig.N("letter", "catchSec"), logic.Burned / HandsConfig.N("letter", "burnSec"));
+        }
+    }
+
+    /// <summary>Burn the cursed letter with the lighter you fetched (GDD 26.18), being tried.</summary>
+    public class LighterLetterTask : HandsTask
+    {
+        /// <summary>The tip of the flame is on the crosshair, this far from your eye: where it points is where it burns.</summary>
+        const float DepthM = 0.4f, FlameM = 0.034f, FlameWideM = 0.015f;
+        const float RaiseSec = 0.45f, LowerM = 0.26f, StrikeSec = 0.16f, StrikeM = 0.012f;
+        const float LeanPerRad = 0.16f, LightIntensity = 1.1f, LightRangeM = 3.2f, HandLight = 0.22f, HandLightRangeM = 0.6f;
+        /// <summary>The lighter turned a little, so its side and the wheel are seen.</summary>
+        const float YawDeg = -24;
+        public readonly LetterModel model;
+        public readonly LighterLogic logic;
+        readonly CursedLetter letter;
+        readonly Lighter lighter;
+        readonly Flame flame;
+        readonly Light worldLight, handLight;
+        float raised, level, strike = 1, lean, lastYaw;
+        int strikes;
+        bool yawKnown;
+        public override string Hint { get { return logic.Caught ? "It burns." : "Hold the mouse button and flick down to strike the lighter. Keep its flame just under the swaying letter until it catches. Turn slowly, or it goes out."; } }
+        public LighterLetterTask(LetterModel m, HandsEvents e)
+        {
+            model = m;
+            letter = m.Fancy();
+            logic = new LighterLogic(e.Play, Random);
+            Tool = new GameObject("Lighter in hand").transform;
+            lighter = new Lighter(Tool);
+            lighter.Root.localRotation = Quaternion.Euler(0, YawDeg, 0);
+            flame = new Flame(Tool, FlameWideM, FlameM, 0.4f);
+            if (e.Held != null) e.Held.Work(Tool, true);
+            worldLight = MakeLight(LightIntensity, LightRangeM, 1);
+            handLight = MakeLight(HandLight, HandLightRangeM, HeldTorch.LightLayer);
+        }
+
+        Light MakeLight(float intensity, float range, uint layers)
+        {
+            var lg = new GameObject("Light");
+            lg.transform.SetParent(Tool, false);
+            var light = lg.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = Hex(0xffa850);
+            light.range = range;
+            light.intensity = 0;
+            light.shadows = LightShadows.None;
+            lg.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>().renderingLayers = layers;
+            return light;
+        }
+
+        public override bool Done { get { return logic.Done; } }
+        public override bool HandsShown { get { return true; } }
+        public override bool CanHold(string part) { return false; }
+        public override void Update(HandsFrame f)
+        {
+            float dt = (float)f.Dt;
+            double now = Time.timeAsDouble;
+            logic.Update(f.Dt, DistanceToRay(f.Ray, model.Bottom.position) < HandsConfig.N("lighter", "aimM"), f.Holding, f.DragY, f.LookSpeed);
+            letter.Set(logic.Sway, logic.HeatShare, logic.BurnedShare);
+            if (logic.Strikes != strikes) { strikes = logic.Strikes; strike = 0; lighter.Strike(); }
+            lighter.Update(dt, logic.Open);
+            raised = Mathf.MoveTowards(raised, logic.Caught ? 0 : 1, dt / RaiseSec);
+            strike = Mathf.Min(1, strike + dt / StrikeSec);
+            level = Mathf.MoveTowards(level, logic.Lit ? 1 : 0, dt * (logic.Lit ? 5 : 12));
+            // The flame leans away from the way you turn.
+            float yaw = Mathf.Atan2(f.Ray.direction.x, f.Ray.direction.z);
+            float turned = yawKnown && dt > 0 ? Mathf.DeltaAngle(lastYaw * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg) * Mathf.Deg2Rad / dt : 0;
+            lastYaw = yaw;
+            yawKnown = true;
+            lean += (Mathf.Clamp(-turned * LeanPerRad, -0.6f, 0.6f) - lean) * Mathf.Min(1, dt * 9);
+            float ease = raised * raised * (3 - 2 * raised), jolt = Mathf.Sin(strike * Mathf.PI);
+            var wick = lighter.Root.localRotation * lighter.Wick.localPosition;
+            Tool.localPosition = new Vector3(-wick.x, -wick.y - FlameM * 0.85f - jolt * StrikeM - (1 - ease) * LowerM, DepthM) + new Vector3(Mathf.Sin((float)(now % 600) * 1.1f) * 0.0012f, 0, 0);
+            Tool.localRotation = Quaternion.Euler(jolt * 5 + (1 - ease) * 25, 0, 0);
+            flame.At.localPosition = new Vector3(wick.x, wick.y, wick.z);
+            flame.Set(level, now, lean);
+            worldLight.transform.localPosition = handLight.transform.localPosition = wick + new Vector3(0, FlameM * 0.6f, -0.01f);
+            float flicker = Options.Photosensitive ? 1 : 1 + 0.05f * Mathf.Sin((float)(now % 600) * 11) + 0.03f * Mathf.Sin((float)(now % 600) * 23);
+            worldLight.intensity = LightIntensity * level * flicker;
+            handLight.intensity = HandLight * level * flicker;
         }
     }
 
@@ -585,6 +671,8 @@ namespace Haunted.Game
         /// <summary>The mouse button is down: the hands get the mouse, not the view.</summary>
         public bool Grabbing { get { return task != null && holding; } }
         public string Hint { get { return task != null ? task.Hint : null; } }
+        /// <summary>You work with a tool in your hand: the hands stay drawn.</summary>
+        public bool HandsShown { get { return task != null && task.HandsShown; } }
 
         public void Start(HandsTask t, double yaw, double pitch)
         {

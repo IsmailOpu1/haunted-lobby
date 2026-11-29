@@ -23,6 +23,7 @@ namespace Haunted.Game
                 Box(thing, 0x1c1a18, 0.5f, Vector3.zero, new Vector3(0.15f, 0.1f, 0.08f));
                 Box(thing, 0x8a7a50, 0.3f, new Vector3(0, 0, 0.05f), new Vector3(0.06f, 0.06f, 0.04f));
             }
+            else if (kind == "lighter") new Lighter(thing.transform);
             else if (kind == "relic") Box(thing, 0xe0b24a, 0.3f, Vector3.zero, Vector3.one * 0.14f);
             else
             {
@@ -99,7 +100,10 @@ namespace Haunted.Game
                     thing.transform.SetParent(root);
                     fetched[i.Id] = thing;
                 }
-                thing.transform.position = Coords.Place(world, i.X, i.Z) + Vector3.up * Things.FloorM;
+                // A lighter lies flat on what it was left on; each its own way round.
+                bool flat = i.Kind == "lighter";
+                if (flat) thing.transform.rotation = Quaternion.Euler(0, (float)(i.X * 137 + i.Z * 71) % 360, 0) * Quaternion.Euler(90, 0, 0);
+                thing.transform.position = Coords.Place(world, i.X, i.Z) + Vector3.up * ((float)i.HeightM + (flat ? Lighter.DepthM / 2 + 0.001f : Things.FloorM));
             }
             foreach (var id in new List<string>(fetched.Keys))
             {

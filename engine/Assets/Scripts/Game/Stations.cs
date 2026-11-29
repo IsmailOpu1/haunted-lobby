@@ -25,7 +25,7 @@ namespace Haunted.Game
     public class StoveModel : HandsModel { public List<GameObject> Knobs; public Action<double[], double[]> SetKnobs; }
     public class ShuttersModel : HandsModel { public List<GameObject> Panels; public Action<double[]> SetOpen; }
     public class DigModel : HandsModel { public GameObject Soil; public Action<double, bool> SetDepth; }
-    public class LetterModel : HandsModel { public GameObject Letter; public Transform Bottom; public Action<double, double, double> SetLetter; }
+    public class LetterModel : HandsModel { public GameObject Letter; public Transform Bottom; public Action<double, double, double> SetLetter; /** The new letter, hung in the old one's place the first time it is asked for (GDD 26.18). */ public Func<CursedLetter> Fancy; }
     public class ClockModel : HandsModel { public GameObject Face; public int Target; public Action<double, double> SetHands; }
     public class BoilerModel : HandsModel { public List<GameObject> Wheel; public Action<double, double> SetValve; }
     public class PortraitsModel : HandsModel { public List<GameObject> Frames; public Action<double[]> SetTilt; }
@@ -578,7 +578,8 @@ namespace Haunted.Game
             var light = PointLight(g, 0xff7a30, FIRE_LIGHT_RANGE_M, 0, 0.5, 0.5);
             // The cursed letter hangs on a string from a hook under the mantel, swaying in the draught.
             var hook = Group(g, "Hook", 0, 1.1, 0.3);
-            Box(hook, 0.004, LETTER_DROP_M, 0.004, 0x8a8070, 0, -LETTER_DROP_M / 2, 0);
+            var thread = Box(hook, 0.004, LETTER_DROP_M, 0.004, 0x8a8070, 0, -LETTER_DROP_M / 2, 0);
+            CursedLetter fancy = null;
             var letter = Box(hook, 0.15, LETTER_HEIGHT_M, 0.004, PAPER, 0, -LETTER_DROP_M - LETTER_HEIGHT_M / 2, 0, "letter");
             // Where the flame must be: just under the letter's bottom edge.
             var bottom = Group(hook, "Bottom", 0, -LETTER_DROP_M - LETTER_HEIGHT_M - 0.02, 0);
@@ -599,18 +600,31 @@ namespace Haunted.Game
                 Root = g,
                 SetDone = done =>
                 {
-                    foreach (var f in flames) Show(f, done);
+                    foreach (var f in flames) Show(f, done && fancy == null);
+                    if (fancy != null)
+                    {
+                        if (fancy.SetDone(done)) light.intensity = done ? 3 : 0;
+                        return;
+                    }
                     light.intensity = done ? 3 : 0;
                     setLetter(0, 0, done ? 1 : 0);
                     if (!done) SetGlow(letter, Color.black);
                 },
                 Tick = time =>
                 {
+                    if (fancy != null) fancy.Tick(time);
                     if (light.intensity == 0) return;
+                    if (fancy != null && Options.Photosensitive) return;
                     light.intensity = (float)(3 + Math.Sin(time * 9) * 0.4 + Math.Sin(time * 23) * 0.3);
                     for (int i = 0; i < flames.Count; i++) flames[i].transform.localScale = new Vector3(1, (float)(1 + Math.Sin(time * 11 + i * 2) * 0.2), 1);
                 },
-                Hands = new LetterModel { Kind = "letter", Root = g, Letter = letter, Bottom = bottom, SetLetter = setLetter },
+                Hands = new LetterModel { Kind = "letter", Root = g, Letter = letter, Bottom = bottom, SetLetter = setLetter, Fancy = () =>
+                {
+                    if (fancy != null) return fancy;
+                    Show(letter, false);
+                    letter.GetComponent<Collider>().enabled = false;
+                    return fancy = new CursedLetter(g, hook, thread);
+                } },
             };
         }
 

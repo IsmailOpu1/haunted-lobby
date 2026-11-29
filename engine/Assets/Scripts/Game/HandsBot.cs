@@ -190,6 +190,7 @@ namespace Haunted.Game
         IEnumerator Solve(HandsTask task)
         {
             if (task is CandelabraTask) return Candelabra((CandelabraTask)task);
+            if (task is LighterLetterTask) return Letter((LighterLetterTask)task);
             if (task is LetterTask) return Letter((LetterTask)task);
             if (task is StoveTask) return Stove((StoveTask)task);
             if (task is ShuttersTask) return Shutters((ShuttersTask)task);
@@ -223,6 +224,16 @@ namespace Haunted.Game
                 yield return Aim(tips[i].position);
                 double held = 0;
                 while (t.logic.MatchLit && !t.logic.Lit[i] && held < 4) { held += Dt; yield return null; }
+            }
+        }
+
+        /// <summary>The new letter: strike the lighter, then follow the swaying bottom edge.</summary>
+        IEnumerator Letter(LighterLetterTask t)
+        {
+            while (!t.Done)
+            {
+                yield return Aim(t.model.Bottom.position);
+                if (!t.logic.Lit && !t.logic.Caught) yield return Strike();
             }
         }
 

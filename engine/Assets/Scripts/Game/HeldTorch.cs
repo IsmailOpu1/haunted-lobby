@@ -98,8 +98,19 @@ namespace Haunted.Game
         static readonly Vector3 CarryAt = new Vector3(-0.22f, -0.19f, 0.5f);
         /// <summary>So near the eye, a thing its true size would fill the corner.</summary>
         const float CarryScale = 0.6f;
+        /// <summary>A lighter is drawn its true size, in a hand: a little nearer the middle, so the hand is in view.</summary>
+        static readonly Vector3 CarryHandAt = new Vector3(-0.15f, -0.15f, 0.36f);
+        /// <summary>How far the gripped thing leans from lying along the view (as the torch does) to standing up (degrees).</summary>
+        const float GripDeg = 62, GripYawDeg = -12;
+        /// <summary>The middle of the torch's grip, which the fingers close round, in its own space.</summary>
+        static readonly Vector3 TorchGrip = new Vector3(0, 0, -0.057f);
         Transform carried;
+        Vector3 carryAt;
         readonly List<Renderer> carriedPieces = new List<Renderer>();
+        Transform working;
+        readonly List<Renderer> workingPieces = new List<Renderer>();
+        /// <summary>The layer and light layer of what is held, for a tool's own flame and light.</summary>
+        public const uint LightLayer = HeldLight;
 
         /// <summary>
         /// Holds a thing in the other hand (GDD 26.18), drawn and lit as the torch is: in the world's
@@ -111,9 +122,46 @@ namespace Haunted.Game
             carriedPieces.Clear();
             carried = thing != null ? thing.transform : null;
             if (carried == null) return;
+            bool inHand = thing.name == "Thing lighter";
+            if (inHand) AddHand(carried, GripAt);
+            carryAt = inHand ? CarryHandAt : CarryAt;
             carried.SetParent(root, false);
-            carried.localPosition = CarryAt;
-            carried.localScale = Vector3.one * CarryScale;
+            carried.localPosition = carryAt;
+            carried.localScale = Vector3.one * (inHand ? 1 : CarryScale);
+            Dress(thing, carriedPieces);
+        }
+
+        /// <summary>Where on the lighter the fingers close.</summary>
+        static readonly Vector3 GripAt = new Vector3(0, 0.012f, 0);
+
+        /// <summary>
+        /// Holds the tool you work with (GDD 26.18), until it is destroyed: drawn and lit as the torch,
+        /// in this camera's space. hand: where your other hand grips it, in its own space, or null.
+        /// </summary>
+        public void Work(Transform tool, bool hand)
+        {
+            working = tool;
+            workingPieces.Clear();
+            if (hand) AddHand(tool, GripAt);
+            tool.SetParent(root, false);
+            Dress(tool.gameObject, workingPieces);
+        }
+
+        /// <summary>Your other hand closed round a thing: your character's own torch hand, mirrored.</summary>
+        void AddHand(Transform thing, Vector3 at)
+        {
+            if (model == null) return;
+            var hand = Object.Instantiate(model, thing, false).transform;
+            hand.name = "Other hand";
+            foreach (var r in hand.GetComponentsInChildren<Renderer>(true))
+                r.gameObject.SetActive(r.name.StartsWith("hand") || r.name.StartsWith("sleeve"));
+            hand.localScale = new Vector3(-1, 1, 1);
+            hand.localRotation = Quaternion.Euler(-GripDeg, GripYawDeg, 0);
+            hand.localPosition = at - hand.localRotation * TorchGrip;
+        }
+
+        void Dress(GameObject thing, List<Renderer> pieces)
+        {
             foreach (var r in thing.GetComponentsInChildren<Renderer>(true))
             {
                 r.gameObject.layer = HauntedHeld.HeldLayer;
@@ -124,7 +172,7 @@ namespace Haunted.Game
                 r.reflectionProbeUsage = ReflectionProbeUsage.Simple;
                 r.allowOcclusionWhenDynamic = false;
                 r.probeAnchor = shown.transform;
-                carriedPieces.Add(r);
+                pieces.Add(r);
             }
         }
 
@@ -275,8 +323,10 @@ namespace Haunted.Game
             // given as the sRGB of the strength it should be.
             shown.intensity = Mathf.LinearToGammaSpace(StudioIntensity * lamps);
             shOne[0] = studioRead ? studioLight * (StudioIntensity * lamps) + fill : fill;
-            if (carried != null) carried.localPosition = CarryAt + sway;
-            foreach (var r in carriedPieces)
+            if (carried != null) carried.localPosition = carryAt + sway;
+            if (carried != null) carried.gameObject.SetActive(working == null);
+            foreach (var list in new[] { carriedPieces, workingPieces })
+            foreach (var r in list)
             {
                 if (r == null) continue;
                 r.GetPropertyBlock(block);

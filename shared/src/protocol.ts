@@ -288,4 +288,6 @@ export interface TaskEntry {
   name: string;
   room: string;
   done: boolean;
+  /** Its new version, still being tried (GDD 26.18). */
+  trial?: boolean;
 }

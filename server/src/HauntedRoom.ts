@@ -68,6 +68,7 @@ import {
   type Health,
   type JoinOptions,
   type MapData,
+  type TaskStationDef,
   type MoveInput,
   type MoveMode,
   type MoveState,
@@ -448,7 +449,10 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (DEBUG) {
       this.onMessage("debug", (client, msg: { nightTime?: number; down?: boolean; bleedLeft?: number; huntIn?: number; teleport?: { x: number; z: number }; giveTask?: string; hideRelicAt?: string; toggleGhost?: boolean; possessed?: boolean; startNow?: boolean; developPhotos?: boolean; curse?: boolean; meeting?: boolean; skipStep?: boolean; freezeClock?: boolean; startRitual?: boolean; openBasement?: boolean; mystery?: boolean; spawnItem?: string; trialTasks?: boolean }) => {
         // A room for trying new tasks (GDD 26.18), chosen before the night. Real rooms never are.
-        if (msg?.trialTasks && this.state.stage === "waiting") this.trialTasks = true;
+        if (msg?.trialTasks && this.state.stage === "waiting") {
+          this.trialTasks = true;
+          for (const id of this.sims.keys()) this.sendTasks(id);
+        }
         if (typeof msg?.nightTime === "number") this.state.nightTime = msg.nightTime;
         // Stop the night clock (to try things without dawn coming), or start it again.
         if (typeof msg?.freezeClock === "boolean") this.clockFrozen = msg.freezeClock;
@@ -2090,7 +2094,9 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (!sim) return;
     const list: TaskEntry[] = sim.tasks.map((t) => {
       const def = this.map.tasks.find((d) => d.id === t.stationId)!;
-      return { stationId: t.stationId, name: def.name, room: def.room, done: t.done };
+      const entry: TaskEntry = { stationId: t.stationId, name: def.name, room: def.room, done: t.done };
+      if (this.trialOf(def)) entry.trial = true;
+      return entry;
     });
     const msg: ServerMessages["tasks"] = { list };
     this.clients.find((c) => c.sessionId === sessionId)?.send("tasks", msg);

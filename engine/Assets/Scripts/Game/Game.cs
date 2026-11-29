@@ -1542,7 +1542,7 @@ namespace Haunted.Game
                 if (mine != null) held.Wear(heldTest ?? Cast(mine.name, mine.character));
                 held.Fill(fillSky, fillGround);
                 me.BeamFrom = held.Update(Time.deltaTime, me.Camera.transform.position, me.Yaw, me.Pitch,
-                    (mine == null || mine.health != "dead") && !hands.Active && !hud.CameraRaised, flashlightWas, flicker, dressed != null ? dressed.Power : 1);
+                    (mine == null || mine.health != "dead") && (!hands.Active || hands.HandsShown) && !hud.CameraRaised, flashlightWas, flicker, dressed != null ? dressed.Power : 1);
                 if (night.End != null || (night.Me != null && night.Me.health != "alive")) CloseWheel(false);
                 if (bot != null) bot.Frame();
                 UpdateHands(Time.deltaTime);
@@ -1865,11 +1865,11 @@ namespace Haunted.Game
         {
             stations.SetSeed(room.RoomId);
             me.HandMove = (dx, dy) => hands.Move(dx, dy);
-            night.TaskOpened += (id, kind) =>
+            night.TaskOpened += (id, kind, trial) =>
             {
                 openStation = id;
                 taskState = "open";
-                StartHands(id, kind);
+                StartHands(id, kind, trial);
             };
             night.SearchFound += id =>
             {
@@ -1895,7 +1895,7 @@ namespace Haunted.Game
         }
 
         /// <summary>Starts hands-on work on a station or a place to search (GDD 26.5).</summary>
-        void StartHands(string id, string kind)
+        void StartHands(string id, string kind, bool trial)
         {
             var model = stations.Hands(id);
             if (model == null || model.Kind != kind)
@@ -1916,7 +1916,8 @@ namespace Haunted.Game
                     handsNoiseAt = t;
                     room.Send("taskNoise");
                 },
-            });
+                Held = held,
+            }, trial);
             stations.SetBusy(id);
             hands.Start(task, me.Yaw, me.Pitch);
             me.Working = true;
@@ -2023,6 +2024,12 @@ namespace Haunted.Game
         {
             items.SetDropped(night.RelicsNear);
             items.SetFetched(night.ItemsNear);
+            // A task's new version looks its new self before you work on it.
+            foreach (var t in night.Tasks)
+            {
+                var letter = t.Trial ? stations.Hands(t.StationId) as LetterModel : null;
+                if (letter != null) letter.Fancy();
+            }
             var relics = Json.Obj(config, "relics");
             var search = Json.Obj(relics, "search");
             var feet = me.Camera.transform.position - Vector3.up * (float)Json.Num(Json.Obj(config, "movement"), "eyeHeightM");
