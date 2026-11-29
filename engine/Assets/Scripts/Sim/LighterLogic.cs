@@ -20,6 +20,9 @@ namespace Haunted.Sim
         /// <summary>The lid is open: from the first press until the letter burns.</summary>
         public bool Open { get; private set; }
         public bool Lit { get; private set; }
+        double litFor;
+        /// <summary>Lit, and the flick that lit it is over: the hand may let go and look about.</summary>
+        public bool Settled { get { return Lit && litFor >= N("settleSec"); } }
         /// <summary>How many times the wheel has been struck (for its spin), and whether the last one only sparked.</summary>
         public int Strikes { get; private set; }
         public double Heat { get; private set; }
@@ -64,8 +67,9 @@ namespace Haunted.Sim
                 Open = true;
                 play("lid");
             }
+            litFor = Lit ? litFor + dt : 0;
             if (!Lit) Strike(dt, holding ? dragY : 0);
-            else if (lookSpeed > N("outRadPerSec"))
+            else if (Settled && lookSpeed > N("outRadPerSec"))
             {
                 Lit = false;
                 wait = N("relightSec");

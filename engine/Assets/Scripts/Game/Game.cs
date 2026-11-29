@@ -1975,6 +1975,7 @@ namespace Haunted.Game
                 room.Send("taskDone", new Dictionary<string, object> { { "stationId", openStation } });
                 Debug.Log("Task done on this side: " + openStation);
             }
+            if (me.HandDown && hands.LetsGo) { hands.Press(false); me.HandDown = false; }
             if (hands.Active && !string.IsNullOrEmpty(hud.WorkHint) && hands.Hint != workHint) ShowWorkHint();
         }
 

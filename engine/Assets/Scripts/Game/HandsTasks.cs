@@ -51,6 +51,8 @@ namespace Haunted.Game
         public virtual void SetFound() { }
         /// <summary>The tool is in your hand, so your hands are drawn while you work.</summary>
         public virtual bool HandsShown { get { return false; } }
+        /// <summary>The button has done its work: the view turns again even if it is still held.</summary>
+        public virtual bool LetsGo { get { return false; } }
 
         protected static readonly System.Random Dice = new System.Random();
         protected static double Random() { return Dice.NextDouble(); }
@@ -293,6 +295,7 @@ namespace Haunted.Game
 
         public override bool Done { get { return logic.Done; } }
         public override bool HandsShown { get { return true; } }
+        public override bool LetsGo { get { return logic.Settled || logic.Caught; } }
         /// <summary>The flame is at the letter's lower edge: just under it, or licking up its foot.</summary>
         bool Under(Ray ray)
         {
@@ -678,6 +681,7 @@ namespace Haunted.Game
         public bool Active { get { return task != null; } }
         /// <summary>The mouse button is down: the hands get the mouse, not the view.</summary>
         public bool Grabbing { get { return task != null && holding; } }
+        public bool LetsGo { get { return task != null && task.LetsGo; } }
         public string Hint { get { return task != null ? task.Hint : null; } }
         /// <summary>You work with a tool in your hand: the hands stay drawn.</summary>
         public bool HandsShown { get { return task != null && task.HandsShown; } }

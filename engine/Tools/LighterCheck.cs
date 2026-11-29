@@ -46,6 +46,7 @@ static class LighterCheck
             string at = " at " + fps + " fps";
             var l = New();
             Expect(!l.Open && !l.Lit, "starts shut" + at);
+            Expect(!l.Settled, "unlit it is not settled" + at);
             l.Update(1 / fps, true, false, 0, 0);
             Expect(l.Heat == 0, "unlit it heats nothing" + at);
             l.Update(1 / fps, false, true, 0, 0);
@@ -56,6 +57,8 @@ static class LighterCheck
             l = New();
             Flick(l, fps, N("strikePxPerSec") * 2);
             Expect(l.Lit, "a flick lights it" + at);
+            l.Update(1 / fps, false, true, 300, N("outRadPerSec") * 3);
+            Expect(l.Lit && !l.Settled, "the rest of the flick does not blow it out" + at);
             double took = HoldUnder(l, fps, 60);
             Expect(Math.Abs(took - N("catchSec")) < 0.15, "catches after catchSec, took " + took + at);
             Expect(!l.Lit && !l.Open && !l.Done, "then the lighter shuts and the letter burns" + at);

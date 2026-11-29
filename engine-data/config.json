@@ -161,6 +161,7 @@
         "aimM": 0.09
       },
       "lighter": {
+        "settleSec": 0.4,
         "strikePxPerSec": 1000,
         "sparkPxPerSec": 400,
         "relightSec": 0.5,
