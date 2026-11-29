@@ -1,6 +1,6 @@
-# Plan: the 14 tasks, the inventory, and the hotel coming alive
+# Plan: the 16 tasks, the inventory, and the hotel coming alive
 
-**Status: awaiting the owner's go-ahead (2026-11-29). Nothing here is built.**
+**Status: awaiting the owner's go-ahead. Updated 2026-11-29 with the owner's answers (section 9). Nothing here is built.**
 
 Source: the owner's PDF "Game Development Tasks & Environmental Improvements" (2026-11-29). It
 replaces part 1 (tasks) of `fun-tasks.md`. Parts 2 to 5 of that plan (random clues, players' names,
@@ -9,7 +9,7 @@ ancient relics, exorcism) are not in the PDF; they stay queued after this work.
 "The owner's" marks what the PDF or the owner's messages say. "Default" marks Claude's choice
 where they say nothing; the owner can change any of them. All numbers go in `shared/src/config.ts`.
 
-## 1. The task list: 14
+## 1. The task list: 16
 
 | # | Code | Task | Station | Fetch first (a random one of several places) | Owner's note |
 |---|---|---|---|---|---|
@@ -22,23 +22,30 @@ where they say nothing; the owner can change any of them. All numbers go in `sha
 | 7 | T13+S2 | Hold the trunk shut | Staff Quarters | hammer and nails | top animation |
 | 8 | T14+E3 | Feed the furnace, then the valve | Laundry | 2 buckets of coal | AAA |
 | 9 | N7 | The guest who isn't there | Guest Room 3 (default) | nothing: your camera | top notch; camera in the inventory |
-| 10 | N3 | The phone that rings | Kitchen (default) | nothing | must be of use in the game |
-| 11 | W2 | Repair the servants' bells | Service Room (default) | wire | AAA |
+| 10 | N3 | The phone that rings | Upper Corridor (default) | nothing | must be of use in the game |
+| 11 | W2 | Repair the servants' bells | Kitchen, where the bell board hangs (default) | wire | AAA |
 | 12 | W5 | Tune the spirit radio | Guest Room 2 (default); aerial in Guest Room 4 | nothing | AAA |
 | 13 | W6 | Rebuild the guest register | Restaurant (default) | 4 torn pages | better everything |
 | 14 | W7 | Trap the lost soul | **see conflict 1** | bottle (in the same room) | better everything |
+| 15 | E1 | Restore the power | Service Room, fuse room (default) | a fuse | a solo task |
+| 16 | E4 | Open the safe | Guest Room 1, a wall safe (default) | the code, in parts (see below) | a solo task |
 
 - **Delete as a task** (T6 candelabra, T7 stove, T8 shutters, T11 cradle): the objects stay as scenery.
 - **Delete** (T9 portraits, T12 bedsheets): the task objects go; the rooms keep furniture that fits.
-- **Not in the PDF, so out unless the owner says otherwise:** E1 power, E4 safe, E5 gramophone.
-- The PDF has 8 + 6 = 14 tasks. The earlier number, 16, is dropped.
+- **E1 and E4** were missing from the PDF; the owner added them back (2026-11-29). **E5 gramophone is out.**
+- **All 16 can be finished by one player.** Only N3 and W5 go faster with a friend (conflict 5).
+- **E4 is solo now:** no friend reads the code. Its digits are hidden in different rooms, new places and
+  a new code each night; you find them, then turn the dial by ear (default).
+- **E1 is not the blackout's fuse box.** It is a second panel on another wall of the fuse room, so E
+  never has two meanings. The blackout's box and its rules stay as they are.
 - A finished task fills the bar (the owner's definition). With several steps, only the last counts.
 
 ## 2. Conflicts found, and the default for each
 
 1. **The basement is locked.** W7's Wine Cellar and the Storage are behind the relic door, and GDD 9
-   says tasks are never in the basement. Claude's mistake when proposing them. **Default:** W7 moves
-   to Reception's luggage room; coal, hammer and nails lie on the ground or upper floor.
+   says tasks are never in the basement. Claude's mistake when proposing them. **Decided (the owner
+   left it to Claude):** W7 moves to the luggage room, the small back room of Reception where guests'
+   suitcases are kept: dark, crowded, good for hiding something; coal, hammer and nails lie on the ground or upper floor.
 2. **Clues.** Who the ghost was is found from three tasks: mirror, switchboard, portraits. Portraits
    is deleted. **Default:** W6's rebuilt register is the third clue, readable by all. Alter a clue
    works on it as on the others. The clue and map tests change with it.
@@ -59,22 +66,30 @@ where they say nothing; the owner can change any of them. All numbers go in `sha
 9. **N7's guest** shows only in the viewfinder, only to that player, and never looks like the ghost.
 10. **Length.** Tasks are set to 10 to 20 s; an errand is meant to take 40 to 60 s with the walk. 3 each
     stays the default until Practice gives real times; then 2 or 3 is decided from them.
-11. **8 players** are dealt 24 tasks from 14, so some are dealt twice, each with its own items and
+11. **8 players** are dealt 24 tasks from 16, so some are dealt twice, each with its own items and
     progress. A visible task goes to one player only, as now (GDD 9).
 12. **Hoarding.** Anyone can pick up any errand item, so the possessed could keep your key for good.
     **Default:** an item not delivered for a while returns to a place. The cursed copy (GDD 26.17)
-    comes after the 14 are fun.
+    comes after the 16 are fun.
 
-## 3. The inventory (the owner's: "everything stays in inventory")
+## 3. The inventory (the owner's: one big bag for everything)
 
-- A row of slots at the bottom: **torch, salt, camera, and 2 errand slots** (default).
-- Choose with the number keys or the wheel. The chosen thing is **seen in your hand**, and by others.
-- E picks up, G drops, left click uses. Beside a friend, a key gives them the item (default).
-- **A relic is not in the bag.** It keeps its rules (GDD 10): one, 15% slower, heard from farther.
-- A full bucket takes both errand slots and spills if you run. Coal buckets slow you. Pages and
-  nails stack in one slot.
-- The server owns every item and its place. Others learn only what they can see in a hand or on the
-  floor; the bag's contents go to its owner as a private message.
+The owner: "some big space", with room to grow for later features and maps. Salt, camera and its film,
+fetched things **and the relic** all go in it.
+
+- **The bag:** 16 slots (config), opened with I (B is taken). The game does not pause: the ghost can come.
+- **Quick slots:** 5 at the bottom of the screen, on the number keys and the wheel; you choose what sits there.
+- The chosen thing is **seen in your hand**, and by others. E picks up, G drops, left click uses. Beside
+  a friend, a key gives them the item (default).
+- **Built to grow:** an item is data (name, picture, model, stack size, slots, weight, what it does), so a
+  new item or map needs no new inventory code.
+- **A big bag must not make it easy** (default, keeps GDD 10): **one relic at a time**, it still slows you 15%
+  and lets the ghost hear you from farther, it shows on Tab, and it still drops when you are downed.
+  It also glows through the bag, so the possessed cannot hide one unseen.
+- **Too heavy for the bag:** the water bucket and the coal buckets are carried in both hands. The bucket
+  spills if you run; coal slows you.
+- The server owns every item and its place. Others learn only what they can see in a hand, on the
+  floor or on Tab; the bag's contents go to its owner as a private message.
 
 ## 4. Usefulness (the owner's: "use of work in the game")
 
@@ -84,12 +99,28 @@ first; the extras come second and are tuned in Practice.
 | Task | Extra | Guard |
 |---|---|---|
 | N3 phone | the caller names the room of one hidden relic | told only to whoever finishes the call |
-| W2 bells | for 60 s a bell rings for the room the ghost enters | none in a hunt |
-| W5 radio | the ghost's room for 10 s | the room only, never an exact place |
+| W2 bells | once, for a short time, the board rings for the room the ghost enters | section 4.1 |
+| W5 radio | once, a voice in the static says the room the ghost is in | section 4.1 |
 | W6 register | the third clue (conflict 2) | Alter a clue works on it |
 
 A possessed player's fake task gives no true extra. It looks and sounds the same but says something
-false, so silence never exposes them. W6 is never dealt to them, as with every clue task (GDD 26.13).
+false, so silence never exposes them. Anyone near hears that lie too, which can catch them later. W6 is never dealt to them, as with every clue task (GDD 26.13).
+
+### 4.1 W2 and W5: useful, but tricky (the owner's: "not that easier")
+
+**Only players near hear it** (the owner's). The server sends it only to players on the same floor within a
+config distance, in that room or the corridor beside it. Everyone else gets nothing, so you must be told,
+and the one telling you may be lying. The possessed hear it too if they stand there.
+
+| | W2 servants' bells | W5 spirit radio |
+|---|---|---|
+| Why it is tricky | several wires, all alike: pull one and listen for which bell moves; a wrong joint sparks and undoes the last one | two dials and the aerial fight each other: the true signal drifts and false voices sit beside it |
+| How long (default, tuned in Practice) | about 60 to 90 s | about 60 to 90 s |
+| Danger while you work | each test ring can be heard by the ghost | the static can be heard by the ghost |
+| What you get | the board shows the room, only to those who can see or hear it, for 30 s | the room once, as it was 5 s ago |
+| Limits | silent in a hunt | silent in a hunt |
+
+Since these take longer, nobody is dealt both (default).
 
 ## 5. What "AAA" means here: a checklist per task
 
@@ -148,19 +179,21 @@ Each step ends with tests passing, a commit, and a build for the owner to play.
 | **4** | Creaks, friends' steps, the doll (small, quick wins) | the owner plays it |
 | **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated |
 | **6** | Rain and storm; then pictures, bed, shadow | the owner plays each; smooth on Low |
-| **7** | The new, one at a time: N7, W6, N3, W2, W5, W7 | each rated |
+| **7** | The new, one at a time: E1, E4, N7, W6, N3, W2, W5, W7 | each rated |
 | **8** | Full nights with bots, then friends: times, balance; old tasks removed | a whole night with only approved tasks |
 | **9** | Merge to main and release together | the owner says so |
 
 **Main stays untouched until step 9.** `render.yaml` has `autoDeploy: true`, so merging a changed
 protocol would update the live server and could break the copies people already have.
 
-**Rough size:** steps 0 to 3 are the risky part and come first. Steps 5 and 7 are the long part: 13
+**Rough size:** steps 0 to 3 are the risky part and come first. Steps 5 and 7 are the long part: 15
 tasks, each its own modelling, motion, sound and tests. No date is promised.
 
-## 9. Questions for the owner (the default applies if unanswered)
+## 9. The owner's answers (2026-11-29)
 
-1. **E1, E4, E5** are not in the PDF: out? *(default: out; 14 tasks)*
-2. **W7** cannot be in the locked Wine Cellar: the luggage room? *(default: yes)*
-3. **W2 and W5** show where the ghost is, which makes the night easier: keep? *(default: keep, rooms only)*
-4. **The bag:** 2 errand slots, relics separate? *(default: yes)*
+1. **E1 and E4:** in, as solo tasks, which makes 16. E5 is out.
+2. **W7:** the owner left it to Claude: the luggage room.
+3. **W2 and W5:** keep, but tricky and slower, and heard only by players near that room or corridor.
+4. **The bag:** big, with room to grow; salt, camera and film, fetched items and the relic all in it.
+
+No question blocks the start. The defaults marked above are judged in Practice.

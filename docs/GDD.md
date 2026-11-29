@@ -1016,7 +1016,10 @@ Plan: `docs/plans/tasks-v2.md`, which also lists Claude's defaults; those are no
 | Deleted as tasks | Candelabra, stove, shutters, cradle | Owner's PDF |
 | Deleted | Portraits, bedsheets | Owner's PDF |
 | New tasks approved | N7 the guest who isn't there, N3 the phone that rings, W2 servants' bells, W5 spirit radio, W6 guest register, W7 trap the lost soul | Owner's PDF |
-| Inventory | Salt, camera and fetched things all stay in an inventory | Owner's PDF |
+| Solo tasks | E1 restore the power and E4 open the safe are in, for one player; with them there are 16 tasks. E5 is out | Owner, 2026-11-29 |
+| Where W7 is | Reception's luggage room | The Wine Cellar is behind the relic door; owner: "whatever you recommend" |
+| W2 and W5 | They tell the ghost's room, but the task is tricky and slower, and only players near that room or corridor hear it | Owner: "not that easier"; "that player can hear only" |
+| Inventory | One big bag with room to grow: salt, camera and film, fetched things and the relic | Owner's PDF and answer, 2026-11-29 |
 | A task | Something a player does that fills the task bar when finished | Owner: "something I do and my like task bar completes" |
 | Testing | No new task enters a real night until the owner has tried and rated it | Owner: no tasks "without test, without knowing how it did feel" |
 | Environment | Rain and storm; the breathing bed and moving or watching pictures as jumpscares; a scary doll in the cradle; wood cracks only when walking; nearby players' footsteps heard; sometimes a shadow watching | Owner's PDF |
