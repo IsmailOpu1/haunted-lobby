@@ -20,6 +20,9 @@ const REACH_TOLERANCE_M = 0.5;
 const FLOOR_SEARCH = { x: 3, y: 0.2, z: 3 };
 /** Tries at finding a random point the walker can reach. */
 const RANDOM_TRIES = 20;
+/** Steps and directions in which `wayOut` looks. */
+const WAY_OUT_STEP_M = 0.25;
+const WAY_OUT_DIRECTIONS = 24;
 
 /**
  * Where the ghost can walk (PRD 10.1: recast-navigation, baked from the level).
@@ -27,10 +30,15 @@ const RANDOM_TRIES = 20;
  * Locked doors (the relic door before every slot is full) are baked in as walls instead.
  */
 export class NavMap {
+  /** Where the players start: a place is a dead end if you cannot walk here from it. */
+  private home: Point;
+
   private constructor(
     private query: NavMeshQuery,
     private map: MapData,
-  ) {}
+  ) {
+    this.home = this.closest(map.spawns[0] ?? { x: 0, z: 0 });
+  }
 
   static async create(map: MapData, lockedDoors: string[] = []): Promise<NavMap> {
     ready ??= init();
@@ -130,14 +138,38 @@ export class NavMap {
     return r.success ? { x: r.point.x, z: r.point.z } : p;
   }
 
-  /** A random walkable point; with `from`, one that can be walked to from there (not behind a locked door). */
-  randomPoint(from?: Point): Point {
-    let p = this.anyPoint();
-    for (let i = 0; from && i < RANDOM_TRIES; i++) {
-      if (Math.hypot(p.x - from.x, p.z - from.z) < REACH_TOLERANCE_M || this.path(from, p).length > 0) return p;
-      p = this.anyPoint();
+  /**
+   * Whether you can walk from here to the rest of the hotel: not in a strip cut off by furniture, nor
+   * behind a locked door. Asked from the place itself, because a path to it may end a little short
+   * (REACH_TOLERANCE_M), on the open side of the furniture.
+   */
+  leadsHome(p: Point): boolean {
+    return Math.hypot(p.x - this.home.x, p.z - this.home.z) < REACH_TOLERANCE_M || this.path(p, this.home).length > 0;
+  }
+
+  /** The nearest place within maxM that is not a dead end and that `clear` allows, or null. */
+  wayOut(from: Point, maxM: number, clear: (to: Point) => boolean): Point | null {
+    for (let r = WAY_OUT_STEP_M; r <= maxM; r += WAY_OUT_STEP_M) {
+      for (let i = 0; i < WAY_OUT_DIRECTIONS; i++) {
+        const a = (i / WAY_OUT_DIRECTIONS) * Math.PI * 2;
+        const at = { x: from.x + Math.cos(a) * r, z: from.z + Math.sin(a) * r };
+        const p = this.closest(at);
+        if (Math.hypot(p.x - at.x, p.z - at.z) <= WAY_OUT_STEP_M && this.leadsHome(p) && clear(p)) return p;
+      }
     }
-    return p;
+    return null;
+  }
+
+  /** A random walkable point, never a dead end; with `from`, one that can be walked to from there if there is any. */
+  randomPoint(from?: Point): Point {
+    // From inside a dead end nowhere can be walked to, and anywhere open will do.
+    const open = from && this.leadsHome(from) ? from : null;
+    for (let i = 0; i < RANDOM_TRIES; i++) {
+      const p = this.anyPoint();
+      if (!this.leadsHome(p)) continue;
+      if (!open || Math.hypot(p.x - open.x, p.z - open.z) < REACH_TOLERANCE_M || this.path(open, p).length > 0) return p;
+    }
+    return { ...this.home };
   }
 
   private anyPoint(): Point {

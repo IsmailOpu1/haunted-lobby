@@ -452,6 +452,7 @@
     "heightM": 2.1,
     "catchRangeM": 0.8,
     "closeInM": 2,
+    "wayOutM": 5,
     "sightFovDeg": 140,
     "investigateLookSec": 3,
     "investigateCooldownSec": 8,

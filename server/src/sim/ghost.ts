@@ -475,9 +475,19 @@ export class Ghost {
       if (end) this.goal = { x: end.x, z: end.z };
     }
     if (this.path.length === 0 && Math.hypot(this.goal.x - this.x, this.goal.z - this.z) > ARRIVE_M) {
-      // Unreachable: forget it and pick something else next tick.
-      this.goal = null;
+      // Unreachable: glide out if it is shut in itself, else forget it and pick something else next tick.
+      this.goal = this.wayOut();
+      if (this.goal) this.path = [this.goal];
     }
+  }
+
+  /**
+   * Shut in by furniture (it glided in to a player, see updateHunt): the nearest open floor it can
+   * glide straight back out to, with no wall in the way. Null when it is not shut in.
+   */
+  private wayOut(): Point | null {
+    if (this.nav.leadsHome(this)) return null;
+    return this.nav.wayOut(this, config.ghost.wayOutM, (to) => this.world.lineOfSight(this, to, SIGHT_HEIGHT_M));
   }
 
   /** Moves toward the goal. Returns true when it arrives. */

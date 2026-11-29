@@ -252,6 +252,8 @@ export const config = {
     // up to this far short, instead of standing still (found in Phase 8, when inner walls moved
     // where test players wandered).
     closeInM: 2,
+    // Shut in by furniture, it glides out to open floor at most this far away (found 2026-11-29).
+    wayOutM: 5,
     sightFovDeg: 140,
     investigateLookSec: 3,
     // After investigating a spot, clues near it are ignored for a while so the ghost moves on.

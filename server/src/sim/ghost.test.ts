@@ -319,3 +319,85 @@ describe.each([
     }
   }, 120000);
 });
+
+// A strip between the Bridal Suite's bed and its west wall is cut off from the rest of the floor: the
+// ghost could end up there (gliding to a player, or reappearing) and stood still until the next hunt.
+describe("ghost and dead ends", () => {
+  const pocket = { x: 91.9, z: 17 };
+  let hotel: NavMap;
+  let walls: PhysicsWorld;
+  beforeAll(async () => {
+    hotel = await NavMap.create(marrowHotelGreybox);
+    walls = new PhysicsWorld(marrowHotelGreybox);
+  });
+  const out = (g: { x: number; z: number }) => hotel.path(g, hotel.closest(marrowHotelGreybox.spawns[0]!)).length > 0;
+
+  /** Runs the ghost from the pocket; returns when it was free, checking that no step crosses a wall. */
+  function escape(ghost: Ghost, part: NightPart, seconds: number): number {
+    for (let t = 0; t < seconds; t += SIM_DT) {
+      const was = { x: ghost.x, z: ghost.z };
+      ghost.update(SIM_DT, part, 4);
+      expect(walls.lineOfSight(was, ghost, 1.5)).toBe(true);
+      if (out(ghost)) return t;
+    }
+    return Infinity;
+  }
+
+  it("the pocket is a real dead end (or these tests prove nothing)", () => {
+    expect(Math.hypot(hotel.closest(pocket).x - pocket.x, hotel.closest(pocket).z - pocket.z)).toBeLessThan(0.05);
+    expect(out(pocket)).toBe(false);
+  });
+
+  it("wandering, it gets out by itself", () => {
+    const { world } = makeWorld([player({ id: "a", x: -3, z: 9.5 })], marrowHotelGreybox, walls);
+    const ghost = new Ghost(hotel, world, pocket);
+    expect(escape(ghost, "calm", 10)).toBeLessThan(10);
+  });
+
+  it("hearing someone it cannot walk to from there, it still gets out", () => {
+    const { world } = makeWorld([player({ id: "a", x: 97, z: 12, noiseM: 16 })], marrowHotelGreybox, walls);
+    const ghost = new Ghost(hotel, world, pocket);
+    expect(escape(ghost, "calm", 10)).toBeLessThan(10);
+  });
+
+  it("hunting with nobody there, it gets out", () => {
+    const { world } = makeWorld([player({ id: "a", x: -3, z: 9.5 })], marrowHotelGreybox, walls);
+    const ghost = new Ghost(hotel, world, pocket);
+    ghost.debugHuntIn(0);
+    ghost.update(SIM_DT, "restless", 4);
+    ghost.debugHuntIn(0);
+    expect(escape(ghost, "restless", 12)).toBeLessThan(12);
+  });
+
+  it("still catches a player standing in the pocket", () => {
+    const { world, log } = makeWorld([player({ id: "a", ...pocket, noiseM: 8 })], marrowHotelGreybox, walls);
+    const ghost = new Ghost(hotel, world, { x: 96, z: 16 });
+    ghost.update(SIM_DT, "calm", 4);
+    ghost.debugHuntIn(0);
+    for (let t = 0; t < 20 && log.hits.length === 0; t += SIM_DT) ghost.update(SIM_DT, "calm", 4);
+    expect(log.hits).toEqual(["a"]);
+  });
+
+  it("random places never are dead ends, even asked for from inside one", () => {
+    const real = hotel as unknown as { anyPoint(): { x: number; z: number } };
+    const any = real.anyPoint.bind(hotel);
+    let n = 0;
+    // Every other place offered is the pocket, or its edge (near enough to the open floor to look reachable).
+    real.anyPoint = () => (n++ % 2 === 0 ? (n % 4 === 1 ? { ...pocket } : { x: 92.2, z: 16.1 }) : any());
+    try {
+      for (const from of [undefined, marrowHotelGreybox.ghostStart!, pocket]) {
+        for (let i = 0; i < 40; i++) expect(out(hotel.randomPoint(from))).toBe(true);
+      }
+    } finally {
+      delete (hotel as unknown as { anyPoint?: unknown }).anyPoint;
+    }
+  });
+
+  it("shut in with the basement locked, it never picks a place behind the door", async () => {
+    const locked = await NavMap.create(marrowHotelGreybox, [marrowHotelGreybox.relicDoor!]);
+    for (let i = 0; i < 100; i++) {
+      const p = locked.randomPoint(pocket);
+      expect(locked.path(p, locked.closest(marrowHotelGreybox.spawns[0]!)).length).toBeGreaterThan(0);
+    }
+  });
+});
