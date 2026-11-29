@@ -150,6 +150,7 @@ namespace Haunted.Game
 
         string BagHint()
         {
+            if (hands.Active) return "";
             if (bagOpen) return "Drag to move things · " + Options.Keys.Name("bag") + " to close";
             if (bag.Held == "") return "";
             if (bag.Held == "salt") return "Salt · click to pour a line";

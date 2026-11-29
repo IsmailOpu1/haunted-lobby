@@ -17,8 +17,12 @@ namespace Haunted.Game
         /// <summary>How far round the flame it has browned and blackened when it is about to catch.</summary>
         const float HeatBrown = 0.34f, HeatBlack = 0.13f;
         /// <summary>When the thread burns through and the rest drops, as a share of the burning.</summary>
-        const float DropAt = 0.72f, DropM = 0.62f;
+        const float DropAt = 0.72f, DropM = 0.5f;
+        /// <summary>How much the fire has eaten when it drops.</summary>
+        const float FrontAtDrop = 0.76f;
         const float CurlM = 0.02f;
+        /// <summary>The burning paper's light, out in front of it: closer, it blinds the mantel behind.</summary>
+        const float GlowIntensity = 0.55f;
 
         class Layer
         {
@@ -83,13 +87,14 @@ namespace Haunted.Game
             var hot = Shapes.AddedGlow();
             hot.SetColor("_BaseColor", new Color(1.25f, 0.36f, 0.05f, 1));
             ember = new Layer("Ember", sheet, hot);
+            ember.Go.layer = HauntedHeld.LabelLayer;
             ember.Go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             for (int i = 0; i < Flames; i++) flames[i] = new Flame(root, 0.035f + 0.012f * (i % 3), 0.085f + 0.02f * ((i * 5) % 3), i * 1.7f);
             fire = new Flame[5];
             for (int i = 0; i < fire.Length; i++)
             {
-                fire[i] = new Flame(root, 0.2f, 0.34f - 0.045f * Mathf.Abs(i - 2), i * 2.3f);
-                fire[i].At.localPosition = new Vector3(-0.24f + i * 0.12f, 0.05f, -(0.06f + 0.04f * (i % 2)));
+                fire[i] = new Flame(root, 0.26f, 0.46f - 0.07f * Mathf.Abs(i - 2), i * 2.3f);
+                fire[i].At.localPosition = new Vector3(-0.2f + i * 0.1f, 0.1f, -(0.12f + 0.05f * (i % 2)));
             }
             var lg = new GameObject("Letter glow");
             lg.transform.SetParent(sheet, false);
@@ -145,7 +150,7 @@ namespace Haunted.Game
             thread.SetActive(b < DropAt);
             bool shown = b < 1 && !done;
             sheet.gameObject.SetActive(shown);
-            float front = b > 0 ? b * 1.22f : -1;
+            float front = b <= 0 ? -1 : b < DropAt ? b / DropAt * FrontAtDrop : FrontAtDrop + drop * (1.25f - FrontAtDrop);
             if (shown) Build(front, h, b, (float)time);
             PlaceFlames(front, b, shown && b > 0, time);
         }
@@ -275,8 +280,8 @@ namespace Haunted.Game
                 flames[i].Set(level, time, 0);
                 flames[i].Face(cam);
             }
-            glow.intensity = lit > 0 ? strength * (Options.Photosensitive ? 1.3f : 1.3f + 0.12f * Mathf.Sin((float)time * 9)) : 0;
-            if (lit > 0) glow.transform.position = sum / lit + Vector3.up * 0.05f;
+            glow.intensity = lit > 0 ? strength * (Options.Photosensitive ? GlowIntensity : GlowIntensity * (1 + 0.09f * Mathf.Sin((float)time * 9))) : 0;
+            if (lit > 0) glow.transform.position = sum / lit + hook.parent.rotation * new Vector3(0, 0.02f, -0.28f);
         }
 
         /// <summary>The server's word: burnt, and the fire in the grate alight; or hanging there whole. False: not yet believed.</summary>

@@ -247,9 +247,9 @@ namespace Haunted.Game
     public class LighterLetterTask : HandsTask
     {
         /// <summary>The tip of the flame is on the crosshair, this far from your eye: where it points is where it burns.</summary>
-        const float DepthM = 0.4f, FlameM = 0.034f, FlameWideM = 0.015f;
+        const float DepthM = 0.4f, FlameM = 0.042f, FlameWideM = 0.02f;
         const float RaiseSec = 0.45f, LowerM = 0.26f, StrikeSec = 0.16f, StrikeM = 0.012f;
-        const float LeanPerRad = 0.16f, LightIntensity = 1.1f, LightRangeM = 3.2f, HandLight = 0.22f, HandLightRangeM = 0.6f;
+        const float LeanPerRad = 0.16f, LightIntensity = 1.1f, LightRangeM = 3.2f, HandLight = 0.06f, HandLightRangeM = 0.7f;
         /// <summary>The lighter turned a little, so its side and the wheel are seen.</summary>
         const float YawDeg = -24;
         public readonly LetterModel model;
@@ -271,7 +271,7 @@ namespace Haunted.Game
             lighter = new Lighter(Tool);
             lighter.Root.localRotation = Quaternion.Euler(0, YawDeg, 0);
             flame = new Flame(Tool, FlameWideM, FlameM, 0.4f);
-            if (e.Held != null) e.Held.Work(Tool, true);
+            if (e.Held != null) e.Held.Work(Tool, new Vector3(0, -0.012f, 0));
             worldLight = MakeLight(LightIntensity, LightRangeM, 1);
             handLight = MakeLight(HandLight, HandLightRangeM, HeldTorch.LightLayer);
         }
@@ -316,7 +316,8 @@ namespace Haunted.Game
             Tool.localRotation = Quaternion.Euler(jolt * 5 + (1 - ease) * 25, 0, 0);
             flame.At.localPosition = new Vector3(wick.x, wick.y, wick.z);
             flame.Set(level, now, lean);
-            worldLight.transform.localPosition = handLight.transform.localPosition = wick + new Vector3(0, FlameM * 0.6f, -0.01f);
+            worldLight.transform.localPosition = wick + new Vector3(0, FlameM * 0.6f, -0.01f);
+            handLight.transform.localPosition = wick + new Vector3(0.01f, FlameM * 1.4f, -0.09f);
             float flicker = Options.Photosensitive ? 1 : 1 + 0.05f * Mathf.Sin((float)(now % 600) * 11) + 0.03f * Mathf.Sin((float)(now % 600) * 23);
             worldLight.intensity = LightIntensity * level * flicker;
             handLight.intensity = HandLight * level * flicker;

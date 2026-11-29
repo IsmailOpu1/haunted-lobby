@@ -603,7 +603,7 @@ namespace Haunted.Game
                     foreach (var f in flames) Show(f, done && fancy == null);
                     if (fancy != null)
                     {
-                        if (fancy.SetDone(done)) light.intensity = done ? 3 : 0;
+                        if (fancy.SetDone(done)) light.intensity = done ? 1.1f : 0;
                         return;
                     }
                     light.intensity = done ? 3 : 0;
@@ -614,8 +614,8 @@ namespace Haunted.Game
                 {
                     if (fancy != null) fancy.Tick(time);
                     if (light.intensity == 0) return;
-                    if (fancy != null && Options.Photosensitive) return;
-                    light.intensity = (float)(3 + Math.Sin(time * 9) * 0.4 + Math.Sin(time * 23) * 0.3);
+                    if (fancy != null && Options.Photosensitive) { light.intensity = 1.1f; return; }
+                    light.intensity = (float)((fancy != null ? 1.1 / 3 : 1) * (3 + Math.Sin(time * 9) * 0.4 + Math.Sin(time * 23) * 0.3));
                     for (int i = 0; i < flames.Count; i++) flames[i].transform.localScale = new Vector3(1, (float)(1 + Math.Sin(time * 11 + i * 2) * 0.2), 1);
                 },
                 Hands = new LetterModel { Kind = "letter", Root = g, Letter = letter, Bottom = bottom, SetLetter = setLetter, Fancy = () =>
@@ -623,6 +623,8 @@ namespace Haunted.Game
                     if (fancy != null) return fancy;
                     Show(letter, false);
                     letter.GetComponent<Collider>().enabled = false;
+                    // The fire's light comes out of the grate: where it was, it burned a white spot on the mantel.
+                    light.transform.localPosition = P(0, 0.32, 0.62);
                     return fancy = new CursedLetter(g, hook, thread);
                 } },
             };

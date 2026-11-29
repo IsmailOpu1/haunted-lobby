@@ -138,11 +138,11 @@ namespace Haunted.Game
         /// Holds the tool you work with (GDD 26.18), until it is destroyed: drawn and lit as the torch,
         /// in this camera's space. hand: where your other hand grips it, in its own space, or null.
         /// </summary>
-        public void Work(Transform tool, bool hand)
+        public void Work(Transform tool, Vector3? hand)
         {
             working = tool;
             workingPieces.Clear();
-            if (hand) AddHand(tool, GripAt);
+            if (hand.HasValue) AddHand(tool, hand.Value);
             tool.SetParent(root, false);
             Dress(tool.gameObject, workingPieces);
         }

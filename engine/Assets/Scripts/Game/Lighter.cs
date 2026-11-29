@@ -12,7 +12,7 @@ namespace Haunted.Game
     {
         const int Rows = 10;
         /// <summary>The brightest its colour gets.</summary>
-        const float Brightness = 1.1f;
+        const float Brightness = 1.8f;
         readonly GameObject go;
         readonly Mesh mesh;
         readonly Material mat;
@@ -27,6 +27,8 @@ namespace Haunted.Game
             this.seed = seed;
             go = new GameObject("Flame");
             go.transform.SetParent(parent, false);
+            // Left out of the occlusion's normals, as a name's label is: it would darken what is behind.
+            go.layer = HauntedHeld.LabelLayer;
             mesh = new Mesh { name = "Flame" };
             mesh.MarkDynamic();
             var uv = new Vector2[v.Length];
