@@ -1,6 +1,6 @@
 # Plan: the 16 tasks, the inventory, and the hotel coming alive
 
-**Status: awaiting the owner's go-ahead. Updated 2026-11-29 with the owner's answers (section 9). Nothing here is built.**
+**Status: awaiting the owner's go-ahead. Updated 2026-11-29 with the owner's answers (section 9). Built: step 1 (the bag) and step 3 (T3, for trying only: it is in no real night). Step 2 (Practice) is skipped for now; GDD 26.18 says how tasks are tried instead.**
 
 Source: the owner's PDF "Game Development Tasks & Environmental Improvements" (2026-11-29). It
 replaces part 1 (tasks) of `fun-tasks.md`. Parts 2 to 5 of that plan (random clues, players' names,

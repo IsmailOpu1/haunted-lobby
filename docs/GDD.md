@@ -1009,7 +1009,7 @@ Plan: `docs/plans/fun-tasks.md`.
 
 ### 26.18 The task review (owner's PDF, 2026-11-29)
 
-Plan: `docs/plans/tasks-v2.md`, which also lists Claude's defaults; those are not decisions yet and nothing is built. Where this differs from 26.17's tasks, this wins.
+Plan: `docs/plans/tasks-v2.md`, which also lists Claude's defaults; those are not decisions yet. Built so far: the bag, and the letter (T3) for trying only. Where this differs from 26.17's tasks, this wins.
 
 | Rule | Value | Why |
 |---|---|---|
@@ -1029,4 +1029,8 @@ Plan: `docs/plans/tasks-v2.md`, which also lists Claude's defaults; those are no
 | Bag room (default) | 15 slots, 3 of them kept for salt, the camera and the relic, so a full bag never stops you taking those | Their own rules (GDD 8, 10) stay as they were |
 | Bag open (default) | You can walk but not look or click on the world; being hit, a meeting, Esc or I closes it. It cannot open while your hands do a task | The game does not pause |
 | Losing items (default) | Downed or voted out: they fall where you are. Leaving: they go back to where they first lay. A lost connection keeps them until the slot is lost. Hidden players and Wisps neither take, drop nor give | As relics, GDD 10, 17, 18 |
+| Practice room | Skipped for now, undecided. Instead a new task is tried in a **test night**: alone, ghost paused, clock stopped, only that task dealt. The room is a trial room only if the server runs for testing and it is asked for before the night starts | Owner, 2026-11-29: "skip it for now", and "I leave it to you. You plan it, you execute it" |
+| T3's lighter (default) | Lies in one of five places each night: office desk, Front side table, West Corridor bench, ballroom refreshments, fuse room workbench. Not used up. Without it in the bag E only says you need something to light it with; a Wisp needs none; the possessed need one too | Claude's choice, to be judged by the owner |
+| T3's burning (default) | Hold and flick down to strike; keep the flame at the letter's lower edge for 6 s while it sways. Off it, it cools at 1.2 a second, so a still hand is not enough. Turning fast blows the flame out. Then it burns by itself for 4.5 s and the grate catches | As above; numbers in config.tasks.hands.lighter |
+| T3, not built yet | A letter half done is not remembered if you stop, and a dropped lighter does not return to its place. A friend does not see the lighter lit or the flames on the paper, only the fire in the grate after | Added if the owner rates the task 4 or 5 |
 | Environment | Rain and storm; the breathing bed and moving or watching pictures as jumpscares; a scary doll in the cradle; wood cracks only when walking; nearby players' footsteps heard; sometimes a shadow watching | Owner's PDF |
