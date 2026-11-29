@@ -249,7 +249,7 @@ namespace Haunted.Game
         /// <summary>The tip of the flame is on the crosshair, this far from your eye: where it points is where it burns.</summary>
         const float DepthM = 0.4f, FlameM = 0.042f, FlameWideM = 0.02f;
         const float RaiseSec = 0.45f, LowerM = 0.26f, StrikeSec = 0.16f, StrikeM = 0.012f;
-        const float LeanPerRad = 0.16f, LightIntensity = 1.1f, LightRangeM = 3.2f, HandLight = 0.06f, HandLightRangeM = 0.7f;
+        const float LeanPerRad = 0.16f, LightIntensity = 0.5f, LightRangeM = 3.2f, HandLight = 0.06f, HandLightRangeM = 0.7f;
         /// <summary>The lighter turned a little, so its side and the wheel are seen.</summary>
         const float YawDeg = -24;
         public readonly LetterModel model;
