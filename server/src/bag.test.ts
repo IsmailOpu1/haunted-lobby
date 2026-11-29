@@ -74,7 +74,8 @@ async function party(count: number) {
     await waitFor(() => s.bags.at(-1)?.items.some((i) => i.id === item.id) ?? false);
     return item as { id: string; owner: string; x: number; z: number };
   };
-  const leave = () => Promise.all(rooms.map((r) => r.leave().catch(() => {})));
+  // Leaving a room already left (or lost) never answers.
+  const leave = () => Promise.all(rooms.filter((r) => r.connection.isOpen).map((r) => r.leave()));
   return { seats, server, spawn, put, player, press, give, leave };
 }
 
