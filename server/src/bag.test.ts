@@ -7,7 +7,7 @@ import { createGameServer } from "./app.ts";
 
 // The bag and fetched items (GDD 26.18).
 
-const PORT = 2597;
+const PORT = 2590;
 const gameServer = createGameServer();
 const endpoint = `ws://localhost:${PORT}`;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
