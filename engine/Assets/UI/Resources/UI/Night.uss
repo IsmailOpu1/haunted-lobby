@@ -164,7 +164,7 @@
 
 /* The bag (BagScreen.cs, GDD 26.18): 58 px slots, 6 px between, the rows above sliding up. */
 #bag { bottom: 12px; }
-#bag-hint { font-size: 13px; margin-bottom: 6px; color: rgb(230, 226, 216); }
+#bag-hint { font-size: 13px; margin-bottom: 6px; padding: 3px 10px; border-radius: 4px; background-color: rgba(10, 10, 13, 0.8); color: rgb(230, 226, 216); }
 #bag-upper {
     height: 0;
     overflow: hidden;

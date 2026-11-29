@@ -83,7 +83,7 @@ namespace Haunted.Game
                 bagSlots[i].EnableInClassList("dragged", i == dragging);
                 if (i < bag.Row) Set(bagSlots[i].Q<Label>(className: "bag-key"), Options.Keys.Name("slot" + (i + 1)));
             }
-            Set(bagHint, hint ?? "");
+            Set(bagHint, hint ?? ""); Show(bagHint, !string.IsNullOrEmpty(hint));
             Show(bagPointer, open);
             bagPointer.style.left = Length.Percent(50);
             bagPointer.style.marginLeft = pointer.x;

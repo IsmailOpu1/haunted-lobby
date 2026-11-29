@@ -81,10 +81,8 @@ namespace Haunted.Game
         int bagDragging = -1;
         /// <summary>What the server was last asked to put in your hand; null: ask again.</summary>
         string heldSent;
-        GameObject heldThing;
         string heldThingKind = "";
         /// <summary>Your thing, in camera space: the left hand (the torch is in the right).</summary>
-        static readonly Vector3 HeldThingAt = new Vector3(-0.22f, -0.19f, 0.5f);
 
         bool BagUsable()
         {
@@ -129,13 +127,7 @@ namespace Haunted.Game
             if (kind != heldThingKind)
             {
                 heldThingKind = kind;
-                Destroy(heldThing);
-                heldThing = kind == "" ? null : Things.Make(kind);
-                if (heldThing != null)
-                {
-                    heldThing.transform.SetParent(me.Camera.transform, false);
-                    heldThing.transform.localPosition = HeldThingAt;
-                }
+                held.Carry(kind == "" ? null : Things.Make(kind));
             }
             hud.Bag = bag;
             hud.BagOpen = bagOpen;
@@ -713,6 +705,43 @@ namespace Haunted.Game
         /// </summary>
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+
+        Keyboard testKeys;
+        Mouse testMouse;
+
+        /// <summary>Test aid: one real key press, or a mouse movement, scroll or button, through the Input System.</summary>
+        System.Collections.IEnumerator TestPress(Dictionary<string, object> body)
+        {
+            if (testKeys == null)
+            {
+                // As MenuInput: devices of their own, the desk's switched off.
+                foreach (var device in UnityEngine.InputSystem.InputSystem.devices.ToArray())
+                    if (device is Mouse || device is Keyboard) UnityEngine.InputSystem.InputSystem.DisableDevice(device);
+                testKeys = UnityEngine.InputSystem.InputSystem.AddDevice<Keyboard>("Test keyboard");
+                testMouse = UnityEngine.InputSystem.InputSystem.AddDevice<Mouse>("Test mouse");
+                testKeys.MakeCurrent();
+                testMouse.MakeCurrent();
+                yield return null;
+            }
+            object key, button, v;
+            if (body.TryGetValue("key", out key))
+            {
+                var k = (UnityEngine.InputSystem.Key)Enum.Parse(typeof(UnityEngine.InputSystem.Key), (string)key);
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(testKeys, new UnityEngine.InputSystem.LowLevel.KeyboardState(k));
+                for (int i = 0; i < 4; i++) yield return null;
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(testKeys, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                yield break;
+            }
+            if (body.TryGetValue("button", out button)) testButton = (bool)button;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(testMouse, new UnityEngine.InputSystem.LowLevel.MouseState
+            {
+                position = new Vector2(100, 100),
+                delta = new Vector2(body.TryGetValue("dx", out v) ? Convert.ToSingle(v) : 0, body.TryGetValue("dy", out v) ? -Convert.ToSingle(v) : 0),
+                scroll = new Vector2(0, body.TryGetValue("scroll", out v) ? Convert.ToSingle(v) : 0),
+            }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, testButton));
+        }
+
+        bool testButton;
 
         System.Collections.IEnumerator MenuInput()
         {
@@ -2102,6 +2131,8 @@ namespace Haunted.Game
                     }
                     else if (nightSends[i].Value[0] == "_tab") tabTest = true;
                     // The bag's own keys, without a keyboard: the same calls the keys make.
+                    // Real key and mouse events, as a player's arrive: {"key":"Digit1"}, {"scroll":-1}, {"dx":10,"dy":5}, {"button":true}.
+                    else if (nightSends[i].Value[0] == "_press") StartCoroutine(TestPress(body));
                     else if (nightSends[i].Value[0] == "_slot") bag.Choose((int)Json.Num(body, "n") - 1);
                     else if (nightSends[i].Value[0] == "_hold") { int at = Array.IndexOf(bag.Slots, (string)body["what"] == "item" && night.BagItems.Count > 0 ? night.BagItems[0].Key : (string)body["what"]); if (at >= 0 && bag.Chosen != at) bag.Choose(at); }
                     else if (nightSends[i].Value[0] == "_bag") OpenBag(!bagOpen);
@@ -2110,7 +2141,7 @@ namespace Haunted.Game
                     else if (nightSends[i].Value[0] == "_drop") DropThing();
                     else if (nightSends[i].Value[0] == "_give") GiveThing();
                     else if (nightSends[i].Value[0] == "_click") UseThing();
-                    else if (nightSends[i].Value[0] == "_say") Debug.Log("State " + (string)body["at"] + ": slots [" + string.Join(",", bag.Slots) + "] chosen " + bag.Chosen + ", prompt '" + hud.Prompt + "', floor " + night.ItemsNear.Count + ", hint '" + hud.BagHint + "', others hold " + string.Join(",", others.Ids.Select(id => "'" + others.StateOf(id).Holding + "'")));
+                    else if (nightSends[i].Value[0] == "_say") Debug.Log("State " + (string)body["at"] + ": slots [" + string.Join(",", bag.Slots) + "] chosen " + bag.Chosen + ", prompt '" + hud.Prompt + "', floor " + night.ItemsNear.Count + ", open " + bagOpen + " locked " + (Cursor.lockState == CursorLockMode.Locked) + " torch " + flashlightWas + " yaw " + me.Yaw.ToString("0.00") + ", hint '" + hud.BagHint + "', others hold " + string.Join(",", others.Ids.Select(id => "'" + others.StateOf(id).Holding + "'")));
                     else if (nightSends[i].Value[0] == "_vote" || nightSends[i].Value[0] == "_ouija")
                     {
                         // Votes for (or, dead, pushes the planchette to) a player by name.
@@ -2231,7 +2262,7 @@ namespace Haunted.Game
             bag = null;
             heldSent = null;
             heldThingKind = "";
-            Destroy(heldThing);
+            if (held != null) held.Carry(null);
             hud.Bag = null;
             if (hands.Active) StopHands();
             taskState = "none";

@@ -94,6 +94,37 @@ namespace Haunted.Game
             Wear("");
         }
 
+        /// <summary>Where the thing you chose from your bag is held, in the camera's space.</summary>
+        static readonly Vector3 CarryAt = new Vector3(-0.22f, -0.19f, 0.5f);
+        Transform carried;
+        readonly List<Renderer> carriedPieces = new List<Renderer>();
+
+        /// <summary>
+        /// Holds a thing in the other hand (GDD 26.18), drawn and lit as the torch is: in the world's
+        /// own drawing it would be black beside the beam. Null: nothing. The last thing is destroyed.
+        /// </summary>
+        public void Carry(GameObject thing)
+        {
+            if (carried != null) Object.Destroy(carried.gameObject);
+            carriedPieces.Clear();
+            carried = thing != null ? thing.transform : null;
+            if (carried == null) return;
+            carried.SetParent(root, false);
+            carried.localPosition = CarryAt;
+            foreach (var r in thing.GetComponentsInChildren<Renderer>(true))
+            {
+                r.gameObject.layer = HauntedHeld.HeldLayer;
+                r.renderingLayerMask = HeldLight;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                r.lightProbeUsage = LightProbeUsage.CustomProvided;
+                r.reflectionProbeUsage = ReflectionProbeUsage.Simple;
+                r.allowOcclusionWhenDynamic = false;
+                r.probeAnchor = shown.transform;
+                carriedPieces.Add(r);
+            }
+        }
+
         /// <summary>Puts the torch in the hand of the character you were dealt ("": the plain hand); without its art, the hand you had stays.</summary>
         public void Wear(string character)
         {
@@ -241,6 +272,14 @@ namespace Haunted.Game
             // given as the sRGB of the strength it should be.
             shown.intensity = Mathf.LinearToGammaSpace(StudioIntensity * lamps);
             shOne[0] = studioRead ? studioLight * (StudioIntensity * lamps) + fill : fill;
+            if (carried != null) carried.localPosition = CarryAt + sway;
+            foreach (var r in carriedPieces)
+            {
+                if (r == null) continue;
+                r.GetPropertyBlock(block);
+                block.CopySHCoefficientArraysFrom(shOne);
+                r.SetPropertyBlock(block);
+            }
             for (int i = 0; i < pieces.Count; i++)
             {
                 if (pieces[i] == null) continue;
