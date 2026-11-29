@@ -1939,7 +1939,7 @@ namespace Haunted.Game
             hands.Start(task, me.Yaw, me.Pitch);
             me.Working = true;
             // The how-to stays up the whole time you work: playtests showed a once-only hint is easily missed.
-            hud.WorkHint = task.Hint + "  (E or a step to stop)";
+            ShowWorkHint();
             Debug.Log("Working on " + id + " (" + kind + ")");
         }
 
@@ -1960,6 +1960,13 @@ namespace Haunted.Game
             StopHands();
         }
 
+        string workHint;
+        void ShowWorkHint()
+        {
+            workHint = hands.Hint;
+            hud.WorkHint = workHint + "  (E or a step to stop)";
+        }
+
         void UpdateHands(float dt)
         {
             if (hands.Active && hands.Frame(dt, me.Yaw, me.Pitch, me.Camera) && taskState == "open")
@@ -1968,6 +1975,7 @@ namespace Haunted.Game
                 room.Send("taskDone", new Dictionary<string, object> { { "stationId", openStation } });
                 Debug.Log("Task done on this side: " + openStation);
             }
+            if (hands.Active && !string.IsNullOrEmpty(hud.WorkHint) && hands.Hint != workHint) ShowWorkHint();
         }
 
         /// <summary>

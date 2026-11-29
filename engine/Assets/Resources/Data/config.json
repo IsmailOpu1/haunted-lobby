@@ -166,7 +166,7 @@
         "relightSec": 0.5,
         "outRadPerSec": 3.5,
         "catchSec": 6,
-        "coolPerSec": 0.6,
+        "coolPerSec": 1.2,
         "burnSec": 4.5,
         "swayM": 0.12,
         "swayPeriodSec": 3.4,
