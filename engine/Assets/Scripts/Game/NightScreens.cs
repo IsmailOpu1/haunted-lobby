@@ -227,20 +227,15 @@ namespace Haunted.Game
         }
 
         /// <summary>main.ts setItems: Salt ×n (key) · Camera ×n (key) · Bell ×n, with the counts in bold.</summary>
-        public void SetItems(bool on, int salt, string saltKey, int shots, string cameraKey, int bells)
+        public void SetItems(bool on, int bells)
         {
             Show(items, on);
-            string key = salt + saltKey + shots + cameraKey + bells;
+            string key = bells.ToString();
             if (!on || key == itemsKey) return;
             itemsKey = key;
             items.Clear();
-            // " &nbsp; " between the three. A label drops a space at its end, so each space
-            // starts the next label (the counts' spaces in bold, a hair wider than the browser's).
-            HudLine(items, "", null, "Salt");
-            HudLine(items, "items-count", null, " ×" + salt);
-            HudLine(items, "", null, " (" + saltKey + ")   Camera");
-            HudLine(items, "items-count", null, " ×" + shots);
-            HudLine(items, "", null, " (" + cameraKey + ")   Bell");
+            // Salt and the camera are in the bag (BagScreen.cs).
+            HudLine(items, "", null, "Bell");
             HudLine(items, "items-count", null, " ×" + bells);
         }
 
@@ -272,10 +267,10 @@ namespace Haunted.Game
             roomName.RemoveFromClassList("on");
         }
 
-        public void SetCameraRaised(bool raised, string cameraKey)
+        public void SetCameraRaised(bool raised)
         {
             Show(viewfinder, raised);
-            if (raised) Set(viewfinderText, "Click to take the photo · " + cameraKey + " to lower");
+            if (raised) Set(viewfinderText, "Click to take the photo · put the camera away to lower it");
         }
 
         /// <summary>main.ts setSoundCues: one row each, an arrow toward it unless it is everywhere.</summary>

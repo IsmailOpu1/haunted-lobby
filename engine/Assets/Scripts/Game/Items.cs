@@ -6,6 +6,56 @@ using UnityEngine;
 namespace Haunted.Game
 {
     /// <summary>
+    /// The things a hand can hold, drawn simply: the real models come with each task (tasks-v2 step 3).
+    /// </summary>
+    public static class Things
+    {
+        public static readonly Color Gold = new Color32(0xff, 0xc8, 0x60, 0xff);
+        /// <summary>How far above the floor a dropped thing's middle is.</summary>
+        public const float FloorM = 0.05f;
+
+        public static GameObject Make(string kind)
+        {
+            var thing = new GameObject("Thing " + kind);
+            if (kind == "salt") Box(thing, 0xc9bc9c, 0.6f, Vector3.zero, new Vector3(0.1f, 0.13f, 0.1f));
+            else if (kind == "camera")
+            {
+                Box(thing, 0x1c1a18, 0.5f, Vector3.zero, new Vector3(0.15f, 0.1f, 0.08f));
+                Box(thing, 0x8a7a50, 0.3f, new Vector3(0, 0, 0.05f), new Vector3(0.06f, 0.06f, 0.04f));
+            }
+            else if (kind == "relic") Box(thing, 0xe0b24a, 0.3f, Vector3.zero, Vector3.one * 0.14f);
+            else
+            {
+                Box(thing, 0xb08a3c, 0.3f, Vector3.zero, new Vector3(0.05f, 0.07f, 0.025f));
+                Box(thing, 0x8a6a2c, 0.35f, new Vector3(0, 0.044f, 0), new Vector3(0.05f, 0.016f, 0.025f));
+            }
+            return thing;
+        }
+
+        static void Box(GameObject parent, int colour, float roughness, Vector3 at, Vector3 size)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UnityEngine.Object.Destroy(part.GetComponent<Collider>());
+            part.transform.SetParent(parent.transform, false);
+            part.transform.localPosition = at;
+            part.transform.localScale = size;
+            part.GetComponent<Renderer>().sharedMaterial = Mat(colour, roughness);
+        }
+
+        static readonly Dictionary<int, Material> mats = new Dictionary<int, Material>();
+
+        static Material Mat(int colour, float roughness)
+        {
+            Material m;
+            if (mats.TryGetValue(colour, out m) && m != null) return m;
+            m = Shapes.Mat(Shapes.Hex(colour), Shapes.Look.Standard);
+            m.SetFloat("_Smoothness", 1 - roughness);
+            m.SetFloat("_Metallic", 0);
+            return mats[colour] = m;
+        }
+    }
+
+    /// <summary>
     /// Step C2: what the items and relics look and sound like (client/src/items.ts, relicsView.ts and
     /// the music box in audio.ts): salt jars and salt lines from the state, dropped relics the server
     /// says you can see, camera flashes, and the music box a hidden relic plays (GDD 10). The shapes
@@ -32,6 +82,32 @@ namespace Haunted.Game
         readonly Dictionary<string, GameObject> jars = new Dictionary<string, GameObject>();
         readonly Dictionary<string, GameObject> lines = new Dictionary<string, GameObject>();
         readonly Dictionary<string, GameObject> relics = new Dictionary<string, GameObject>();
+        readonly Dictionary<string, GameObject> fetched = new Dictionary<string, GameObject>();
+
+        /// <summary>Fetched items on the floor: exactly the ones in the latest itemsNear message (GDD 26.18).</summary>
+        public void SetFetched(List<Night.ItemNear> list)
+        {
+            var seen = new HashSet<string>();
+            foreach (var i in list)
+            {
+                seen.Add(i.Id);
+                GameObject thing;
+                if (!fetched.TryGetValue(i.Id, out thing))
+                {
+                    thing = Things.Make(i.Kind);
+                    thing.name = "Item " + i.Id;
+                    thing.transform.SetParent(root);
+                    fetched[i.Id] = thing;
+                }
+                thing.transform.position = Coords.Place(world, i.X, i.Z) + Vector3.up * Things.FloorM;
+            }
+            foreach (var id in new List<string>(fetched.Keys))
+            {
+                if (seen.Contains(id)) continue;
+                UnityEngine.Object.Destroy(fetched[id]);
+                fetched.Remove(id);
+            }
+        }
         class LitFlash { public Light Light; public double Start, End; public bool Gentle; }
         readonly List<LitFlash> flashes = new List<LitFlash>();
         readonly MusicBox musicBox;

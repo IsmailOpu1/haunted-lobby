@@ -59,7 +59,31 @@ static class KeysCheck
         store.Set("keyBindings", "{not json");
         Expect(new KeyBindings(store).Code("use"), "KeyE");
 
-        Console.WriteLine(failures == 0 ? "KeysCheck: 5 tests passed" : "KeysCheck: " + failures + " failed");
+        group = "keys saved before the bag: the old torch, camera and salt defaults give way to the bag's row";
+        store = new Memory();
+        store.Set("keyBindings", "{\"forward\":\"KeyW\",\"use\":\"KeyE\",\"drop\":\"KeyG\",\"flashlight\":\"Digit1\",\"camera\":\"Digit2\",\"salt\":\"Digit3\"}");
+        k = new KeyBindings(store);
+        Expect(k.Code("flashlight"), "KeyF");
+        Expect(k.Code("slot1"), "Digit1");
+        Expect(k.Code("slot3"), "Digit3");
+
+        group = "keys saved before the bag: the player's own choices stay, and no two actions share a key";
+        store = new Memory();
+        store.Set("keyBindings", "{\"use\":\"KeyF\",\"drop\":\"KeyI\",\"run\":\"Digit4\",\"powers\":\"KeyQ\",\"flashlight\":\"Digit1\",\"camera\":\"KeyT\",\"salt\":\"Digit3\"}");
+        k = new KeyBindings(store);
+        Expect(k.Code("use"), "KeyF");
+        Expect(k.Code("drop"), "KeyI");
+        Expect(k.Code("run"), "Digit4");
+        Expect(k.Code("powers"), "KeyQ");
+        Expect(k.Code("give"), "KeyT");
+        var used = new HashSet<string>();
+        foreach (var a in KeyBindings.Actions) Expect(used.Add(KeyBindings.Side(k.Code(a[0]))), true);
+
+        group = "a save made with the bag is read as it is, even the torch on 1";
+        k.Set("flashlight", "Digit1");
+        Expect(new KeyBindings(store).Code("flashlight"), "Digit1");
+
+        Console.WriteLine(failures == 0 ? "KeysCheck: 8 tests passed" : "KeysCheck: " + failures + " failed");
         return failures == 0 ? 0 : 1;
     }
 }

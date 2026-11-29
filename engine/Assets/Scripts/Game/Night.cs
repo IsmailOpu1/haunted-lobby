@@ -88,8 +88,51 @@ namespace Haunted.Game
         public string Role;
         public List<string> Partners = new List<string>();
         public string GhostWas;
+        /// <summary>What the server last said is in your hand: an item's id, "salt", "camera", "relic" or "".</summary>
+        public string ServerHeld = "";
         public readonly List<TaskEntry> Tasks = new List<TaskEntry>();
         public List<RelicNear> RelicsNear = new List<RelicNear>();
+        /// <summary>A fetched item on the floor near you (GDD 26.18).</summary>
+        public class ItemNear { public string Id, Kind; public double X, Z; }
+        public List<ItemNear> ItemsNear = new List<ItemNear>();
+        /// <summary>The fetched items in your bag: id to kind, in the order the server lists them.</summary>
+        public List<KeyValuePair<string, string>> BagItems = new List<KeyValuePair<string, string>>();
+        /// <summary>The way you look, and whether nothing stands between you and a spot (the game sets both).</summary>
+        public Func<double> LookYaw;
+        public Func<double, double, bool> Clear;
+
+        public string KindOf(string itemId)
+        {
+            foreach (var i in BagItems) if (i.Key == itemId) return i.Value;
+            return null;
+        }
+
+        public string ItemName(string kind)
+        {
+            return Str(Json.Obj(Json.Obj(config, "items"), kind), "name");
+        }
+
+        /// <summary>The item E would pick up here (the server's rule, HauntedRoom.pickUpItem), or null.</summary>
+        public ItemNear ItemAt(double x, double z)
+        {
+            if (BagItems.Count >= Cfg("bag", "slots") - Cfg("bag", "reserved")) return null;
+            ItemNear best = null;
+            double bestD = double.MaxValue;
+            foreach (var i in ItemsNear)
+            {
+                double d = Dist(i.X, i.Z, x, z);
+                if (d > Cfg("bag", "pickUpM") || d >= bestD) continue;
+                if (d > Cfg("bag", "feetM"))
+                {
+                    double off = Math.Atan2(x - i.X, z - i.Z) - (LookYaw != null ? LookYaw() : 0);
+                    if (Math.Abs(Math.Atan2(Math.Sin(off), Math.Cos(off))) > Cfg("bag", "pickUpHalfAngleDeg") * Math.PI / 180) continue;
+                    if (Clear != null && !Clear(i.X, i.Z)) continue;
+                }
+                best = i;
+                bestD = d;
+            }
+            return best;
+        }
         public readonly List<string> Log = new List<string>();
         /// <summary>
         /// The room page's log (main.ts addLogLine), every line since you joined: "You joined the
@@ -212,6 +255,29 @@ namespace Haunted.Game
                 }
                 RelicsNear = list;
             });
+            room.OnMessage<Dictionary<string, object>>("itemsNear", m =>
+            {
+                var list = new List<ItemNear>();
+                foreach (var o in Items(m, "list"))
+                {
+                    var i = (IDictionary)o;
+                    list.Add(new ItemNear { Id = (string)i["id"], Kind = (string)i["kind"], X = Num(i["x"]), Z = Num(i["z"]) });
+                }
+                ItemsNear = list;
+            });
+            room.OnMessage<Dictionary<string, object>>("bag", m =>
+            {
+                var list = new List<KeyValuePair<string, string>>();
+                foreach (var o in Items(m, "items"))
+                {
+                    var i = (IDictionary)o;
+                    list.Add(new KeyValuePair<string, string>((string)i["id"], (string)i["kind"]));
+                }
+                BagItems = list;
+                ServerHeld = Str(m, "held") ?? "";
+                Debug.Log("Bag: " + list.Count + " items, holding '" + ServerHeld + "'");
+            });
+            room.OnMessage<Dictionary<string, object>>("bagRefused", m => ShowBanner(Str(m, "reason"), 3));
             room.OnMessage<Dictionary<string, object>>("matchEnd", m =>
             {
                 var end = new MatchEnd { Winner = Str(m, "winner"), Reason = Str(m, "reason"), Ghost = m.ContainsKey("ghost") ? m["ghost"] as string : null };
@@ -495,6 +561,8 @@ namespace Haunted.Game
                 Relic carried;
                 return "Hold E  Place " + (s.relics.TryGetValue(me.relic, out carried) ? carried.name : "the relic");
             }
+            var item = ItemAt(x, z);
+            if (item != null) return "E  Pick up the " + ItemName(item.Kind).ToLowerInvariant();
             if (me.salt < Cfg("salt", "carryMax"))
             {
                 foreach (var jar in map.SaltJars)

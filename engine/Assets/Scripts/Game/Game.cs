@@ -73,6 +73,152 @@ namespace Haunted.Game
         MeetingScreen meetingScreen;
         /// <summary>The possessed's power wheel (hold R): open, and where the mouse has moved since it opened.</summary>
         bool wheelOpen;
+
+        // The bag (GDD 26.18).
+        Bag bag;
+        bool bagOpen;
+        Vector2 bagPointer;
+        int bagDragging = -1;
+        /// <summary>What the server was last asked to put in your hand; null: ask again.</summary>
+        string heldSent;
+        GameObject heldThing;
+        string heldThingKind = "";
+        /// <summary>Your thing, in camera space: the left hand (the torch is in the right).</summary>
+        static readonly Vector3 HeldThingAt = new Vector3(-0.22f, -0.19f, 0.5f);
+
+        bool BagUsable()
+        {
+            var mine = night != null ? night.Me : null;
+            return mine != null && room?.State != null && room.State.stage == "night" && night.End == null
+                && string.IsNullOrEmpty(room.State.meeting) && mine.health == "alive";
+        }
+
+        void OpenBag(bool open)
+        {
+            if (open && (!BagUsable() || hands.Active || wheelOpen)) return;
+            if (open && !bagOpen) bagPointer = new Vector2(0, Menus.StepPx / 2);
+            bagOpen = open;
+            bagDragging = -1;
+            if (me != null) me.BagOpen = open;
+            if (open) hud.CameraRaised = false;
+            Debug.Log("Bag " + (open ? "open" : "closed"));
+        }
+
+        /// <summary>Each frame: what you have goes to its slots, and what you chose to your hand.</summary>
+        void UpdateBag()
+        {
+            if (bag == null) bag = new Bag((int)Json.Num(Json.Obj(config, "bag"), "slots"), (int)Json.Num(Json.Obj(config, "bag"), "row"));
+            var mine = night.Me;
+            bool usable = BagUsable();
+            if (bagOpen && (!usable || hands.Active)) OpenBag(false);
+            if (mine == null || room.State.stage != "night") { bag.Clear(); heldSent = null; }
+            else
+            {
+                var have = new List<string>();
+                if (mine.salt > 0) have.Add("salt");
+                if (mine.cameraShots > 0) have.Add("camera");
+                if (!string.IsNullOrEmpty(mine.relic)) have.Add("relic");
+                foreach (var i in night.BagItems) have.Add(i.Key);
+                bag.Sync(have);
+            }
+            if (!usable) heldSent = null;
+            else if (bag.Held != (heldSent ?? night.ServerHeld)) { heldSent = bag.Held; room.Send("hold", new Dictionary<string, object> { { "what", heldSent } }); }
+            else if (heldSent == null) heldSent = bag.Held;
+            if (bag.Held != "camera") hud.CameraRaised = false;
+            string kind = !usable || hands.Active || hud.CameraRaised ? "" : night.KindOf(bag.Held) ?? bag.Held;
+            if (kind != heldThingKind)
+            {
+                heldThingKind = kind;
+                Destroy(heldThing);
+                heldThing = kind == "" ? null : Things.Make(kind);
+                if (heldThing != null)
+                {
+                    heldThing.transform.SetParent(me.Camera.transform, false);
+                    heldThing.transform.localPosition = HeldThingAt;
+                }
+            }
+            hud.Bag = bag;
+            hud.BagOpen = bagOpen;
+            hud.BagPointer = bagPointer;
+            hud.BagDragging = bagDragging;
+            hud.ThingName = ThingName;
+            hud.BagHint = BagHint();
+        }
+
+        KeyValuePair<string, int> ThingName(string thing)
+        {
+            var mine = night.Me;
+            if (thing == "salt") return new KeyValuePair<string, int>("Salt", mine != null ? mine.salt : 0);
+            if (thing == "camera") return new KeyValuePair<string, int>("Camera", mine != null ? mine.cameraShots : 0);
+            Relic relic;
+            if (thing == "relic") return new KeyValuePair<string, int>(mine != null && room.State.relics.TryGetValue(mine.relic ?? "", out relic) ? relic.name : "Relic", 0);
+            string kind = night.KindOf(thing);
+            return new KeyValuePair<string, int>(kind != null ? night.ItemName(kind) : "", 0);
+        }
+
+        string BagHint()
+        {
+            if (bagOpen) return "Drag to move things · " + Options.Keys.Name("bag") + " to close";
+            if (bag.Held == "") return "";
+            if (bag.Held == "salt") return "Salt · click to pour a line";
+            if (bag.Held == "camera") return hud.CameraRaised ? "" : "Camera · click to raise it";
+            string name = ThingName(bag.Held).Key, text = name + " · " + Options.Keys.Name("drop") + " to drop";
+            if (bag.Held == "relic") return text;
+            string friend = FriendBeside();
+            return friend == null ? text : text + " · " + Options.Keys.Name("give") + " to give to " + room.State.players[friend].name;
+        }
+
+        /// <summary>The nearest friend you could hand a thing to. The server decides.</summary>
+        string FriendBeside()
+        {
+            double best = Json.Num(Json.Obj(config, "bag"), "giveM");
+            string found = null;
+            foreach (var kv in room.State.players)
+            {
+                var p = kv.Value;
+                if (kv.Key == room.SessionId || p.health != "alive" || !p.connected || !string.IsNullOrEmpty(p.hidingSpot)) continue;
+                double dx = p.x - me.State.X, dz = p.z - me.State.Z, d = Math.Sqrt(dx * dx + dz * dz);
+                if (d <= best) { best = d; found = kv.Key; }
+            }
+            return found;
+        }
+
+        /// <summary>G: the item in your hand, otherwise the relic you carry.</summary>
+        void DropThing()
+        {
+            var mine = night.Me;
+            if (bag != null && night.KindOf(bag.Held) != null) room.Send("dropItem", new Dictionary<string, object> { { "id", bag.Held } });
+            else if (mine != null && !string.IsNullOrEmpty(mine.relic)) room.Send("dropRelic");
+        }
+
+        void GiveThing()
+        {
+            string to = FriendBeside();
+            if (to != null && night.KindOf(bag.Held) != null) room.Send("giveItem", new Dictionary<string, object> { { "id", bag.Held }, { "to", to } });
+        }
+
+        /// <summary>Left click on the world: use what is in your hand.</summary>
+        void UseThing()
+        {
+            string held = bag != null ? bag.Held : "";
+            if (hud.CameraRaised)
+            {
+                room.Send("photo");
+                hud.CameraRaised = false;
+            }
+            else if (held == "camera") hud.CameraRaised = true;
+            else if (held == "salt") room.Send("pourSalt");
+            else room.Send("flashlight");
+        }
+
+        void MoveBagPointer(double dx, double dy)
+        {
+            float half = bag.Row * Menus.StepPx / 2;
+            float top = (float)Math.Ceiling(bag.Slots.Length / (double)bag.Row) * Menus.StepPx;
+            bagPointer = new Vector2(Mathf.Clamp(bagPointer.x + (float)dx, -half - Menus.StepPx, half + Menus.StepPx), Mathf.Clamp(bagPointer.y - (float)dy, 0, top + Menus.StepPx));
+        }
+
+        int BagSlotUnder() { return Menus.BagSlotAt(bagPointer, bag.Slots.Length, bag.Row); }
         Vector2 wheelMouse;
         /// <summary>Tests: a power the wheel picks by itself, and when it lets go.</summary>
         string wheelTestKind;
@@ -1157,6 +1303,7 @@ namespace Haunted.Game
             ListenForGhost();
             StartVoice();
             room.Send("tasksRequest");
+            room.Send("bagRequest");
             if (autoReady) room.Send("ready", new Dictionary<string, object> { { "ready", true } });
             if (room.State != null) OnState(room.State);
             inRoomSince = Time.realtimeSinceStartupAsDouble;
@@ -1289,7 +1436,7 @@ namespace Haunted.Game
                 {
                     Name = p.name ?? "", Health = p.health ?? "alive", Character = Cast(p.name, p.character) ?? "",
                     Colour = Characters.ColourOf(Cast(p.name, p.character)), FlashlightOn = p.flashlightOn && p.health == "alive",
-                    Visible = visible, X = x, Z = z,
+                    Visible = visible, X = x, Z = z, Holding = p.holding ?? "", Relic = !string.IsNullOrEmpty(p.relic),
                 });
             }
             others.Keep(ids);
@@ -1372,6 +1519,7 @@ namespace Haunted.Game
                 UpdateHands(Time.deltaTime);
                 others.Reveal(Recognises);
                 others.Update(now, me.Camera);
+                UpdateBag();
                 hud.Prompt = night.PromptAt(me.State.X, me.State.Z);
                 UpdateItems(now);
                 UpdateCues(now);
@@ -1450,16 +1598,16 @@ namespace Haunted.Game
                 Cursor.visible = true;
                 if (taskState == "open") LeaveTask();
                 CloseWheel(false);
+                if (bagOpen) OpenBag(false);
             }
             // The player's keys (Options.Keys, keys.ts); the mouse button and Esc stay fixed.
             hud.ShowTasks = KeyInput.Held("status") || tabTest;
             // The power wheel (GDD 14.2, input.ts): its key opens it, letting go uses the power the mouse points at.
-            if (KeyInput.Pressed("powers") && Cursor.lockState == CursorLockMode.Locked && !hands.Active) OpenWheel();
+            if (KeyInput.Pressed("powers") && Cursor.lockState == CursorLockMode.Locked && !hands.Active && !bagOpen) OpenWheel();
             if (KeyInput.Released("powers") && wheelOpen && wheelTestKind == null) CloseWheel(true);
             var mine = night.Me;
             if (Cursor.lockState != CursorLockMode.Locked) return;
-            // The flashlight's key (or a click), the camera's raises the Spirit Camera (then a click
-            // takes the photo), salt pours a line, drop lets go of the relic.
+            // The bag (GDD 26.18): number keys and the wheel choose, a click uses what is in your hand.
             bool click = mouse != null && mouse.leftButton.wasPressedThisFrame && !lockedThisFrame;
             if (hands.Active)
             {
@@ -1476,15 +1624,22 @@ namespace Haunted.Game
             bool wisp = mine != null && mine.health == "dead" && string.IsNullOrEmpty(room.State.meeting);
             if (wisp && KeyInput.Pressed("floatUp")) room.Send("wispFloor", new Dictionary<string, object> { { "dir", 1 } });
             if (wisp && KeyInput.Pressed("crouch")) room.Send("wispFloor", new Dictionary<string, object> { { "dir", -1 } });
-            if (KeyInput.Pressed("camera")) hud.CameraRaised = !hud.CameraRaised && mine != null && mine.cameraShots > 0;
-            if (click && hud.CameraRaised)
+            if (KeyInput.Pressed("bag")) OpenBag(!bagOpen);
+            if (bag != null && !wheelOpen)
             {
-                if (mine != null && mine.cameraShots > 0) room.Send("photo");
-                hud.CameraRaised = false;
+                for (int i = 0; i < bag.Row; i++) if (KeyInput.Pressed("slot" + (i + 1))) bag.Choose(i);
+                float scroll = mouse != null ? mouse.scroll.ReadValue().y : 0;
+                if (scroll != 0) bag.Step(scroll > 0 ? -1 : 1);
             }
-            else if (click || KeyInput.Pressed("flashlight")) room.Send("flashlight");
-            if (KeyInput.Pressed("salt")) room.Send("pourSalt");
-            if (KeyInput.Pressed("drop") && mine != null && !string.IsNullOrEmpty(mine.relic)) room.Send("dropRelic");
+            if (bagOpen)
+            {
+                if (click) { bagDragging = BagSlotUnder(); if (bagDragging >= 0 && bag.Slots[bagDragging] == "") bagDragging = -1; }
+                if (mouse != null && mouse.leftButton.wasReleasedThisFrame && bagDragging >= 0) { bag.Swap(bagDragging, BagSlotUnder()); bagDragging = -1; }
+            }
+            else if (click) UseThing();
+            if (KeyInput.Pressed("flashlight")) room.Send("flashlight");
+            if (KeyInput.Pressed("drop")) DropThing();
+            if (KeyInput.Pressed("give") && bag != null) GiveThing();
             if (KeyInput.Pressed("use")) room.Send("use", new Dictionary<string, object> { { "down", true } });
             if (KeyInput.Released("use")) room.Send("use", new Dictionary<string, object> { { "down", false } });
         }
@@ -1574,6 +1729,9 @@ namespace Haunted.Game
         /// <summary>The ghost, hunts, sounds from the house and the powers' effects (step C4).</summary>
         void ListenForGhost()
         {
+            me.BagMove = MoveBagPointer;
+            night.LookYaw = () => me.Yaw;
+            night.Clear = (x, z) => hotel.Collision.LineOfSight(me.State.X, me.State.Z, x, z, Json.Num(Json.Obj(config, "movement"), "eyeHeightM"));
             me.WheelMove = (dx, dy) => wheelMouse += new Vector2((float)dx, (float)dy);
             night.GhostMoved += m => haunting.Push(m, Time.realtimeSinceStartupAsDouble);
             night.Hunted += phase =>
@@ -1835,6 +1993,7 @@ namespace Haunted.Game
         void UpdateItems(double now)
         {
             items.SetDropped(night.RelicsNear);
+            items.SetFetched(night.ItemsNear);
             var relics = Json.Obj(config, "relics");
             var search = Json.Obj(relics, "search");
             var feet = me.Camera.transform.position - Vector3.up * (float)Json.Num(Json.Obj(config, "movement"), "eyeHeightM");
@@ -1942,6 +2101,16 @@ namespace Haunted.Game
                         haunting.TestHunting = bd != null && bd.TryGetValue("run", out run) && run is bool && (bool)run;
                     }
                     else if (nightSends[i].Value[0] == "_tab") tabTest = true;
+                    // The bag's own keys, without a keyboard: the same calls the keys make.
+                    else if (nightSends[i].Value[0] == "_slot") bag.Choose((int)Json.Num(body, "n") - 1);
+                    else if (nightSends[i].Value[0] == "_hold") { int at = Array.IndexOf(bag.Slots, (string)body["what"] == "item" && night.BagItems.Count > 0 ? night.BagItems[0].Key : (string)body["what"]); if (at >= 0 && bag.Chosen != at) bag.Choose(at); }
+                    else if (nightSends[i].Value[0] == "_bag") OpenBag(!bagOpen);
+                    else if (nightSends[i].Value[0] == "_swap") bag.Swap((int)Json.Num(body, "from"), (int)Json.Num(body, "to"));
+                    else if (nightSends[i].Value[0] == "_point") bagPointer = new Vector2((float)Json.Num(body, "x"), (float)Json.Num(body, "y"));
+                    else if (nightSends[i].Value[0] == "_drop") DropThing();
+                    else if (nightSends[i].Value[0] == "_give") GiveThing();
+                    else if (nightSends[i].Value[0] == "_click") UseThing();
+                    else if (nightSends[i].Value[0] == "_say") Debug.Log("State " + (string)body["at"] + ": slots [" + string.Join(",", bag.Slots) + "] chosen " + bag.Chosen + ", prompt '" + hud.Prompt + "', floor " + night.ItemsNear.Count + ", hint '" + hud.BagHint + "', others hold " + string.Join(",", others.Ids.Select(id => "'" + others.StateOf(id).Holding + "'")));
                     else if (nightSends[i].Value[0] == "_vote" || nightSends[i].Value[0] == "_ouija")
                     {
                         // Votes for (or, dead, pushes the planchette to) a player by name.
@@ -2057,6 +2226,13 @@ namespace Haunted.Game
             client = null;
             if (voice != null) { voice.Disconnect(); voice = null; }
             if (wheelOpen) { wheelOpen = false; wheelTestKind = null; }
+            bagOpen = false;
+            bagDragging = -1;
+            bag = null;
+            heldSent = null;
+            heldThingKind = "";
+            Destroy(heldThing);
+            hud.Bag = null;
             if (hands.Active) StopHands();
             taskState = "none";
             openStation = null;

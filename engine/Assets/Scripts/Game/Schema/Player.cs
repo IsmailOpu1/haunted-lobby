@@ -94,5 +94,8 @@ public partial class Player : global::Colyseus.Schema.Schema {
 
 	[global::Colyseus.Schema.Type(27, "boolean")]
 	public bool connected = default(bool);
+
+	[global::Colyseus.Schema.Type(28, "string")]
+	public string holding = default(string);
 }
 

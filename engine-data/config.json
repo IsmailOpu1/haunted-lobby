@@ -108,6 +108,22 @@
     "triggerRadiusM": 0.35,
     "jarRangeM": 1.5
   },
+  "bag": {
+    "slots": 15,
+    "row": 5,
+    "reserved": 3,
+    "pickUpM": 1.5,
+    "feetM": 0.6,
+    "pickUpHalfAngleDeg": 60,
+    "giveM": 2,
+    "seeM": 15,
+    "dropGhostHearM": 4
+  },
+  "items": {
+    "lighter": {
+      "name": "Brass lighter"
+    }
+  },
   "tasks": {
     "perPlayer": 3,
     "options": [

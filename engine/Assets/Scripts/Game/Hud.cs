@@ -35,7 +35,7 @@ namespace Haunted.Game
 
         public string Prompt;
         public bool ShowTasks;
-        /// <summary>The Spirit Camera's viewfinder is up (key 2).</summary>
+        /// <summary>The Spirit Camera's viewfinder is up (click with the camera in your hand).</summary>
         public bool CameraRaised;
         /// <summary>
         /// What you hear that matters, in words, each with an arrow toward it (GDD 23 subtitles;
@@ -51,6 +51,13 @@ namespace Haunted.Game
         public MeetingScreen Meeting;
         /// <summary>The possessed's power wheel is open (hold R), and the power the mouse points at.</summary>
         public bool WheelOpen;
+        /// <summary>Your bag (GDD 26.18): its slots, whether it is open, its pointer, the slot being dragged, and the line above it.</summary>
+        public Sim.Bag Bag;
+        public bool BagOpen;
+        public Vector2 BagPointer;
+        public int BagDragging = -1;
+        public string BagHint;
+        public Func<string, KeyValuePair<string, int>> ThingName;
         public string WheelSelected;
         /// <summary>Step E5: the menus' panel the night is drawn in; null in a run without menus (drawn plainly then).</summary>
         public Menus Ui;
@@ -279,7 +286,8 @@ namespace Haunted.Game
             var ritual = on ? night.RitualText(out progress) : null;
             Ui.SetRitual(ritual, progress, s.ritualStarted && s.circleCount < s.circleNeeded && progress < 100);
             Ui.SetTasks(on ? night.Tasks : NoTasks, night.Role == "possessed");
-            Ui.SetItems(on && me != null, me != null ? me.salt : 0, keys.Name("salt"), me != null ? me.cameraShots : 0, keys.Name("camera"), me != null ? me.bellUses : 0);
+            Ui.SetItems(on && me != null, me != null ? me.bellUses : 0);
+            Ui.SetBag(live && !meeting && me != null && me.health == "alive", Bag, ThingName, BagOpen, BagPointer, BagDragging, BagHint);
             Relic relic = null;
             if (on && me != null && !string.IsNullOrEmpty(me.relic)) s.relics.TryGetValue(me.relic, out relic);
             Ui.SetCarrying(relic != null ? keys.Hint("Carrying " + relic.name + " (G to drop)") : null);
@@ -295,7 +303,7 @@ namespace Haunted.Game
             }
             else Ui.SetRoom(null, null);
 
-            Ui.SetCameraRaised(live && CameraRaised, keys.Name("camera"));
+            Ui.SetCameraRaised(live && CameraRaised);
             Ui.SetSoundCues(SoundCues, live && !meeting);
             Ui.SetLooking(live && !meeting && Cursor.lockState == CursorLockMode.Locked, RoomPage);
 
@@ -427,8 +435,8 @@ namespace Haunted.Game
             if (me != null)
             {
                 var items = new List<string>();
-                if (me.salt > 0) items.Add("Salt " + me.salt + " (" + Options.Keys.Name("salt") + ")");
-                if (me.cameraShots > 0) items.Add("Camera " + me.cameraShots + " (" + Options.Keys.Name("camera") + ")");
+                if (me.salt > 0) items.Add("Salt " + me.salt);
+                if (me.cameraShots > 0) items.Add("Camera " + me.cameraShots);
                 Relic relic;
                 if (!string.IsNullOrEmpty(me.relic) && s.relics.TryGetValue(me.relic, out relic)) items.Add(Options.Keys.Hint("Carrying " + relic.name + " (G to drop)"));
                 GUI.Label(new Rect(20, Screen.height - 40, 700, 30), string.Join("    ", items), label);
@@ -451,7 +459,7 @@ namespace Haunted.Game
                 var frame = new Rect(Screen.width * 0.2f, Screen.height * 0.18f, Screen.width * 0.6f, Screen.height * 0.6f);
                 foreach (var edge in new[] { new Rect(frame.x, frame.y, frame.width, 2), new Rect(frame.x, frame.yMax, frame.width, 2), new Rect(frame.x, frame.y, 2, frame.height), new Rect(frame.xMax, frame.y, 2, frame.height + 2) })
                     Fill(edge, new Color(1, 1, 1, 0.7f));
-                GUI.Label(new Rect(frame.x, frame.yMax + 8, frame.width, 30), "Click to take the photo · " + Options.Keys.Name("camera") + " to lower", new GUIStyle(label) { alignment = TextAnchor.UpperCenter });
+                GUI.Label(new Rect(frame.x, frame.yMax + 8, frame.width, 30), "Click to take the photo · put the camera away to lower it", new GUIStyle(label) { alignment = TextAnchor.UpperCenter });
             }
             DrawSoundCues();
 

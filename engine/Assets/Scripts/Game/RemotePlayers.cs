@@ -143,6 +143,9 @@ namespace Haunted.Game
         {
             public string Name = "", Health = "alive", Character = "", Colour;
             public bool FlashlightOn, Visible;
+            /// <summary>What is in their hand ("": nothing), and whether a relic glows through their bag (GDD 26.18).</summary>
+            public string Holding = "";
+            public bool Relic;
             /// <summary>Where they are in the simulation (the dead: where their body lies).</summary>
             public double X, Z;
         }
@@ -161,6 +164,9 @@ namespace Haunted.Game
             public string LabelText;
             public Light Torch;
             public GameObject Lens;
+            public GameObject Held;
+            public string HeldKind = "";
+            public Light RelicGlow;
             /// <summary>Red eyes that glow for a moment after they Summon (GDD 14.2).</summary>
             public GameObject Eyes;
             public double EyesUntil;
@@ -266,6 +272,7 @@ namespace Haunted.Game
             v.Torch.enabled = state.FlashlightOn;
             v.Lens.SetActive(state.FlashlightOn);
             v.Root.SetActive(state.Visible);
+            ShowHeld(v);
             var last = v.Snapshots.Count > 0 ? v.Snapshots[v.Snapshots.Count - 1] : null;
             if (last != null && last.X == x && last.Z == z && last.Yaw == yaw && last.Pitch == pitch && last.Crouching == crouching)
             {
@@ -274,6 +281,34 @@ namespace Haunted.Game
             }
             v.Snapshots.Add(new Snapshot { Time = time, X = x, Z = z, Yaw = yaw, Pitch = pitch, Crouching = crouching });
             if (v.Snapshots.Count > 30) v.Snapshots.RemoveAt(0);
+        }
+
+        /// <summary>In the left hand (the torch is in the right): how far forward, left and up from the feet.</summary>
+        static readonly Vector3 RemoteHeldAt = new Vector3(-0.28f, 1.05f, 0.34f);
+        const float RelicGlowUpM = 1f, RelicGlowRangeM = 2.5f, RelicGlowIntensity = 0.35f;
+
+        void ShowHeld(View v)
+        {
+            string kind = v.State.Health == "alive" ? v.State.Holding ?? "" : "";
+            if (kind != v.HeldKind)
+            {
+                v.HeldKind = kind;
+                Object.Destroy(v.Held);
+                v.Held = kind == "" ? null : Things.Make(kind);
+                if (v.Held != null) v.Held.transform.SetParent(v.Root.transform, false);
+            }
+            bool glow = v.State.Relic && v.State.Health == "alive";
+            if (glow && v.RelicGlow == null)
+            {
+                v.RelicGlow = new GameObject("Relic glow").AddComponent<Light>();
+                v.RelicGlow.transform.SetParent(v.Root.transform, false);
+                v.RelicGlow.transform.localPosition = Vector3.up * RelicGlowUpM;
+                v.RelicGlow.type = LightType.Point;
+                v.RelicGlow.color = Things.Gold;
+                v.RelicGlow.range = RelicGlowRangeM;
+                v.RelicGlow.intensity = RelicGlowIntensity;
+            }
+            if (v.RelicGlow != null) v.RelicGlow.enabled = glow;
         }
 
         public void Remove(string id)
@@ -502,6 +537,7 @@ namespace Haunted.Game
                 v.Label.transform.localPosition = new Vector3(0, v.Head.localPosition.y + LabelAboveHeadM, 0);
                 if (camera != null) v.Label.transform.rotation = camera.transform.rotation;
                 v.Eyes.SetActive(now < v.EyesUntil);
+                if (v.Held != null) v.Held.transform.localPosition = new Vector3(RemoteHeldAt.x, RemoteHeldAt.y * (b.Crouching ? crouchEyeHeight / eyeHeight : 1), RemoteHeldAt.z);
 
                 if (v.State.Character != v.ModelCharacter || (v.Model != null && v.ModelLow != low)) UseCharacter(v, v.State.Character, low);
                 MeasureSpeed(v, pos, dt);

@@ -107,6 +107,9 @@ namespace Haunted.Game
         public bool WheelOpen;
         /// <summary>The mouse while the wheel is open, in pixels, screen y growing downward.</summary>
         public System.Action<double, double> WheelMove;
+        /// <summary>The bag is open: the mouse moves its pointer, and you can still walk (GDD 26.18).</summary>
+        public bool BagOpen;
+        public System.Action<double, double> BagMove;
 
         /// <summary>The server's word on where you are, after your last input it applied.</summary>
         public void Reconcile(double x, double z, double stamina, double regenWait, bool crouching, uint lastSeq)
@@ -142,6 +145,11 @@ namespace Haunted.Game
             if (WheelOpen)
             {
                 if (WheelMove != null) WheelMove(d.x, -d.y);
+                return;
+            }
+            if (BagOpen)
+            {
+                if (BagMove != null) BagMove(d.x, -d.y);
                 return;
             }
             if (Working && HandDown)

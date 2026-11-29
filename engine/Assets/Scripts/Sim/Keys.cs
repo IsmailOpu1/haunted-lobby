@@ -32,11 +32,16 @@ namespace Haunted.Sim
             new[] { "run", "Run (5 s of stamina); hold your breath when hidden" },
             new[] { "crouch", "Crouch (quiet and slow); a Wisp floats down" },
             new[] { "use", "Use: doors, salt, relics, tasks, searching; hold to revive, hide, report, ring the bell" },
-            new[] { "drop", "Drop the relic you carry" },
+            new[] { "drop", "Drop the item in your hand, or the relic you carry" },
             new[] { "status", "Hold for the map and relic status" },
-            new[] { "flashlight", "Flashlight on / off (also the mouse button)" },
-            new[] { "camera", "Raise the Spirit Camera, then click" },
-            new[] { "salt", "Pour a salt line" },
+            new[] { "flashlight", "Flashlight on / off (also the mouse button with empty hands)" },
+            new[] { "slot1", "Bag slot 1 (click to use what is in your hand)" },
+            new[] { "slot2", "Bag slot 2" },
+            new[] { "slot3", "Bag slot 3" },
+            new[] { "slot4", "Bag slot 4" },
+            new[] { "slot5", "Bag slot 5" },
+            new[] { "bag", "Slide your bag up and down" },
+            new[] { "give", "Give the item in your hand to a friend beside you" },
             new[] { "powers", "Hold for the possessed's powers" },
             new[] { "floatUp", "A Wisp floats up" },
         };
@@ -45,7 +50,9 @@ namespace Haunted.Sim
         {
             { "forward", "KeyW" }, { "back", "KeyS" }, { "left", "KeyA" }, { "right", "KeyD" },
             { "run", "ShiftLeft" }, { "crouch", "KeyC" }, { "use", "KeyE" }, { "drop", "KeyG" },
-            { "status", "Tab" }, { "flashlight", "Digit1" }, { "camera", "Digit2" }, { "salt", "Digit3" },
+            { "status", "Tab" }, { "flashlight", "KeyF" },
+            { "slot1", "Digit1" }, { "slot2", "Digit2" }, { "slot3", "Digit3" }, { "slot4", "Digit4" }, { "slot5", "Digit5" },
+            { "bag", "KeyI" }, { "give", "KeyT" },
             { "powers", "KeyR" }, { "floatUp", "Space" },
         };
 
@@ -53,6 +60,9 @@ namespace Haunted.Sim
         public static readonly HashSet<string> Reserved = new HashSet<string> { "Escape", "KeyL", "KeyK", "KeyB" };
 
         const string StorageKey = "keyBindings";
+
+        // Where an action goes when a key the player chose before the bag has taken its default.
+        static readonly string[] Spare = { "KeyQ", "KeyZ", "KeyX", "KeyV", "KeyH", "KeyJ", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0" };
 
         readonly IKeyStore storage;
         Dictionary<string, string> map;
@@ -66,11 +76,19 @@ namespace Haunted.Sim
                 string text = storage != null ? storage.Get(StorageKey) : null;
                 var saved = Json.Parse(text ?? "{}") as Dictionary<string, object>;
                 if (saved == null) return;
+                var chosen = new HashSet<string>();
                 foreach (var a in Actions)
                 {
                     object code;
                     var s = saved.TryGetValue(a[0], out code) ? code as string : null;
-                    if (!string.IsNullOrEmpty(s) && !Reserved.Contains(s)) map[a[0]] = s;
+                    // Saved before the bag (GDD 26.18): the torch's old default is slot 1's key now.
+                    if (a[0] == "flashlight" && s == "Digit1" && !saved.ContainsKey("slot1")) s = null;
+                    if (!string.IsNullOrEmpty(s) && !Reserved.Contains(s)) { map[a[0]] = s; chosen.Add(a[0]); }
+                }
+                foreach (var a in Actions)
+                {
+                    if (chosen.Contains(a[0]) || !Taken(a[0], map[a[0]])) continue;
+                    foreach (var spare in Spare) if (!Taken(a[0], spare)) { map[a[0]] = spare; break; }
                 }
             }
             catch (Exception)
@@ -78,6 +96,13 @@ namespace Haunted.Sim
                 // A damaged save: keep the defaults.
                 map = new Dictionary<string, string>(Defaults);
             }
+        }
+
+        /// <summary>Another action already has this key.</summary>
+        bool Taken(string action, string code)
+        {
+            foreach (var kv in map) if (kv.Key != action && Side(kv.Value) == Side(code)) return true;
+            return false;
         }
 
         /// <summary>Left and right modifier keys count as the same key.</summary>
