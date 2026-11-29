@@ -96,6 +96,8 @@ namespace Haunted.Game
 
         /// <summary>Where the thing you chose from your bag is held, in the camera's space.</summary>
         static readonly Vector3 CarryAt = new Vector3(-0.22f, -0.19f, 0.5f);
+        /// <summary>So near the eye, a thing its true size would fill the corner.</summary>
+        const float CarryScale = 0.6f;
         Transform carried;
         readonly List<Renderer> carriedPieces = new List<Renderer>();
 
@@ -111,6 +113,7 @@ namespace Haunted.Game
             if (carried == null) return;
             carried.SetParent(root, false);
             carried.localPosition = CarryAt;
+            carried.localScale = Vector3.one * CarryScale;
             foreach (var r in thing.GetComponentsInChildren<Renderer>(true))
             {
                 r.gameObject.layer = HauntedHeld.HeldLayer;
