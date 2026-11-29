@@ -143,6 +143,25 @@ export interface ServerMessages {
    * own belonging, and ghost is who it was; a wrong one crumbles and the ghost hunts at once.
    */
   offering: { by: string; relic: string; right: boolean; ghost: string | null };
+  /** The fetched items in your bag (private), and what is in your hand (an item's id, "salt", "camera", "relic" or ""). */
+  bag: { items: BagItem[]; held: string };
+  /** Fetched items lying near you, sent with relicsNear. Positions are never sent from farther. */
+  itemsNear: { list: ItemNear[] };
+  /** The server refused to give: why, for the player. */
+  bagRefused: { reason: string };
+}
+
+/** A fetched item's kind (GDD 26.18): a key of config.items. */
+export type ItemKind = keyof (typeof import("./config.ts").config)["items"];
+
+export interface BagItem {
+  id: string;
+  kind: ItemKind;
+}
+
+export interface ItemNear extends BagItem {
+  x: number;
+  z: number;
 }
 
 export interface RelicNear {
@@ -197,6 +216,14 @@ export interface ClientMessages {
   taskNoise: undefined;
   /** Drop the relic I carry (G). */
   dropRelic: undefined;
+  /** Choose what is in my hand: an item's id, "salt", "camera", "relic", or "" for nothing. */
+  hold: { what: string };
+  /** Drop this item from my bag (G). */
+  dropItem: { id: string };
+  /** Give this item to a friend beside me (their session id). */
+  giveItem: { id: string; to: string };
+  /** Send me my bag (answered with "bag"). Sent once the client is listening. */
+  bagRequest: undefined;
   /** Take a Spirit Camera photo in the direction you are looking. */
   photo: undefined;
   /** The host starts the night: a countdown, then roles and the intro (GDD 5, 4.1). */

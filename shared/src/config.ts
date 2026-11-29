@@ -65,6 +65,23 @@ export const config = {
     triggerRadiusM: 0.35,
     jarRangeM: 1.5,
   },
+  // The bag (GDD 26.18). reserved slots are for salt, the camera and the relic; the rest hold items.
+  bag: {
+    slots: 15,
+    row: 5,
+    reserved: 3,
+    pickUpM: 1.5,
+    // An item this close is at your feet: it is picked up whichever way you look.
+    feetM: 0.6,
+    pickUpHalfAngleDeg: 60,
+    giveM: 2,
+    seeM: 15,
+    dropGhostHearM: 4,
+  },
+  // Things fetched for tasks (GDD 26.18): an item is data, so a new one needs no new rules.
+  items: {
+    lighter: { name: "Brass lighter" },
+  },
   tasks: {
     perPlayer: 3,
     options: [2, 3, 4, 5],

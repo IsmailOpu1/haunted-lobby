@@ -72,6 +72,8 @@ import {
   type MoveMode,
   type MoveState,
   type PlayerAction,
+  type ItemKind,
+  type ItemNear,
   type RelicNear,
   type RelicStatus,
   type RosterEntry,
@@ -166,6 +168,8 @@ interface PlayerSim {
   ouijaPushed: boolean;
   /** Clues this possessed player has altered (GDD 26.13). */
   cluesAltered: number;
+  /** What is in their hand: an item id, "salt", "camera", "relic" or "" (GDD 26.18). Others see only its kind. */
+  held: string;
   /** The minigame open right now (a task, or taking a relic from a spot), and for how long. */
   /**
    * The task or search open in the player's hands. stationId is the task station, or the place
@@ -184,6 +188,19 @@ interface RelicSim {
   x: number;
   z: number;
   status: RelicStatus;
+}
+
+/** A fetched item and where it really is (GDD 26.18). Server only: clients learn of their own, and those near them. */
+interface ItemSim {
+  id: string;
+  kind: ItemKind;
+  /** The session that has it, or "" when it lies on the floor at x, z. */
+  owner: string;
+  x: number;
+  z: number;
+  /** Where it first lay: it goes back there if its owner leaves. */
+  homeX: number;
+  homeZ: number;
 }
 
 /** Ear height for walls between two players' voices (also used for camera line of sight). */
@@ -251,6 +268,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   /** Spirit Camera photos, kept on the server until the next meeting shows them (Phase 6). */
   private photos: PhotoRecord[] = [];
   private relics: RelicSim[] = [];
+  private items: ItemSim[] = [];
+  private itemCounter = 0;
   /** The ghost's navmesh once the relic door is open (until then it walks one with the door as a wall). */
   private openNav: NavMap | null = null;
   /** This map's ghost trick, or null (GDD 12.5). */
@@ -392,6 +411,24 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     this.onMessage("taskCancel", (client) => this.closeTask(client.sessionId, "cancelled"));
     this.onMessage("taskNoise", (client) => this.taskNoise(client.sessionId));
     this.onMessage("dropRelic", (client) => this.dropRelic(client.sessionId, true));
+    const field = (msg: unknown, name: string): string | null => {
+      const v = typeof msg === "object" && msg !== null ? (msg as Record<string, unknown>)[name] : undefined;
+      return typeof v === "string" ? v : null;
+    };
+    this.onMessage("bagRequest", (client) => this.sendBag(client.sessionId));
+    this.onMessage("hold", (client, msg: unknown) => {
+      const what = field(msg, "what");
+      if (what !== null) this.hold(client.sessionId, what);
+    });
+    this.onMessage("dropItem", (client, msg: unknown) => {
+      const id = field(msg, "id");
+      if (id !== null) this.dropItem(client.sessionId, id);
+    });
+    this.onMessage("giveItem", (client, msg: unknown) => {
+      const id = field(msg, "id");
+      const to = field(msg, "to");
+      if (id !== null && to !== null) this.giveItem(client.sessionId, id, to);
+    });
 
     this.onMessage("voiceRequest", (client) => {
       const player = this.state.players.get(client.sessionId);
@@ -404,7 +441,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     });
 
     if (DEBUG) {
-      this.onMessage("debug", (client, msg: { nightTime?: number; down?: boolean; bleedLeft?: number; huntIn?: number; teleport?: { x: number; z: number }; giveTask?: string; hideRelicAt?: string; toggleGhost?: boolean; possessed?: boolean; startNow?: boolean; developPhotos?: boolean; curse?: boolean; meeting?: boolean; skipStep?: boolean; freezeClock?: boolean; startRitual?: boolean; openBasement?: boolean; mystery?: boolean }) => {
+      this.onMessage("debug", (client, msg: { nightTime?: number; down?: boolean; bleedLeft?: number; huntIn?: number; teleport?: { x: number; z: number }; giveTask?: string; hideRelicAt?: string; toggleGhost?: boolean; possessed?: boolean; startNow?: boolean; developPhotos?: boolean; curse?: boolean; meeting?: boolean; skipStep?: boolean; freezeClock?: boolean; startRitual?: boolean; openBasement?: boolean; mystery?: boolean; spawnItem?: string }) => {
         if (typeof msg?.nightTime === "number") this.state.nightTime = msg.nightTime;
         // Stop the night clock (to try things without dawn coming), or start it again.
         if (typeof msg?.freezeClock === "boolean") this.clockFrozen = msg.freezeClock;
@@ -449,6 +486,9 @@ export class HauntedRoom extends Room<{ state: GameState }> {
           this.dealRoles();
           this.startNight();
         }
+        // Put a fetched item at your feet (until tasks deal them).
+        const spawner = this.state.players.get(client.sessionId);
+        if (spawner && typeof msg?.spawnItem === "string" && Object.hasOwn(config.items, msg.spawnItem)) this.spawnItem(msg.spawnItem as ItemKind, spawner.x, spawner.z);
         if (msg?.developPhotos) this.developPhotos();
         // Call a meeting whatever the rules say, and skip to the end of a meeting's step.
         if (msg?.meeting && this.playing) this.startMeeting(client.sessionId, null);
@@ -558,6 +598,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (!this.state.host) this.state.host = client.sessionId;
     if (this.state.stage === "intro" || this.state.stage === "night") this.sendRole(client);
     this.sendTasks(client.sessionId);
+    this.sendBag(client.sessionId);
     this.announce("lobby", player.name, `${player.name} is back.`);
   }
 
@@ -574,6 +615,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     }
     // A relic they carried falls where they stood (GDD 18).
     this.dropRelic(client.sessionId, false);
+    this.returnItems(client.sessionId);
     leaving?.removeBody();
     this.sims.delete(client.sessionId);
     this.votes.delete(client.sessionId);
@@ -608,6 +650,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     for (const [sessionId, sim] of this.sims) {
       const player = this.state.players.get(sessionId);
       if (player) this.tickPlayer(sim, player, elapsedSec);
+      if (player) this.checkHeld(sessionId, sim, player);
     }
 
     if (this.nightStarted && this.state.meeting) {
@@ -640,6 +683,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (this.relicTimer >= 1 / config.relics.nearUpdateHz) {
       this.relicTimer = 0;
       this.sendRelicsNear();
+      this.sendItemsNear();
     }
   }
 
@@ -661,6 +705,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     this.saltCounter = 0;
     this.photos = [];
     this.relics = [];
+    this.items = [];
     this.relicTimer = 0;
     this.noInvestigators = false;
     this.possessedDealt = false;
@@ -769,6 +814,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       sim.tasks = this.dealTasks();
       this.state.tasksTotal += sim.tasks.length;
       this.sendTasks(id);
+      this.sendBag(id);
     }
   }
 
@@ -804,6 +850,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       beforeMeeting: null,
       ouijaPushed: false,
       cluesAltered: 0,
+      held: "",
     } satisfies Partial<PlayerSim>;
   }
 
@@ -834,6 +881,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       bellUses: this.settings.bellUses,
       bodyX: 0,
       bodyZ: 0,
+      holding: "",
     };
   }
 
@@ -1324,9 +1372,15 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   /** Everyone goes back where they were; the reported body and the removed player are gone (GDD 16.3). */
   private endMeeting() {
     const s = this.state;
+    // Someone voted out of a hiding spot leaves their items outside it, where others can reach.
+    let itemsFallAt: { x: number; z: number } | null = null;
     for (const [id, sim] of this.sims) {
       const p = s.players.get(id);
       p && (p.voted = false);
+      if (id === this.removedId && sim.beforeMeeting) {
+        const was = sim.beforeMeeting;
+        itemsFallAt = this.map.hidingSpots.find((h) => h.id === was.hidingSpot)?.exit ?? { x: was.x, z: was.z };
+      }
       const back = sim.beforeMeeting;
       if (!p || !back) continue;
       sim.beforeMeeting = null;
@@ -1340,6 +1394,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (removed) {
       // Voted out: a Wisp now, whatever their role (GDD 16.3, 17). No body is left behind.
       this.dropRelic(this.removedId!, false);
+      this.dropAllItems(this.removedId!, itemsFallAt ?? { x: removed.x, z: removed.z });
       this.becomeWisp(removed);
       this.record.add({ t: s.nightTime, kind: "death", who: this.removedId!, cause: "voted out" });
       removed.bodyGone = true;
@@ -1729,6 +1784,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     this.clearAction(sim, player);
     // A downed player drops what they carry (GDD 10).
     this.dropRelic(sessionId, false);
+    this.dropAllItems(sessionId, sim.move);
   }
 
   // ---------- Hold breath while hiding (GDD Section 6) ----------
@@ -1835,6 +1891,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       this.setAction(sim, player, { kind: "placeRelic", elapsed: 0 });
       return;
     }
+    if (this.pickUpItem(sessionId, player, here)) return;
     if (this.pickUpSalt(player, here.x, here.z)) return;
     if (this.openTask(sessionId, sim, player, here.x, here.z)) return;
     if (this.openRelicSpot(sessionId, sim, player, here.x, here.z)) return;
@@ -2281,6 +2338,132 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       }
       const msg: ServerMessages["relicsNear"] = { list };
       client.send("relicsNear", msg);
+    }
+  }
+
+  // ---------- The bag (GDD 26.18) ----------
+
+  private spawnItem(kind: ItemKind, x: number, z: number) {
+    this.items.push({ id: `I${++this.itemCounter}`, kind, owner: "", x, z, homeX: x, homeZ: z });
+  }
+
+  private itemsOf(sessionId: string): ItemSim[] {
+    return this.items.filter((i) => i.owner === sessionId);
+  }
+
+  private bagFull(sessionId: string): boolean {
+    return this.itemsOf(sessionId).length >= config.bag.slots - config.bag.reserved;
+  }
+
+  /** Taking, dropping and giving are for the living, out in the open, in the night. */
+  private canUseBag(player: Player | undefined): player is Player {
+    return !!player && this.playing && player.health === "alive" && !player.hidingSpot;
+  }
+
+  private sendBag(sessionId: string) {
+    const sim = this.sims.get(sessionId);
+    if (!sim) return;
+    const msg: ServerMessages["bag"] = { items: this.itemsOf(sessionId).map((i) => ({ id: i.id, kind: i.kind })), held: sim.held };
+    this.clients.find((c) => c.sessionId === sessionId)?.send("bag", msg);
+  }
+
+  /** What others would see in their hand, or null if they do not have it. */
+  private heldKind(sessionId: string, player: Player, what: string): string | null {
+    if (what === "salt") return player.salt > 0 ? what : null;
+    if (what === "camera") return player.cameraShots > 0 ? what : null;
+    if (what === "relic") return player.relic ? what : null;
+    return this.items.find((i) => i.id === what && i.owner === sessionId)?.kind ?? null;
+  }
+
+  private hold(sessionId: string, what: string) {
+    const sim = this.sims.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!sim || !player || !this.playing || player.health !== "alive") return;
+    if (what !== "" && this.heldKind(sessionId, player, what) === null) return this.sendBag(sessionId);
+    sim.held = what;
+    this.checkHeld(sessionId, sim, player);
+    this.sendBag(sessionId);
+  }
+
+  /** The hand empties when its thing is gone, however it went: used up, dropped, given, placed, or its holder downed. */
+  private checkHeld(sessionId: string, sim: PlayerSim, player: Player) {
+    const kind = sim.held && player.health === "alive" ? this.heldKind(sessionId, player, sim.held) : null;
+    player.holding = kind ?? "";
+    if (kind !== null || !sim.held) return;
+    sim.held = "";
+    this.sendBag(sessionId);
+  }
+
+  private bagRefused(sessionId: string, reason: string) {
+    this.clients.find((c) => c.sessionId === sessionId)?.send("bagRefused", { reason } satisfies ServerMessages["bagRefused"]);
+  }
+
+  /** E at an item: the nearest in reach, in front or at your feet, and not behind a wall. */
+  private pickUpItem(sessionId: string, player: Player, here: { x: number; z: number }): boolean {
+    if (!this.canUseBag(player) || this.bagFull(sessionId)) return false;
+    const b = config.bag;
+    const far = (i: ItemSim) => Math.hypot(i.x - here.x, i.z - here.z);
+    const inReach = (i: ItemSim) => {
+      const d = far(i);
+      if (i.owner || d > b.pickUpM) return false;
+      if (d <= b.feetM) return true;
+      const off = Math.atan2(here.x - i.x, here.z - i.z) - player.yaw;
+      if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > (b.pickUpHalfAngleDeg * Math.PI) / 180) return false;
+      return this.physics.lineOfSight(here, i, VOICE_SIGHT_HEIGHT_M);
+    };
+    const item = this.items.filter(inReach).sort((a, c) => far(a) - far(c))[0];
+    if (!item) return false;
+    item.owner = sessionId;
+    this.sendBag(sessionId);
+    return true;
+  }
+
+  private dropItem(sessionId: string, id: string) {
+    const sim = this.sims.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const item = this.items.find((i) => i.id === id && i.owner === sessionId);
+    if (!sim || !item || !this.canUseBag(player) || sim.task) return;
+    Object.assign(item, { owner: "", x: sim.move.x, z: sim.move.z });
+    this.noises.push({ x: item.x, z: item.z, radiusM: config.bag.dropGhostHearM });
+    this.checkHeld(sessionId, sim, player);
+    this.sendBag(sessionId);
+  }
+
+  private giveItem(sessionId: string, id: string, to: string) {
+    const sim = this.sims.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    const friend = this.state.players.get(to);
+    const item = this.items.find((i) => i.id === id && i.owner === sessionId);
+    if (!sim || !item || to === sessionId || !this.canUseBag(player) || sim.task) return;
+    const near = this.canUseBag(friend) && friend.connected && this.hearingDistance(player, friend) <= config.bag.giveM;
+    if (!near || !this.physics.lineOfSight(player, friend, VOICE_SIGHT_HEIGHT_M)) return this.bagRefused(sessionId, "Nobody close enough to take it.");
+    if (this.bagFull(to)) return this.bagRefused(sessionId, `${friend.name}'s bag is full.`);
+    item.owner = to;
+    this.checkHeld(sessionId, sim, player);
+    this.sendBag(sessionId);
+    this.sendBag(to);
+  }
+
+  /** Downed or voted out: everything fetched falls here, without a sound. */
+  private dropAllItems(sessionId: string, at: { x: number; z: number }) {
+    const mine = this.itemsOf(sessionId);
+    for (const item of mine) Object.assign(item, { owner: "", x: at.x, z: at.z });
+    if (mine.length) this.sendBag(sessionId);
+  }
+
+  /** Their owner left the game: the items are back where they first lay. */
+  private returnItems(sessionId: string) {
+    for (const item of this.itemsOf(sessionId)) Object.assign(item, { owner: "", x: item.homeX, z: item.homeZ });
+  }
+
+  private sendItemsNear() {
+    for (const client of this.clients) {
+      const p = this.state.players.get(client.sessionId);
+      if (!p) continue;
+      const list: ItemNear[] = this.items
+        .filter((i) => !i.owner && this.hearingDistance(i, p) <= config.bag.seeM)
+        .map(({ id, kind, x, z }) => ({ id, kind, x, z }));
+      client.send("itemsNear", { list } satisfies ServerMessages["itemsNear"]);
     }
   }
 
