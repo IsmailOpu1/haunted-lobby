@@ -261,6 +261,9 @@ namespace Haunted.Game
         double nightSince = -1, endSince = -1;
         readonly List<KeyValuePair<double, string[]>> nightSends = new List<KeyValuePair<double, string[]>>();
         List<string> handsTest;
+        /// <summary>The new task being tried alone (-tryTask), and whether the server has been asked for it and for quiet.</summary>
+        string tryTask;
+        bool tryAsked, tryQuiet;
         string handsShots = ".";
         HandsBot bot;
         readonly List<KeyValuePair<double, string>> nightShots = new List<KeyValuePair<double, string>>();
@@ -401,6 +404,7 @@ namespace Haunted.Game
             if (arg("-rematchAfter") != null) rematchAfter = double.Parse(arg("-rematchAfter"), CultureInfo.InvariantCulture);
             autoReady = Array.IndexOf(args, "-ready") >= 0;
             askPossessed = Array.IndexOf(args, "-possessed") >= 0;
+            tryTask = arg("-tryTask");
             for (int i = 0; i + 2 < args.Length; i++)
             {
                 if (args[i] == "-handsTest" && i + 1 < args.Length)
@@ -1495,6 +1499,18 @@ namespace Haunted.Game
                 // Test: ask to be the possessed this night (debug servers only).
                 askPossessed = false;
                 room.Send("debug", new Dictionary<string, object> { { "possessed", true } });
+            }
+            // Try a new task alone, in peace (GDD 26.18): servers that are not for testing ignore it.
+            if (tryTask != null && !tryAsked && state.stage == "waiting")
+            {
+                tryAsked = true;
+                room.Send("debug", new Dictionary<string, object> { { "trialTasks", true }, { "mystery", false } });
+                room.Send("debug", new Dictionary<string, object> { { "giveTask", tryTask } });
+            }
+            if (tryTask != null && tryAsked && !tryQuiet && state.stage == "night")
+            {
+                tryQuiet = true;
+                room.Send("debug", new Dictionary<string, object> { { "toggleGhost", true }, { "freezeClock", true } });
             }
             if (startWith > 0 && state.stage == "waiting" && state.host == room.SessionId && state.players.Count >= startWith)
             {

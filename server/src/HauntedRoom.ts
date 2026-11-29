@@ -475,6 +475,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
         const mine = this.sims.get(client.sessionId);
         if (mine && typeof msg?.giveTask === "string" && this.map.tasks.some((t) => t.id === msg.giveTask)) {
           mine.tasks[0] = { stationId: msg.giveTask, done: false };
+          // Trying a new task: only that one.
+          if (this.trialTasks) mine.tasks.length = 1;
           this.sendTasks(client.sessionId);
           if (this.state.stage === "night") this.spawnErrandItems();
         }
