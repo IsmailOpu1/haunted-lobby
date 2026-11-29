@@ -124,7 +124,8 @@ export interface ServerMessages {
   /** Your task list (private). Sent on request and whenever it changes. */
   tasks: { list: TaskEntry[] };
   /** Open this task's minigame (you pressed E at its station). */
-  taskOpen: { stationId: string; minigame: import("./map.ts").MinigameKind; title: string };
+  /** trial: its new version, still being tried (GDD 26.18). */
+  taskOpen: { stationId: string; minigame: import("./map.ts").MinigameKind; title: string; trial?: boolean };
   /** Close the minigame: finished, cancelled (you moved, were downed, or quit), or a search found nothing. */
   taskClosed: { stationId: string; reason: "done" | "cancelled" | "empty" };
   /** The place you are searching holds the relic: keep going to take it (GDD 26.5). */
@@ -162,6 +163,8 @@ export interface BagItem {
 export interface ItemNear extends BagItem {
   x: number;
   z: number;
+  /** How high it lies: 0 on the floor. */
+  heightM: number;
 }
 
 export interface RelicNear {

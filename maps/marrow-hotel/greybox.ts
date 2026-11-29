@@ -459,7 +459,21 @@ export const marrowHotelGreybox = buildMap({
         // half its depth + 0.025, the model's centre behind its footprint's middle).
         task("task-clock", "Set the grandfather clock", "Main Hall", "clock", 0, 18.207, true, false, { x: 1.2, z: 11, heightM: 0.88 }),
         task("task-switchboard", "Repair the switchboard", "Reception", "switchboard", -22.2, 14),
-        task("task-letter", "Burn the cursed letter", "Library", "letter", -22.3, -1, true),
+        {
+          ...task("task-letter", "Burn the cursed letter", "Library", "letter", -22.3, -1, true),
+          trial: {
+            item: "lighter",
+            missing: "You need something to light it with.",
+            // The office desk, and tables in the Front and West Corridors, the Ballroom and the fuse room.
+            places: [
+              { x: -20, z: 11.7, heightM: 0.83 },
+              { x: 2.1, z: 1.75, heightM: 0.55 },
+              { x: -9.2, z: -3.5, heightM: 0.76 },
+              { x: -22.4, z: -11, heightM: 0.76 },
+              { x: 16.6, z: -18.1, heightM: 0.85 },
+            ],
+          },
+        },
         // At the piano's own place, its case flush with the west wall (22.9 is the wall's face).
         task("task-piano", "Tune the piano", "Ballroom", "piano", -22.55, -13, false, true),
         // On the potting bench against the courtyard's west wall (its pump and pail on the bench).

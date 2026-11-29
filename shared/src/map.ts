@@ -88,6 +88,13 @@ export type RelicMinigame = "lockbox" | "dig" | "drain";
 
 export type MinigameKind = TaskMinigame | RelicMinigame;
 
+/** Where a fetched item may lie: on the floor, or on something heightM high. */
+export interface ItemPlace {
+  x: number;
+  z: number;
+  heightM: number;
+}
+
 /** A place in the map where a task is done. */
 export interface TaskStationDef {
   id: string;
@@ -105,6 +112,11 @@ export interface TaskStationDef {
    * or with stand set, on its own stand.
    */
   clue?: { x: number; z: number; heightM: number; stand?: boolean };
+  /**
+   * The new version of this task, being tried (GDD 26.18): played only in a room made for trying
+   * tasks, until the owner approves it. The item lies at a random one of the places each night.
+   */
+  trial?: { item: import("./protocol.ts").ItemKind; missing: string; places: ItemPlace[] };
 }
 
 /**

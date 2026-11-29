@@ -1,0 +1,220 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Client, type Room } from "@colyseus/sdk";
+import { matchMaker } from "colyseus";
+import { config, ROOM_NAME, type ServerMessages } from "@haunted/shared";
+import { marrowHotelGreybox as map } from "@haunted/maps";
+import { createGameServer } from "./app.ts";
+import { NavMap } from "./sim/navmap.ts";
+
+// New tasks being tried (GDD 26.18): only in a room made for it, never in a real night.
+
+const PORT = 2591;
+const gameServer = createGameServer();
+const endpoint = `ws://localhost:${PORT}`;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const letter = map.tasks.find((t) => t.id === "task-letter")!;
+const trial = letter.trial!;
+
+beforeAll(async () => {
+  await gameServer.listen(PORT);
+});
+afterAll(async () => {
+  await gameServer.gracefullyShutdown(false);
+});
+
+async function waitFor(check: () => boolean, timeoutMs = 2000) {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > timeoutMs) throw new Error("Timed out waiting for condition");
+    await pause(20);
+  }
+}
+
+interface Seat {
+  room: Room;
+  id: string;
+  opened: ServerMessages["taskOpen"][];
+  closed: ServerMessages["taskClosed"][];
+  refused: ServerMessages["bagRefused"][];
+}
+
+/** A quiet night where everyone has only the letter to burn. */
+async function night(count: number, opts: { trialTasks?: boolean; giveLate?: boolean; possessed?: boolean } = {}) {
+  const first = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "P0" });
+  const rooms = [first];
+  for (let i = 1; i < count; i++) rooms.push(await new Client(endpoint).joinById(first.roomId, { protocol: config.protocol, name: `P${i}` }));
+  const seats = rooms.map((room): Seat => {
+    const s: Seat = { room, id: room.sessionId, opened: [], closed: [], refused: [] };
+    room.onMessage("*", () => {});
+    room.onMessage("taskOpen", (m: ServerMessages["taskOpen"]) => s.opened.push(m));
+    room.onMessage("taskClosed", (m: ServerMessages["taskClosed"]) => s.closed.push(m));
+    room.onMessage("bagRefused", (m: ServerMessages["bagRefused"]) => s.refused.push(m));
+    return s;
+  });
+  const server = matchMaker.getLocalRoomById(first.roomId) as any;
+  const sim = (s: Seat) => server.sims.get(s.id);
+  const player = (s: Seat) => server.state.players.get(s.id);
+  const start = async () => {
+    for (const s of seats) sim(s).tasks = opts.giveLate ? [] : [{ stationId: letter.id, done: false }];
+    first.send("debug", { startNow: true });
+    await waitFor(() => server.state.stage === "night");
+  };
+  first.send("debug", { mystery: false });
+  first.send("debug", { toggleGhost: true });
+  if (opts.trialTasks) first.send("debug", { trialTasks: true });
+  if (opts.possessed) first.send("debug", { possessed: true });
+  await pause(100);
+  await start();
+  const put = (s: Seat, at: { x: number; z: number }) => server.placePlayer(sim(s), player(s), { x: at.x, z: at.z });
+  const press = (s: Seat) => {
+    s.room.send("use", { down: true });
+    s.room.send("use", { down: false });
+  };
+  const leave = () => Promise.all(rooms.filter((r) => r.connection.isOpen).map((r) => r.leave()));
+  return { seats, server, sim, player, put, press, start, leave };
+}
+
+describe("a task being tried (GDD 26.18)", () => {
+  it("is not in a real night: no lighter lies about and the letter opens as it always did", async () => {
+    const { seats, server, put, press, leave } = await night(1);
+    const a = seats[0]!;
+    expect(server.items).toHaveLength(0);
+    put(a, letter);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.opened[0]).toEqual({ stationId: letter.id, minigame: "letter", title: letter.name });
+    await leave();
+  }, 20000);
+
+  it("cannot be turned on once the night has begun", async () => {
+    const { seats, server, leave } = await night(1);
+    seats[0]!.room.send("debug", { trialTasks: true, giveTask: letter.id });
+    await pause(150);
+    expect(server.items).toHaveLength(0);
+    await leave();
+  }, 20000);
+
+  it("needs its lighter: without it E says so and does nothing else; with it the task opens and ends", async () => {
+    const { seats, server, sim, put, press, leave } = await night(1, { trialTasks: true });
+    const a = seats[0]!;
+    expect(server.items).toHaveLength(1);
+    const lighter = server.items[0];
+    expect(trial.places).toContainEqual({ x: lighter.x, z: lighter.z, heightM: lighter.heightM });
+    put(a, letter);
+    // Had the same E gone on, it would have looked for a hiding place, then a door.
+    let wentOn = false;
+    const look = server.nearestFreeHidingSpot;
+    server.nearestFreeHidingSpot = () => void (wentOn = true);
+    press(a);
+    await waitFor(() => a.refused.length === 1);
+    server.nearestFreeHidingSpot = look;
+    expect(a.refused[0]!.reason).toBe(trial.missing);
+    expect(a.opened).toHaveLength(0);
+    expect(sim(a).task).toBeNull();
+    expect(wentOn).toBe(false);
+    put(a, lighter);
+    press(a);
+    await waitFor(() => lighter.owner === a.id);
+    put(a, letter);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.opened[0]).toMatchObject({ minigame: "letter", trial: true });
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: letter.id });
+    await waitFor(() => a.closed.length === 1);
+    expect(sim(a).tasks[0].done).toBe(true);
+    // The lighter is kept.
+    expect(lighter.owner).toBe(a.id);
+    await leave();
+  }, 20000);
+
+  it("cannot be finished without the lighter, whatever the game says", async () => {
+    const { seats, server, sim, put, press, leave } = await night(1, { trialTasks: true });
+    const a = seats[0]!;
+    server.items[0].owner = a.id;
+    put(a, letter);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    server.items[0].owner = "";
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: letter.id });
+    await waitFor(() => a.closed.length === 1);
+    expect(sim(a).tasks[0].done).toBe(false);
+    await leave();
+  }, 20000);
+
+  it("lays one lighter for each holder, the possessed too, in different places", async () => {
+    const { seats, server, sim, leave } = await night(3, { trialTasks: true, possessed: true });
+    expect(seats.some((s) => sim(s).role === "possessed")).toBe(true);
+    expect(server.items).toHaveLength(3);
+    expect(new Set(server.items.map((i: any) => `${i.x},${i.z}`)).size).toBe(3);
+    await leave();
+  }, 20000);
+
+  it("a Wisp needs no lighter", async () => {
+    const { seats, server, player, put, press, leave } = await night(3, { trialTasks: true });
+    const a = seats[0]!;
+    server.becomeWisp(player(a));
+    put(a, letter);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.refused).toHaveLength(0);
+    await leave();
+  }, 20000);
+
+  it("a task given later brings its lighter, once", async () => {
+    const { seats, server, leave } = await night(1, { trialTasks: true, giveLate: true });
+    expect(server.items).toHaveLength(0);
+    for (let i = 0; i < 2; i++) {
+      seats[0]!.room.send("debug", { giveTask: letter.id });
+      await pause(120);
+      expect(server.items).toHaveLength(1);
+    }
+    await leave();
+  }, 20000);
+
+  it("a rematch lays them afresh", async () => {
+    const { seats, server, start, leave } = await night(2, { trialTasks: true });
+    const old = server.items.map((i: any) => i.id);
+    server.state.winner = "possessed";
+    seats[0]!.room.send("rematch");
+    await waitFor(() => server.state.stage === "waiting");
+    expect(server.items).toHaveLength(0);
+    await start();
+    expect(server.items).toHaveLength(2);
+    expect(server.items.some((i: any) => old.includes(i.id))).toBe(false);
+    await leave();
+  }, 20000);
+
+  it("a dropped lighter lies on the floor, and goes back up where it lay when its owner leaves", async () => {
+    const { seats, server, put, leave } = await night(3, { trialTasks: true });
+    const b = seats[1]!;
+    const lighter = server.items[0];
+    const home = { x: lighter.x, z: lighter.z, heightM: lighter.heightM };
+    expect(home.heightM).toBeGreaterThan(0);
+    lighter.owner = b.id;
+    put(b, map.spawns[0]!);
+    b.room.send("dropItem", { id: lighter.id });
+    await waitFor(() => lighter.owner === "");
+    expect(lighter.heightM).toBe(0);
+    lighter.owner = b.id;
+    await b.room.leave();
+    await waitFor(() => !server.state.players.has(b.id));
+    expect(lighter).toMatchObject({ owner: "", ...home });
+    await leave();
+  }, 20000);
+
+  it("every place is reachable with the relic room locked, and near enough to take from", async () => {
+    const nav = await NavMap.create(map, [map.relicDoor!]);
+    for (const p of trial.places) {
+      const at = nav.closest(p);
+      expect(nav.leadsHome(at), JSON.stringify(p)).toBe(true);
+      expect(Math.hypot(at.x - p.x, at.z - p.z), JSON.stringify(p)).toBeLessThan(config.bag.pickUpM - 0.3);
+    }
+  });
+
+  it("no door or hiding place shares the spot where E is refused, so nobody is caught there", () => {
+    for (const p of [...map.doors, ...map.hidingSpots])
+      expect(Math.hypot(p.x - letter.x, p.z - letter.z)).toBeGreaterThan(config.tasks.useRangeM + config.interact.rangeM);
+  });
+});

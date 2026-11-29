@@ -132,7 +132,7 @@ describe("the bag (GDD 26.18)", () => {
     const a = seats[0]!;
     server.spawnItem("lighter", spawn.x, spawn.z);
     await waitFor(() => a.near.at(-1)?.list.length === 1);
-    expect(Object.keys(a.near.at(-1)!.list[0]!).sort()).toEqual(["id", "kind", "x", "z"]);
+    expect(Object.keys(a.near.at(-1)!.list[0]!).sort()).toEqual(["heightM", "id", "kind", "x", "z"]);
     put(a, spawn.x + config.bag.seeM + 1, spawn.z);
     await waitFor(() => a.near.at(-1)?.list.length === 0);
     await leave();

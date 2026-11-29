@@ -201,6 +201,9 @@ interface ItemSim {
   /** Where it first lay: it goes back there if its owner leaves. */
   homeX: number;
   homeZ: number;
+  /** How high it lies: 0 once it has been dropped. */
+  heightM: number;
+  homeHeightM: number;
 }
 
 /** Ear height for walls between two players' voices (also used for camera line of sight). */
@@ -270,6 +273,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   private relics: RelicSim[] = [];
   private items: ItemSim[] = [];
   private itemCounter = 0;
+  /** A room for trying new tasks (debug servers only, GDD 26.18). */
+  private trialTasks = false;
   /** The ghost's navmesh once the relic door is open (until then it walks one with the door as a wall). */
   private openNav: NavMap | null = null;
   /** This map's ghost trick, or null (GDD 12.5). */
@@ -441,7 +446,9 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     });
 
     if (DEBUG) {
-      this.onMessage("debug", (client, msg: { nightTime?: number; down?: boolean; bleedLeft?: number; huntIn?: number; teleport?: { x: number; z: number }; giveTask?: string; hideRelicAt?: string; toggleGhost?: boolean; possessed?: boolean; startNow?: boolean; developPhotos?: boolean; curse?: boolean; meeting?: boolean; skipStep?: boolean; freezeClock?: boolean; startRitual?: boolean; openBasement?: boolean; mystery?: boolean; spawnItem?: string }) => {
+      this.onMessage("debug", (client, msg: { nightTime?: number; down?: boolean; bleedLeft?: number; huntIn?: number; teleport?: { x: number; z: number }; giveTask?: string; hideRelicAt?: string; toggleGhost?: boolean; possessed?: boolean; startNow?: boolean; developPhotos?: boolean; curse?: boolean; meeting?: boolean; skipStep?: boolean; freezeClock?: boolean; startRitual?: boolean; openBasement?: boolean; mystery?: boolean; spawnItem?: string; trialTasks?: boolean }) => {
+        // A room for trying new tasks (GDD 26.18), chosen before the night. Real rooms never are.
+        if (msg?.trialTasks && this.state.stage === "waiting") this.trialTasks = true;
         if (typeof msg?.nightTime === "number") this.state.nightTime = msg.nightTime;
         // Stop the night clock (to try things without dawn coming), or start it again.
         if (typeof msg?.freezeClock === "boolean") this.clockFrozen = msg.freezeClock;
@@ -465,6 +472,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
         if (mine && typeof msg?.giveTask === "string" && this.map.tasks.some((t) => t.id === msg.giveTask)) {
           mine.tasks[0] = { stationId: msg.giveTask, done: false };
           this.sendTasks(client.sessionId);
+          if (this.state.stage === "night") this.spawnErrandItems();
         }
         // Move the first hidden relic to this place to search (to try finding one).
         const at = typeof msg?.hideRelicAt === "string" ? this.searchPlace(msg.hideRelicAt) : null;
@@ -1040,6 +1048,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     this.state.stage = "night" satisfies Stage;
     this.state.stageLeft = 0;
     this.nightStarted = true;
+    this.spawnErrandItems();
   }
 
   /** Tasks, relics, items and hiding wait for the night; before it you can only walk about and use doors. */
@@ -2094,10 +2103,16 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       if (task.done) continue;
       const def = this.map.tasks.find((d) => d.id === task.stationId);
       if (!def || Math.hypot(def.x - x, def.z - z) > config.tasks.useRangeM) continue;
+      // E was for this task: it must not go on to a door or a hiding place.
+      if (!this.hasErrandItem(sessionId, player, def)) {
+        this.bagRefused(sessionId, def.trial!.missing);
+        return true;
+      }
       sim.task = { kind: "task", stationId: def.id, elapsed: 0, noiseAt: -Infinity };
       player.action = "task";
       player.actionProgress = 0;
       const msg: ServerMessages["taskOpen"] = { stationId: def.id, minigame: def.minigame, title: def.name };
+      if (this.trialOf(def)) msg.trial = true;
       this.clients.find((c) => c.sessionId === sessionId)?.send("taskOpen", msg);
       return true;
     }
@@ -2119,6 +2134,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (sim.task.kind === "relic") return this.finishSearch(sessionId, sim, player, stationId);
 
     const def = this.map.tasks.find((d) => d.id === stationId)!;
+    if (!this.hasErrandItem(sessionId, player, def)) return this.closeTask(sessionId, "cancelled");
 
     const task = sim.tasks.find((t) => t.stationId === stationId);
     if (task && !task.done) {
@@ -2343,8 +2359,39 @@ export class HauntedRoom extends Room<{ state: GameState }> {
 
   // ---------- The bag (GDD 26.18) ----------
 
-  private spawnItem(kind: ItemKind, x: number, z: number) {
-    this.items.push({ id: `I${++this.itemCounter}`, kind, owner: "", x, z, homeX: x, homeZ: z });
+  private spawnItem(kind: ItemKind, x: number, z: number, heightM = 0) {
+    this.items.push({ id: `I${++this.itemCounter}`, kind, owner: "", x, z, homeX: x, homeZ: z, heightM, homeHeightM: heightM });
+  }
+
+  /**
+   * The things tonight's new tasks need, one for each player who has the task. The possessed's
+   * fake ones too: having none to find would give them away (docs/plans/tasks-v2.md, conflict 7).
+   */
+  private spawnErrandItems() {
+    if (!this.trialTasks) return;
+    for (const def of this.map.tasks) {
+      const errand = def.trial;
+      if (!errand) continue;
+      const holders = [...this.sims.values()].filter((s) => s.tasks.some((t) => t.stationId === def.id && !t.done)).length;
+      const there = this.items.filter((i) => i.kind === errand.item).length;
+      for (let n = there; n < holders; n++) {
+        const free = errand.places.filter((p) => !this.items.some((i) => i.homeX === p.x && i.homeZ === p.z));
+        const from = free.length ? free : errand.places;
+        const place = from[Math.floor(Math.random() * from.length)]!;
+        this.spawnItem(errand.item, place.x, place.z, place.heightM);
+      }
+    }
+  }
+
+  /** The new version of this task, if this room is for trying it. */
+  private trialOf(def: TaskStationDef | undefined) {
+    return this.trialTasks ? def?.trial : undefined;
+  }
+
+  /** They have what the task needs. A Wisp needs nothing (GDD 17: it touches nothing but tasks). */
+  private hasErrandItem(sessionId: string, player: Player, def: TaskStationDef): boolean {
+    const errand = this.trialOf(def);
+    return !errand || player.health === "dead" || this.itemsOf(sessionId).some((i) => i.kind === errand.item);
   }
 
   private itemsOf(sessionId: string): ItemSim[] {
@@ -2423,7 +2470,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const player = this.state.players.get(sessionId);
     const item = this.items.find((i) => i.id === id && i.owner === sessionId);
     if (!sim || !item || !this.canUseBag(player) || sim.task) return;
-    Object.assign(item, { owner: "", x: sim.move.x, z: sim.move.z });
+    Object.assign(item, { owner: "", x: sim.move.x, z: sim.move.z, heightM: 0 });
     this.noises.push({ x: item.x, z: item.z, radiusM: config.bag.dropGhostHearM });
     this.checkHeld(sessionId, sim, player);
     this.sendBag(sessionId);
@@ -2447,13 +2494,13 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   /** Downed or voted out: everything fetched falls here, without a sound. */
   private dropAllItems(sessionId: string, at: { x: number; z: number }) {
     const mine = this.itemsOf(sessionId);
-    for (const item of mine) Object.assign(item, { owner: "", x: at.x, z: at.z });
+    for (const item of mine) Object.assign(item, { owner: "", x: at.x, z: at.z, heightM: 0 });
     if (mine.length) this.sendBag(sessionId);
   }
 
   /** Their owner left the game: the items are back where they first lay. */
   private returnItems(sessionId: string) {
-    for (const item of this.itemsOf(sessionId)) Object.assign(item, { owner: "", x: item.homeX, z: item.homeZ });
+    for (const item of this.itemsOf(sessionId)) Object.assign(item, { owner: "", x: item.homeX, z: item.homeZ, heightM: item.homeHeightM });
   }
 
   private sendItemsNear() {
@@ -2462,7 +2509,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       if (!p) continue;
       const list: ItemNear[] = this.items
         .filter((i) => !i.owner && this.hearingDistance(i, p) <= config.bag.seeM)
-        .map(({ id, kind, x, z }) => ({ id, kind, x, z }));
+        .map(({ id, kind, x, z, heightM }) => ({ id, kind, x, z, heightM }));
       client.send("itemsNear", { list } satisfies ServerMessages["itemsNear"]);
     }
   }
