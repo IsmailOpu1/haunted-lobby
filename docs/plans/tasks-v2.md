@@ -138,6 +138,19 @@ only on the board**. On another floor or in a corridor the bell marked with that
 5. A false voice held for 6 s: the radio screams, the ghost hears it, and the aerial spins round.
 6. Held: the static stops dead. **The task is done; the bar fills.** The aerial and the found voice are kept if you leave.
 
+**The radio's controls** (the owner's: a round dial with a linear frequency scale; all real parts of the radio in
+the 3D room, no 2D window). Numbers are defaults.
+
+- **Big round knob** (grab and turn): a red needle slides along a straight, lit glass scale marked 530 to 1600 kHz. It has
+  weight: spin it and it coasts; the string drive makes the needle lag a little.
+- **Small knob, fine tuning:** the big one finds a voice, the small one locks it.
+- **Round signal meter:** its needle swings up as you near any voice, true or false, and trembles in the static. It
+  says how strong, never which is true: only the knock tells that.
+- **The sound is live:** static, whistles that slide down in pitch as you near a voice, then words through the
+  noise. The sound and the meter come from the same signal, so you can tune by ear, by eye or both.
+- The three voices sit at new frequencies every night and drift. The aerial sets how high the meter can go.
+- The scale's light flickers as the ghost comes near (not in Photosensitive mode, where it dims slowly).
+
 **What it does:** after a second of silence a dead voice says, once, the room where the ghost was 5 s ago. Only
 players in Guest Room 2 or that part of the Guest Corridor hear it. There is no text or replay (subtitles,
 if on, show only to those same players).
