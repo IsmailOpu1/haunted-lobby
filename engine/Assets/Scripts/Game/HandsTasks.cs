@@ -293,12 +293,18 @@ namespace Haunted.Game
 
         public override bool Done { get { return logic.Done; } }
         public override bool HandsShown { get { return true; } }
+        /// <summary>The flame is at the letter's lower edge: just under it, or licking up its foot.</summary>
+        bool Under(Ray ray)
+        {
+            double aim = HandsConfig.N("lighter", "aimM");
+            return DistanceToRay(ray, model.Bottom.position) < aim || DistanceToRay(ray, model.Bottom.TransformPoint(0, (float)aim, 0)) < aim;
+        }
         public override bool CanHold(string part) { return false; }
         public override void Update(HandsFrame f)
         {
             float dt = (float)f.Dt;
             double now = Time.timeAsDouble;
-            logic.Update(f.Dt, DistanceToRay(f.Ray, model.Bottom.position) < HandsConfig.N("lighter", "aimM"), f.Holding, f.DragY, f.LookSpeed);
+            logic.Update(f.Dt, Under(f.Ray), f.Holding, f.DragY, f.LookSpeed);
             letter.Set(logic.Sway, logic.HeatShare, logic.BurnedShare);
             if (logic.Strikes != strikes) { strikes = logic.Strikes; strike = 0; lighter.Strike(); }
             lighter.Update(dt, logic.Open);
