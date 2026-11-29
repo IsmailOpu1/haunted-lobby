@@ -1190,7 +1190,7 @@ namespace Haunted.Game
             yield return new WaitForSecondsRealtime(0.4f);
             check("use bound to F: " + Options.Keys.Code("use") + ", hint \"" + Options.Keys.Hint("Hold E  Hide") + "\"", !menus.Listening && Options.Keys.Code("use") == "KeyF" && Options.Keys.Hint("Hold E  Hide") == "Hold F  Hide");
             yield return click("Reset all keys", -1);
-            check("keys reset", Options.Keys.Code("use") == "KeyE" && menus.ScreenPoint("F") == null);
+            check("keys reset", Options.Keys.Code("use") == "KeyE" && Options.Keys.Code("flashlight") == "KeyF" && menus.ScreenPoint("E") != null);
             // Put back what this player had.
             Options.Volume = volume;
             Options.Photosensitive = photo;
