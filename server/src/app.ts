@@ -1,5 +1,5 @@
 import { Server, WebSocketTransport } from "colyseus";
-import { ROOM_NAME } from "@haunted/shared";
+import { config, ROOM_NAME } from "@haunted/shared";
 import { HauntedRoom } from "./HauntedRoom.ts";
 import { voiceHealth } from "./voice/status.ts";
 
@@ -11,7 +11,7 @@ export function createGameServer() {
     express: (app) => {
       // Used by the deploy guide to check the server is reachable, and whether voice is set up.
       app.get("/health", (_req, res) => {
-        res.json({ ok: true, voice: voiceHealth() });
+        res.json({ ok: true, protocol: config.protocol, voice: voiceHealth() });
       });
     },
   });

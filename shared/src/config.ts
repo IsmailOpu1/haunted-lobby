@@ -3,6 +3,10 @@
 // Lobby settings override these at match start. No gameplay number may appear anywhere else.
 
 export const config = {
+  // The version of what the server and the game say to each other. Raise it by one whenever a
+  // release changes the messages, the state or the rules, so old and new copies never share a room.
+  // Copies before the check (0.9.2 and the browser) send none.
+  protocol: 2,
   players: { min: 4, max: 8 },
   possessed: {
     autoByPlayers: { 4: 1, 5: 1, 6: 1, 7: 2, 8: 2 },

@@ -67,7 +67,7 @@ async function night(host: Room, mystery = true) {
 /** Creates rooms until the player is given a task matching `want` (tasks are random). */
 async function createWithTask(want: (stationId: string) => boolean) {
   for (let attempt = 0; attempt < 30; attempt++) {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Worker" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Worker" });
     room.onMessage("*", () => {});
     const tasks = collectMsgs(room, "tasks");
     room.send("tasksRequest");
@@ -80,13 +80,13 @@ async function createWithTask(want: (stationId: string) => boolean) {
 
 describe("HauntedRoom", () => {
   it("lets a second player join by room code and both see the join message", async () => {
-    const host = await new Client(endpoint).create(ROOM_NAME, { name: "Rafi" });
+    const host = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Rafi" });
     const hostSystem = collect(host, "system");
     const hostRoster = collect(host, "roster");
 
     expect(isValidRoomCode(host.roomId)).toBe(true);
 
-    const friend = await new Client(endpoint).joinById(host.roomId, { name: "Mim" });
+    const friend = await new Client(endpoint).joinById(host.roomId, { protocol: config.protocol, name: "Mim" });
     const friendRoster = collect(friend, "roster");
 
     await waitFor(() => hostSystem.some((m) => m.text === "Mim joined the room"));
@@ -103,17 +103,17 @@ describe("HauntedRoom", () => {
   });
 
   it("rejects a join with an empty name", async () => {
-    const host = await new Client(endpoint).create(ROOM_NAME, { name: "Sam" });
-    await expect(new Client(endpoint).joinById(host.roomId, { name: "   " })).rejects.toThrow();
+    const host = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Sam" });
+    await expect(new Client(endpoint).joinById(host.roomId, { protocol: config.protocol, name: "   " })).rejects.toThrow();
     await host.leave();
   });
 
   it("refuses an unknown room code", async () => {
-    await expect(new Client(endpoint).joinById("ZZZZZ", { name: "Nila" })).rejects.toThrow();
+    await expect(new Client(endpoint).joinById("ZZZZZ", { protocol: config.protocol, name: "Nila" })).rejects.toThrow();
   });
 
   it("moves a player with server-applied input and confirms the last input", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Walker" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Walker" });
     await waitFor(() => room.state.players?.get(room.sessionId) !== undefined);
     const me = () => room.state.players.get(room.sessionId);
     const startZ = me().z;
@@ -128,7 +128,7 @@ describe("HauntedRoom", () => {
   });
 
   it("does not let a client move faster by flooding inputs", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Cheater" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Cheater" });
     await waitFor(() => room.state.players?.get(room.sessionId) !== undefined);
     const me = () => room.state.players.get(room.sessionId);
     const startZ = me().z;
@@ -146,7 +146,7 @@ describe("HauntedRoom", () => {
   });
 
   it("keeps up with a client sending 20 inputs per second (no growing backlog)", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Steady" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Steady" });
     await waitFor(() => room.state.players?.get(room.sessionId) !== undefined);
     const me = () => room.state.players.get(room.sessionId);
 
@@ -168,7 +168,7 @@ describe("HauntedRoom", () => {
   }, 15000);
 
   it("opens and closes a door when a player in range interacts", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Doorman" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Doorman" });
     await waitFor(() => room.state.players?.get(room.sessionId) !== undefined);
     const me = () => room.state.players.get(room.sessionId);
 
@@ -188,7 +188,7 @@ describe("HauntedRoom", () => {
   });
 
   it("downs a player, who bleeds out and dies unless revived", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Victim" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Victim" });
     await night(room);
     room.onMessage("*", () => {});
     await waitFor(() => room.state.players?.get(room.sessionId) !== undefined);
@@ -209,9 +209,9 @@ describe("HauntedRoom", () => {
   });
 
   it("lets a teammate revive a downed player by holding E for 5 seconds", async () => {
-    const helper = await new Client(endpoint).create(ROOM_NAME, { name: "Helper" });
+    const helper = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Helper" });
     helper.onMessage("*", () => {});
-    const victim = await new Client(endpoint).joinById(helper.roomId, { name: "Hurt" });
+    const victim = await new Client(endpoint).joinById(helper.roomId, { protocol: config.protocol, name: "Hurt" });
     victim.onMessage("*", () => {});
     await night(helper);
     await waitFor(() => helper.state.players?.size === 2);
@@ -233,7 +233,7 @@ describe("HauntedRoom", () => {
   }, 20000);
 
   it("hides in a wardrobe, holds breath, and steps out again", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Hider" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Hider" });
     await night(room);
     room.onMessage("*", () => {});
     await waitFor(() => room.state.players?.get(room.sessionId) !== undefined);
@@ -261,7 +261,7 @@ describe("HauntedRoom", () => {
   }, 20000);
 
   it("starts the night, wakes the ghost after the quiet part, and tells only nearby players where it is", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Watcher" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Watcher" });
     await night(room);
     const ghostMsgs: unknown[] = [];
     room.onMessage("*", () => {});
@@ -284,7 +284,7 @@ describe("HauntedRoom", () => {
   });
 
   it("freezes the night clock and starts it again (debug servers only)", async () => {
-    const host = await new Client(endpoint).create(ROOM_NAME, { name: "Rafi" });
+    const host = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Rafi" });
     host.onMessage("*", () => {});
     await night(host);
     host.send("debug", { nightTime: 100, freezeClock: true });
@@ -296,7 +296,7 @@ describe("HauntedRoom", () => {
   });
 
   it("sends the ghost away and brings it back with the debug key (debug servers only)", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Tester" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Tester" });
     await night(room);
     const ghostMsgs: unknown[] = [];
     const pauses: boolean[] = [];
@@ -325,7 +325,7 @@ describe("HauntedRoom", () => {
   });
 
   it("toggles a player's flashlight", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Torch" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Torch" });
     await waitFor(() => room.state.players?.get(room.sessionId) !== undefined);
     const me = () => room.state.players.get(room.sessionId);
     expect(me().flashlightOn).toBe(true);
@@ -335,7 +335,7 @@ describe("HauntedRoom", () => {
   });
 
   it("pours salt in front of you (1 s, uses a handful) and refills from a jar", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Salter" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Salter" });
     await night(room);
     room.onMessage("*", () => {});
     await waitFor(() => room.state.players?.get(room.sessionId) !== undefined);
@@ -364,10 +364,10 @@ describe("HauntedRoom", () => {
   }, 20000);
 
   it("uses a camera shot, flashes for players nearby, and has no shots after the last one", async () => {
-    const a = await new Client(endpoint).create(ROOM_NAME, { name: "Snap" });
+    const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Snap" });
     a.onMessage("*", () => {});
     const taken = collectMsgs(a, "photoTaken");
-    const b = await new Client(endpoint).joinById(a.roomId, { name: "Model" });
+    const b = await new Client(endpoint).joinById(a.roomId, { protocol: config.protocol, name: "Model" });
     b.onMessage("*", () => {});
     await night(a);
     const flashes = collectMsgs(b, "flash");
@@ -386,9 +386,9 @@ describe("HauntedRoom", () => {
   });
 
   it("shows a demon face only on a possessed player photographed in their curse glow, once the photos develop (GDD 15.2)", async () => {
-    const ghoul = await new Client(endpoint).create(ROOM_NAME, { name: "Ghoul" });
-    const a = await new Client(endpoint).joinById(ghoul.roomId, { name: "Rafi" });
-    const c = await new Client(endpoint).joinById(ghoul.roomId, { name: "Mim" });
+    const ghoul = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Ghoul" });
+    const a = await new Client(endpoint).joinById(ghoul.roomId, { protocol: config.protocol, name: "Rafi" });
+    const c = await new Client(endpoint).joinById(ghoul.roomId, { protocol: config.protocol, name: "Mim" });
     for (const r of [ghoul, a, c]) r.onMessage("*", () => {});
     ghoul.send("debug", { possessed: true });
     await new Promise((r) => setTimeout(r, 100));
@@ -478,7 +478,7 @@ describe("HauntedRoom", () => {
     const { room, tasks } = await createWithTask((id) => id === "task-piano" || id === "task-cradle");
     const id = tasks[0]!.list.find((t) => t.stationId === "task-piano" || t.stationId === "task-cradle")!.stationId;
     const station = marrowHotelGreybox.tasks.find((t) => t.id === id)!;
-    const friend = await new Client(endpoint).joinById(room.roomId, { name: "Listener" });
+    const friend = await new Client(endpoint).joinById(room.roomId, { protocol: config.protocol, name: "Listener" });
     friend.onMessage("*", () => {});
     await night(room, false); // without the mystery, which deals clue tasks and waits for an offering
     const heard = collectMsgs(friend, "taskNoise");
@@ -505,7 +505,7 @@ describe("HauntedRoom", () => {
   }, 40000);
 
   it("hides relics, and lets a player take, carry, drop and pick one up (GDD 10)", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Seeker" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Seeker" });
     await night(room);
     room.onMessage("*", () => {});
     const near = collectMsgs(room, "relicsNear");
@@ -598,7 +598,7 @@ describe("HauntedRoom", () => {
   }, 40000);
 
   it("searches a group of places: empty ones are quick and stay searched, the relic's place is found, then taken (GDD 26.5)", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Digger" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Digger" });
     await night(room);
     room.onMessage("*", () => {});
     const opened = collectMsgs(room, "taskOpen");
@@ -667,7 +667,7 @@ describe("HauntedRoom", () => {
   }, 40000);
 
   it("places relics in the locked relic door, which opens for good when every slot is full (GDD 10)", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Keeper" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Keeper" });
     await night(room);
     room.onMessage("*", () => {});
     await waitFor(() => room.state.relics?.size === config.relics.count);
@@ -730,8 +730,8 @@ describe("HauntedRoom", () => {
   }, 40000);
 
   it("runs the ritual: starts with enough players in the circle, fills, drains, and gets overtime at dawn (GDD 4, 11)", async () => {
-    const a = await new Client(endpoint).create(ROOM_NAME, { name: "Rafi" });
-    const b = await new Client(endpoint).joinById(a.roomId, { name: "Mim" });
+    const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Rafi" });
+    const b = await new Client(endpoint).joinById(a.roomId, { protocol: config.protocol, name: "Mim" });
     for (const r of [a, b]) r.onMessage("*", () => {});
     await night(a, false); // without the mystery, which deals clue tasks and waits for an offering
     const server = matchMaker.getLocalRoomById(a.roomId) as any;
@@ -793,8 +793,8 @@ describe("HauntedRoom", () => {
   }, 20000);
 
   it("ends the match when the ritual completes: the investigators win, everything stops, and every role is shown (GDD 18, 19)", async () => {
-    const a = await new Client(endpoint).create(ROOM_NAME, { name: "Sam" });
-    const b = await new Client(endpoint).joinById(a.roomId, { name: "Mim" });
+    const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Sam" });
+    const b = await new Client(endpoint).joinById(a.roomId, { protocol: config.protocol, name: "Mim" });
     for (const r of [a, b]) r.onMessage("*", () => {});
     await night(a, false); // without the mystery, which deals clue tasks and waits for an offering
     const ends = collectMsgs(b, "matchEnd");
@@ -824,8 +824,8 @@ describe("HauntedRoom", () => {
   }, 20000);
 
   it("lets everyone hear the Bellboy's bell from the middle of the ghost's room (GDD 12.5)", async () => {
-    const a = await new Client(endpoint).create(ROOM_NAME, { name: "Rafi" });
-    const b = await new Client(endpoint).joinById(a.roomId, { name: "Mim" });
+    const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Rafi" });
+    const b = await new Client(endpoint).joinById(a.roomId, { protocol: config.protocol, name: "Mim" });
     for (const r of [a, b]) r.onMessage("*", () => {});
     await night(a);
     const rings = [collectMsgs(a, "bellRing"), collectMsgs(b, "bellRing")];
@@ -843,7 +843,7 @@ describe("HauntedRoom", () => {
   });
 
   it("only tells each player about relics near them", async () => {
-    const room = await new Client(endpoint).create(ROOM_NAME, { name: "Far" });
+    const room = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Far" });
     room.onMessage("*", () => {});
     const near = collectMsgs(room, "relicsNear");
     await waitFor(() => near.length > 2);
@@ -857,20 +857,20 @@ describe("HauntedRoom", () => {
   });
 
   it("refuses players beyond the room limit", async () => {
-    const rooms: Room[] = [await new Client(endpoint).create(ROOM_NAME, { name: "P1" })];
+    const rooms: Room[] = [await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "P1" })];
     const code = rooms[0]!.roomId;
     for (let i = 2; i <= config.players.max; i++) {
-      rooms.push(await new Client(endpoint).joinById(code, { name: `P${i}` }));
+      rooms.push(await new Client(endpoint).joinById(code, { protocol: config.protocol, name: `P${i}` }));
     }
-    await expect(new Client(endpoint).joinById(code, { name: "Extra" })).rejects.toThrow();
+    await expect(new Client(endpoint).joinById(code, { protocol: config.protocol, name: "Extra" })).rejects.toThrow();
     await Promise.all(rooms.map((r) => r.leave()));
   });
 
   /** A room of this many players, each listening for its role. */
   async function fullRoom(players: number) {
-    const host = await new Client(endpoint).create(ROOM_NAME, { name: "P1" });
+    const host = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "P1" });
     const rooms: Room[] = [host];
-    for (let i = 2; i <= players; i++) rooms.push(await new Client(endpoint).joinById(host.roomId, { name: `P${i}` }));
+    for (let i = 2; i <= players; i++) rooms.push(await new Client(endpoint).joinById(host.roomId, { protocol: config.protocol, name: `P${i}` }));
     const roles = rooms.map((r) => {
       r.onMessage("*", () => {});
       return collectMsgs(r, "role");
@@ -892,7 +892,7 @@ describe("HauntedRoom", () => {
     host.send("start");
     await waitFor(() => host.state.stage === "countdown");
     // Nobody can join once the countdown starts.
-    await expect(new Client(endpoint).joinById(host.roomId, { name: "Late" })).rejects.toThrow();
+    await expect(new Client(endpoint).joinById(host.roomId, { protocol: config.protocol, name: "Late" })).rejects.toThrow();
     await waitFor(() => host.state.stage === "intro", (config.match.countdownSec + 2) * 1000);
     await waitFor(() => roles.every((r) => r.length === 1));
     const dealt = roles.map((r) => r[0]!.role);
@@ -948,10 +948,10 @@ describe("HauntedRoom", () => {
   describe("the possessed's powers (GDD 14)", () => {
     /** A host made possessed and two friends, in the night at `time`. */
     async function possessedPair(time: number) {
-      const ghoul = await new Client(endpoint).create(ROOM_NAME, { name: "Ghoul" });
-      const friend = await new Client(endpoint).joinById(ghoul.roomId, { name: "Mim" });
+      const ghoul = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Ghoul" });
+      const friend = await new Client(endpoint).joinById(ghoul.roomId, { protocol: config.protocol, name: "Mim" });
       // A third player: one possessed against one investigator would end the match at once.
-      const third = await new Client(endpoint).joinById(ghoul.roomId, { name: "Nila" });
+      const third = await new Client(endpoint).joinById(ghoul.roomId, { protocol: config.protocol, name: "Nila" });
       for (const r of [ghoul, friend, third]) r.onMessage("*", () => {});
       ghoul.send("debug", { possessed: true });
       await new Promise((r) => setTimeout(r, 100));
@@ -1094,9 +1094,9 @@ describe("HauntedRoom", () => {
   describe("meetings (GDD 16)", () => {
     /** Three players in the night at `time`, every message type collected. */
     async function trio(time: number) {
-      const a = await new Client(endpoint).create(ROOM_NAME, { name: "Rafi" });
-      const b = await new Client(endpoint).joinById(a.roomId, { name: "Mim" });
-      const c = await new Client(endpoint).joinById(a.roomId, { name: "Nila" });
+      const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Rafi" });
+      const b = await new Client(endpoint).joinById(a.roomId, { protocol: config.protocol, name: "Mim" });
+      const c = await new Client(endpoint).joinById(a.roomId, { protocol: config.protocol, name: "Nila" });
       for (const r of [a, b, c]) r.onMessage("*", () => {});
       await night(a);
       a.send("debug", { nightTime: time });
@@ -1245,9 +1245,9 @@ describe("HauntedRoom", () => {
 
   describe("Wisps and the Ouija board (GDD 17)", () => {
     async function trio() {
-      const a = await new Client(endpoint).create(ROOM_NAME, { name: "Rafi" });
-      const b = await new Client(endpoint).joinById(a.roomId, { name: "Mim" });
-      const c = await new Client(endpoint).joinById(a.roomId, { name: "Nila" });
+      const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Rafi" });
+      const b = await new Client(endpoint).joinById(a.roomId, { protocol: config.protocol, name: "Mim" });
+      const c = await new Client(endpoint).joinById(a.roomId, { protocol: config.protocol, name: "Nila" });
       for (const r of [a, b, c]) r.onMessage("*", () => {});
       await night(a);
       a.send("debug", { nightTime: 120 });
@@ -1325,9 +1325,9 @@ describe("HauntedRoom", () => {
 
   // PRD Phase 6 "Done when": a possessed player sabotages, the team catches them with a photo, and a vote removes them.
   it("catches the possessed: a slammed door, a photo with the demon face, a vote, and the ghost turns Furious (GDD 14 to 18)", async () => {
-    const ghoul = await new Client(endpoint).create(ROOM_NAME, { name: "Ghoul" });
-    const mim = await new Client(endpoint).joinById(ghoul.roomId, { name: "Mim" });
-    const nila = await new Client(endpoint).joinById(ghoul.roomId, { name: "Nila" });
+    const ghoul = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Ghoul" });
+    const mim = await new Client(endpoint).joinById(ghoul.roomId, { protocol: config.protocol, name: "Mim" });
+    const nila = await new Client(endpoint).joinById(ghoul.roomId, { protocol: config.protocol, name: "Nila" });
     const rooms = [ghoul, mim, nila];
     for (const r of rooms) r.onMessage("*", () => {});
     ghoul.send("debug", { possessed: true });
@@ -1378,8 +1378,8 @@ describe("HauntedRoom", () => {
   // The mystery pilot's "Done when" (docs/plans/mystery-pilot.md, GDD 26.13).
   it("who was the ghost: the clues point at it, the possessed alters one, a wrong offering is punished, the right one starts the ritual", async () => {
     const map = marrowHotelGreybox;
-    const ghoul = await new Client(endpoint).create(ROOM_NAME, { name: "Ghoul" });
-    const others = await Promise.all(["Mim", "Nila", "Rafi"].map((name) => new Client(endpoint).joinById(ghoul.roomId, { name })));
+    const ghoul = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Ghoul" });
+    const others = await Promise.all(["Mim", "Nila", "Rafi"].map((name) => new Client(endpoint).joinById(ghoul.roomId, { protocol: config.protocol, name })));
     const [mim, nila, rafi] = others as [Room, Room, Room];
     const rooms = [ghoul, ...others];
     for (const r of rooms) r.onMessage("*", () => {});

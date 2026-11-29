@@ -73,7 +73,7 @@ class Bot {
 
   async connect(roomId?: string) {
     const client = new Client(endpoint);
-    this.room = roomId ? await client.joinById(roomId, { name: this.name }) : await client.create(ROOM_NAME, { name: this.name });
+    this.room = roomId ? await client.joinById(roomId, { protocol: config.protocol, name: this.name }) : await client.create(ROOM_NAME, { protocol: config.protocol, name: this.name });
     this.room.onMessage("*", () => {});
     this.room.onMessage("tasks", (m: ServerMessages["tasks"]) => (this.tasks = m.list));
     this.room.onMessage("taskOpen", (m: ServerMessages["taskOpen"]) => this.opened.push(m));

@@ -35,10 +35,31 @@ function collect<K extends keyof ServerMessages>(room: Room, type: K): ServerMes
   return out;
 }
 
+describe("the version check", () => {
+  const tooOld = "Your copy of the game is too old for this server. Download the new version.";
+
+  it("refuses a copy that sends no version (0.9.2 and the browser), and an older one", async () => {
+    await expect(new Client(endpoint).create(ROOM_NAME, { name: "Old" })).rejects.toThrow(tooOld);
+    const { host, server } = await lobby(1);
+    for (const protocol of [undefined, config.protocol - 1, String(config.protocol), null])
+      await expect(new Client(endpoint).joinById(host.roomId, { name: "Old", protocol })).rejects.toThrow(tooOld);
+    expect(server.state.players.size).toBe(1);
+  });
+
+  it("tells a copy newer than the server so", async () => {
+    await expect(new Client(endpoint).create(ROOM_NAME, { name: "New", protocol: config.protocol + 1 })).rejects.toThrow("The game server is older");
+  });
+
+  it("says the server's version on /health, for the game to check before it joins", async () => {
+    const health = await (await fetch(`http://localhost:${PORT}/health`)).json();
+    expect(health).toMatchObject({ ok: true, protocol: config.protocol });
+  });
+});
+
 async function lobby(players: number) {
-  const host = await new Client(endpoint).create(ROOM_NAME, { name: "P1" });
+  const host = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "P1" });
   const rooms: Room[] = [host];
-  for (let i = 2; i <= players; i++) rooms.push(await new Client(endpoint).joinById(host.roomId, { name: `P${i}` }));
+  for (let i = 2; i <= players; i++) rooms.push(await new Client(endpoint).joinById(host.roomId, { protocol: config.protocol, name: `P${i}` }));
   for (const r of rooms) r.onMessage("*", () => {});
   const server = matchMaker.getLocalRoomById(host.roomId) as any;
   return { host, rooms, server };
@@ -138,14 +159,14 @@ describe("the lobby (GDD 5)", () => {
     await waitFor(() => host.state.players.size === 2);
     expect(kicked[0]!.reason).toMatch(/removed you/);
     // A kicked player can join again (GDD 26.14).
-    const back = await new Client(endpoint).joinById(host.roomId, { name: "P3" });
+    const back = await new Client(endpoint).joinById(host.roomId, { protocol: config.protocol, name: "P3" });
     await waitFor(() => host.state.players.size === 3);
     await Promise.all([host, rooms[1]!, back].map((r) => r.leave()));
   });
 
   it("refuses a ninth player (FR-L9)", async () => {
     const { host, rooms } = await lobby(config.players.max);
-    await expect(new Client(endpoint).joinById(host.roomId, { name: "Ninth" })).rejects.toThrow();
+    await expect(new Client(endpoint).joinById(host.roomId, { protocol: config.protocol, name: "Ninth" })).rejects.toThrow();
     await Promise.all(rooms.map((r) => r.leave()));
   });
 });

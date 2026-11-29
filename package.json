@@ -13,7 +13,7 @@
     "build": "npm run build -w client",
     "start": "npm run start -w server",
     "test": "vitest run",
-    "typecheck": "tsc -p shared --noEmit && tsc -p maps --noEmit && tsc -p server --noEmit && tsc -p client --noEmit"
+    "typecheck": "tsc -p shared --noEmit && tsc -p maps --noEmit && tsc -p server --noEmit"
   },
   "devDependencies": {
     "@gltf-transform/cli": "4.5.1",

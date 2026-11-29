@@ -1,6 +1,7 @@
 import { Room, type Client } from "colyseus";
 import {
   assignTasks,
+  versionProblem,
   takenTasks,
   calibrateNormal,
   ghostOnSalt,
@@ -471,6 +472,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   }
 
   onJoin(client: Client, options?: JoinOptions) {
+    const problem = versionProblem(options?.protocol);
+    if (problem) throw new Error(problem);
     const name = cleanPlayerName(options?.name);
     if (!name) throw new Error(`Name must be 1 to ${config.room.nameMaxLength} characters`);
     // Nobody can join after the countdown starts (GDD 5).

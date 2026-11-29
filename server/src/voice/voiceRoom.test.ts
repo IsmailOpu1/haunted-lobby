@@ -59,10 +59,10 @@ async function waitFor(check: () => boolean, timeoutMs = 3000) {
 }
 
 async function joinPair() {
-  const a = await new Client(endpoint).create(ROOM_NAME, { name: "Ana" });
+  const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Ana" });
   a.onMessage("*", () => {});
   const aMix = collect(a, "voiceMix");
-  const b = await new Client(endpoint).joinById(a.roomId, { name: "Ben" });
+  const b = await new Client(endpoint).joinById(a.roomId, { protocol: config.protocol, name: "Ben" });
   b.onMessage("*", () => {});
   await waitFor(() => a.state.players?.size === 2);
   return { a, b, aMix };
@@ -70,7 +70,7 @@ async function joinPair() {
 
 describe("voice in a room", () => {
   it("gives each player a voice pass", async () => {
-    const a = await new Client(endpoint).create(ROOM_NAME, { name: "Ana" });
+    const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Ana" });
     const passes = collect(a, "voice");
     a.onMessage("*", () => {});
     // The pass is sent only when asked, so it can never arrive before the client listens.
@@ -113,7 +113,7 @@ describe("voice in a room", () => {
   });
 
   it("learns a player's normal volume from the mic check", async () => {
-    const a = await new Client(endpoint).create(ROOM_NAME, { name: "Ana" });
+    const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Ana" });
     a.onMessage("*", () => {});
     const results = collect(a, "micCheck");
     await waitFor(() => a.state.players?.get(a.sessionId) !== undefined);
@@ -125,7 +125,7 @@ describe("voice in a room", () => {
   }, 15000);
 
   it("fails the mic check when nothing is heard", async () => {
-    const a = await new Client(endpoint).create(ROOM_NAME, { name: "Quiet" });
+    const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Quiet" });
     a.onMessage("*", () => {});
     const results = collect(a, "micCheck");
     await waitFor(() => a.state.players?.get(a.sessionId) !== undefined);
@@ -136,7 +136,7 @@ describe("voice in a room", () => {
   }, 15000);
 
   it("warns a player whose mic stops sending", async () => {
-    const a = await new Client(endpoint).create(ROOM_NAME, { name: "Muted" });
+    const a = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "Muted" });
     a.onMessage("*", () => {});
     const lost = collect(a, "micLost");
     await waitFor(() => a.state.players?.get(a.sessionId) !== undefined);

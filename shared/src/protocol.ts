@@ -1,11 +1,22 @@
 // Names and payloads of messages between client and server.
 
+import { config } from "./config.ts";
 import type { EndReason, Team } from "./result.ts";
 
 export const ROOM_NAME = "haunted";
 
 export interface JoinOptions {
   name: string;
+  /** config.protocol of the copy that joins; copies older than the check send none. */
+  protocol?: number;
+}
+
+/** Why a copy with this protocol cannot play on this server, or null if it can. */
+export function versionProblem(theirs: unknown): string | null {
+  if (theirs === config.protocol) return null;
+  return typeof theirs === "number" && theirs > config.protocol
+    ? "The game server is older than your copy of the game. Try again later."
+    : "Your copy of the game is too old for this server. Download the new version.";
 }
 
 export interface RosterEntry {

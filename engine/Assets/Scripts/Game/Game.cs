@@ -8,6 +8,7 @@ using Colyseus;
 using Haunted.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Networking;
 
 namespace Haunted.Game
 {
@@ -1059,6 +1060,33 @@ namespace Haunted.Game
             Application.Quit();
         }
 
+        /// <summary>
+        /// Why this copy cannot play on that server (they speak different versions, config.protocol),
+        /// or null. The server checks too, but one from before the check would let us in and the
+        /// night would go wrong, so we ask first. No answer is no verdict: joining says what is wrong.
+        /// </summary>
+        static async Task<string> VersionProblem(string server, int mine)
+        {
+            using (var req = UnityWebRequest.Get("http" + server.Substring(2).TrimEnd('/') + "/health"))
+            {
+                req.timeout = VersionCheckTimeoutSec;
+                var sent = req.SendWebRequest();
+                while (!sent.isDone) await Task.Yield();
+                if (req.result != UnityWebRequest.Result.Success) { Debug.Log("Version check: no answer (" + req.error + ")"); return null; }
+                object theirs = null;
+                try { (Json.Parse(req.downloadHandler.text) as Dictionary<string, object>)?.TryGetValue("protocol", out theirs); }
+                catch (Exception e) { Debug.Log("Version check: not an answer we know (" + e.Message + ")"); return null; }
+                // A server from before the check says no version.
+                double its = theirs == null ? 0 : Convert.ToDouble(theirs, CultureInfo.InvariantCulture);
+                Debug.Log("Version check: ours " + mine + ", the server's " + its);
+                return its == mine ? null
+                    : its < mine ? "The game server is older than your copy of the game. Try again later."
+                    : "Your copy of the game is too old for this server. Download the new version.";
+            }
+        }
+        /// <summary>The free server takes a minute or two to wake.</summary>
+        const int VersionCheckTimeoutSec = 150;
+
         async void Connect(string code, string script)
         {
             busy = true;
@@ -1066,8 +1094,11 @@ namespace Haunted.Game
             status = code == null ? "Creating a room..." : "Joining " + code + "...";
             try
             {
+                int protocol = (int)Json.Num(config, "protocol");
+                string problem = await VersionProblem(serverUrl, protocol);
+                if (problem != null) throw new Exception(problem);
                 client = new Client(serverUrl);
-                var options = new Dictionary<string, object> { { "name", playerName } };
+                var options = new Dictionary<string, object> { { "name", playerName }, { "protocol", protocol } };
                 room = code == null
                     ? await client.Create<GameState>(RoomName, options)
                     : await client.JoinById<GameState>(code.Trim().ToUpperInvariant(), options);
