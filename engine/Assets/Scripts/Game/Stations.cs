@@ -84,6 +84,7 @@ namespace Haunted.Game
     {
         const int BRASS = 0xa07a34, WOOD = 0x3b2416, IRON = 0x2a2c30, PAPER = 0xe9dfc6, SCORCH = 0x3a2010, WATER = 0x3a5a78, INK = 0x3a2a1a, PAPER_SHADE = 0xa49c8c, LINEN = 0xd9d4c4;
         const double CANDLE_LIGHT_RANGE_M = 5, FIRE_LIGHT_RANGE_M = 7, PENDULUM_SWING_RAD = 0.3, PENDULUM_PERIOD_SEC = 1.5, CANDLE_LIGHT = 2.5;
+        const float FANCY_FIRE = 0.8f;
         const double SHUTTER_OPEN_RAD = 1.9, LETTER_DROP_M = 0.2, LETTER_HEIGHT_M = 0.2;
         const double GAUGE_SWEEP_RAD = 135 * Math.PI / 180, VASE_HEIGHT_M = 0.3, CLOCK_FACE_Y = 1.75, CLOCK_FACE_M = 0.22;
         const double JUG_M_PER_MEASURE = 0.035, JUG_RADIUS_M = 0.065, ROSES_TABLE_Y = 0.75, AWAY_Y = -10;
@@ -603,7 +604,7 @@ namespace Haunted.Game
                     foreach (var f in flames) Show(f, done && fancy == null);
                     if (fancy != null)
                     {
-                        if (fancy.SetDone(done)) light.intensity = done ? 1.1f : 0;
+                        if (fancy.SetDone(done)) light.intensity = done ? FANCY_FIRE : 0;
                         return;
                     }
                     light.intensity = done ? 3 : 0;
@@ -614,8 +615,8 @@ namespace Haunted.Game
                 {
                     if (fancy != null) fancy.Tick(time);
                     if (light.intensity == 0) return;
-                    if (fancy != null && Options.Photosensitive) { light.intensity = 1.1f; return; }
-                    light.intensity = (float)((fancy != null ? 1.1 / 3 : 1) * (3 + Math.Sin(time * 9) * 0.4 + Math.Sin(time * 23) * 0.3));
+                    if (fancy != null && Options.Photosensitive) { light.intensity = FANCY_FIRE * Math.Max(0.02f, fancy.Fire); return; }
+                    light.intensity = (float)((fancy != null ? FANCY_FIRE / 3 * Math.Max(0.02f, fancy.Fire) : 1) * (3 + Math.Sin(time * 9) * 0.4 + Math.Sin(time * 23) * 0.3));
                     for (int i = 0; i < flames.Count; i++) flames[i].transform.localScale = new Vector3(1, (float)(1 + Math.Sin(time * 11 + i * 2) * 0.2), 1);
                 },
                 Hands = new LetterModel { Kind = "letter", Root = g, Letter = letter, Bottom = bottom, SetLetter = setLetter, Fancy = () =>
@@ -624,7 +625,7 @@ namespace Haunted.Game
                     Show(letter, false);
                     letter.GetComponent<Collider>().enabled = false;
                     // The fire's light comes out of the grate: where it was, it burned a white spot on the mantel.
-                    light.transform.localPosition = P(0, 0.32, 0.62);
+                    light.transform.localPosition = P(0, 0.42, 0.8);
                     return fancy = new CursedLetter(g, hook, thread);
                 } },
             };

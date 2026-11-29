@@ -66,7 +66,7 @@ namespace Haunted.Game
             for (int i = 0; i <= Rows; i++)
             {
                 float s = (float)i / Rows;
-                float lick = still ? 0 : s * s * w * (0.3f * Mathf.Sin(t * 6.1f - s * 4) + 0.18f * Mathf.Sin(t * 13.7f - s * 7));
+                float lick = still ? 0 : s * s * Mathf.Min(w, h * 0.3f) * (0.3f * Mathf.Sin(t * 6.1f - s * 4) + 0.18f * Mathf.Sin(t * 13.7f - s * 7));
                 float x = lick + lean * s * s * tall;
                 v[2 * i] = new Vector3(x - w / 2, s * tall, 0);
                 v[2 * i + 1] = new Vector3(x + w / 2, s * tall, 0);
@@ -107,7 +107,7 @@ namespace Haunted.Game
                     px[y * W + x] = new Color(
                         Mathf.Clamp01(tip * 0.85f + core * 0.5f + root * 0.05f),
                         Mathf.Clamp01(tip * 0.33f + core * 0.5f + root * 0.14f),
-                        Mathf.Clamp01(tip * 0.04f + core * 0.26f + root * 0.45f), 1);
+                        Mathf.Clamp01(tip * 0.04f + core * 0.26f + root * 0.32f), 1);
                 }
             picture = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "Flame", wrapMode = TextureWrapMode.Clamp };
             picture.SetPixels32(px);
@@ -123,6 +123,8 @@ namespace Haunted.Game
     public class Lighter
     {
         public const float HeightM = 0.058f, DepthM = 0.013f;
+        /// <summary>In your own hand it is drawn this much bigger, to fill the grip.</summary>
+        public const float InHandScale = 1.25f;
         /// <summary>How far the lid swings, and how fast (degrees).</summary>
         const float LidOpenDeg = 118, LidDegPerSec = 1100, SpinDeg = 140, SpinDegPerSec = 1500;
         /// <summary>The top of its wick, from its foot.</summary>

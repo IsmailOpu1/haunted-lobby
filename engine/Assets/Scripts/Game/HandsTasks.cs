@@ -270,6 +270,7 @@ namespace Haunted.Game
             Tool = new GameObject("Lighter in hand").transform;
             lighter = new Lighter(Tool);
             lighter.Root.localRotation = Quaternion.Euler(0, YawDeg, 0);
+            lighter.Root.localScale = Vector3.one * Lighter.InHandScale;
             flame = new Flame(Tool, FlameWideM, FlameM, 0.4f);
             if (e.Held != null) e.Held.Work(Tool, new Vector3(0, -0.012f, 0));
             worldLight = MakeLight(LightIntensity, LightRangeM, 1);
@@ -311,7 +312,7 @@ namespace Haunted.Game
             yawKnown = true;
             lean += (Mathf.Clamp(-turned * LeanPerRad, -0.6f, 0.6f) - lean) * Mathf.Min(1, dt * 9);
             float ease = raised * raised * (3 - 2 * raised), jolt = Mathf.Sin(strike * Mathf.PI);
-            var wick = lighter.Root.localRotation * lighter.Wick.localPosition;
+            var wick = lighter.Root.localRotation * lighter.Wick.localPosition * Lighter.InHandScale;
             Tool.localPosition = new Vector3(-wick.x, -wick.y - FlameM * 0.85f - jolt * StrikeM - (1 - ease) * LowerM, DepthM) + new Vector3(Mathf.Sin((float)(now % 600) * 1.1f) * 0.0012f, 0, 0);
             Tool.localRotation = Quaternion.Euler(jolt * 5 + (1 - ease) * 25, 0, 0);
             flame.At.localPosition = new Vector3(wick.x, wick.y, wick.z);

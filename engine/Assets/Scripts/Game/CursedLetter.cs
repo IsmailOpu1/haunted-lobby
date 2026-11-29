@@ -68,6 +68,10 @@ namespace Haunted.Game
         readonly Pt[] clipA = new Pt[8], clipB = new Pt[8];
         double lastTime;
         float bend, lastSway;
+        float fireLevel;
+        bool fireShown;
+        /// <summary>How far the fire in the grate has taken hold, 0 to 1.</summary>
+        public float Fire { get { return fireLevel; } }
         bool done, touched;
         double lastBurned, burntAt = double.NegativeInfinity;
         /// <summary>You burned it: it stays gone this long while the server's word comes.</summary>
@@ -90,11 +94,11 @@ namespace Haunted.Game
             ember.Go.layer = HauntedHeld.LabelLayer;
             ember.Go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             for (int i = 0; i < Flames; i++) flames[i] = new Flame(root, 0.035f + 0.012f * (i % 3), 0.085f + 0.02f * ((i * 5) % 3), i * 1.7f);
-            fire = new Flame[5];
+            fire = new Flame[9];
             for (int i = 0; i < fire.Length; i++)
             {
-                fire[i] = new Flame(root, 0.26f, 0.46f - 0.07f * Mathf.Abs(i - 2), i * 2.3f);
-                fire[i].At.localPosition = new Vector3(-0.2f + i * 0.1f, 0.1f, -(0.12f + 0.05f * (i % 2)));
+                fire[i] = new Flame(root, 0.13f + 0.03f * (i * 5 % 3), 0.4f - 0.05f * Mathf.Abs(i - 4) + 0.05f * (i * 7 % 3), i * 2.3f);
+                fire[i].At.localPosition = new Vector3(-0.24f + i * 0.06f, 0.1f, -(0.02f + 0.06f * (i * 5 % 3)));
             }
             var lg = new GameObject("Letter glow");
             lg.transform.SetParent(sheet, false);
@@ -281,7 +285,7 @@ namespace Haunted.Game
                 flames[i].Face(cam);
             }
             glow.intensity = lit > 0 ? strength * (Options.Photosensitive ? GlowIntensity : GlowIntensity * (1 + 0.09f * Mathf.Sin((float)time * 9))) : 0;
-            if (lit > 0) glow.transform.position = sum / lit + hook.parent.rotation * new Vector3(0, 0.02f, -0.28f);
+            if (lit > 0) glow.transform.position = sum / lit + hook.parent.rotation * new Vector3(0, -0.12f, -0.32f);
         }
 
         /// <summary>The server's word: burnt, and the fire in the grate alight; or hanging there whole. False: not yet believed.</summary>
@@ -299,10 +303,14 @@ namespace Haunted.Game
         /// <summary>The fire in the grate, once the letter has burnt.</summary>
         public void Tick(double time)
         {
+            // It takes hold over a second and a half.
+            fireLevel = Mathf.MoveTowards(fireLevel, done ? 1 : 0, done ? Time.deltaTime / 1.5f : 1);
+            if (fireLevel <= 0 && !fireShown) return;
+            fireShown = fireLevel > 0;
             var cam = Camera.main;
             foreach (var f in fire)
             {
-                f.Set(done ? 1 : 0, time, 0);
+                f.Set(fireLevel, time, 0);
                 f.Face(cam);
             }
         }

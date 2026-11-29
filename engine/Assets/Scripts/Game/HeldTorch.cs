@@ -128,6 +128,7 @@ namespace Haunted.Game
             carried.SetParent(root, false);
             carried.localPosition = carryAt;
             carried.localScale = Vector3.one * (inHand ? 1 : CarryScale);
+            if (inHand) carried.Find("Lighter").localScale = Vector3.one * Lighter.InHandScale;
             Dress(thing, carriedPieces);
         }
 
