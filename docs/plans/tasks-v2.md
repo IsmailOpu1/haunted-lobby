@@ -1,0 +1,166 @@
+# Plan: the 14 tasks, the inventory, and the hotel coming alive
+
+**Status: awaiting the owner's go-ahead (2026-11-29). Nothing here is built.**
+
+Source: the owner's PDF "Game Development Tasks & Environmental Improvements" (2026-11-29). It
+replaces part 1 (tasks) of `fun-tasks.md`. Parts 2 to 5 of that plan (random clues, players' names,
+ancient relics, exorcism) are not in the PDF; they stay queued after this work.
+
+"The owner's" marks what the PDF or the owner's messages say. "Default" marks Claude's choice
+where they say nothing; the owner can change any of them. All numbers go in `shared/src/config.ts`.
+
+## 1. The task list: 14
+
+| # | Code | Task | Station | Fetch first (a random one of several places) | Owner's note |
+|---|---|---|---|---|---|
+| 1 | T1+E6 | Wake the clock | Main Hall | winding key | better animation and motion |
+| 2 | T2+E8 | Fix the switchboard | Reception | operator's notes | better animation and motion |
+| 3 | T3+new | Burn the cursed letter | Library | **a lighter** (replaces the match) | everything stays in the inventory |
+| 4 | T4 | Tune the piano | Ballroom | nothing (no errand) | top animation and motion |
+| 5 | T5+E7 | Water the dead roses | Garden Courtyard | bucket, filled at the pump | top, natural motion |
+| 6 | T10 | Clean the mirror | Bridal Suite | nothing | better wiping; a better jumpscare |
+| 7 | T13+S2 | Hold the trunk shut | Staff Quarters | hammer and nails | top animation |
+| 8 | T14+E3 | Feed the furnace, then the valve | Laundry | 2 buckets of coal | AAA |
+| 9 | N7 | The guest who isn't there | Guest Room 3 (default) | nothing: your camera | top notch; camera in the inventory |
+| 10 | N3 | The phone that rings | Kitchen (default) | nothing | must be of use in the game |
+| 11 | W2 | Repair the servants' bells | Service Room (default) | wire | AAA |
+| 12 | W5 | Tune the spirit radio | Guest Room 2 (default); aerial in Guest Room 4 | nothing | AAA |
+| 13 | W6 | Rebuild the guest register | Restaurant (default) | 4 torn pages | better everything |
+| 14 | W7 | Trap the lost soul | **see conflict 1** | bottle (in the same room) | better everything |
+
+- **Delete as a task** (T6 candelabra, T7 stove, T8 shutters, T11 cradle): the objects stay as scenery.
+- **Delete** (T9 portraits, T12 bedsheets): the task objects go; the rooms keep furniture that fits.
+- **Not in the PDF, so out unless the owner says otherwise:** E1 power, E4 safe, E5 gramophone.
+- The PDF has 8 + 6 = 14 tasks. The earlier number, 16, is dropped.
+- A finished task fills the bar (the owner's definition). With several steps, only the last counts.
+
+## 2. Conflicts found, and the default for each
+
+1. **The basement is locked.** W7's Wine Cellar and the Storage are behind the relic door, and GDD 9
+   says tasks are never in the basement. Claude's mistake when proposing them. **Default:** W7 moves
+   to Reception's luggage room; coal, hammer and nails lie on the ground or upper floor.
+2. **Clues.** Who the ghost was is found from three tasks: mirror, switchboard, portraits. Portraits
+   is deleted. **Default:** W6's rebuilt register is the third clue, readable by all. Alter a clue
+   works on it as on the others. The clue and map tests change with it.
+3. **One task per room.** Players get tasks in different rooms, and three were in Reception. They
+   are spread out as in the table. Only the switchboard and W7 share it, so nobody holds both.
+4. **Errands need memory.** Today walking away from a task loses it. **Default:** the server keeps
+   each delivered item and finished step; only the hands-on step under way restarts.
+5. **Two-player tasks must not block the night**, nor a solo test. N3: the number is dialled at
+   another phone, by a friend you tell, or by you if you run there. W5: the aerial keeps its
+   position, so one person can do both ends, slowly. A partner is faster, never required.
+6. **Lost items.** Downed, dead or voted out: your errand items drop where you are. Leaving the
+   game: they return to where they lay. A Wisp touches nothing but tasks (GDD 17), so it needs no
+   item and only does the hands-on step.
+7. **The possessed's fake errands** need real items too, or having none would expose them. Items
+   spawn for every dealt task and look the same. Whose task an item is for stays private.
+8. **N7 and the camera.** A match has 1 shot each (setting: 0 to 3), and spending it would cost the
+   team its proof. **Default:** N7 has its own plate, takes no shot, and works with shots at 0.
+9. **N7's guest** shows only in the viewfinder, only to that player, and never looks like the ghost.
+10. **Length.** Tasks are set to 10 to 20 s; an errand is meant to take 40 to 60 s with the walk. 3 each
+    stays the default until Practice gives real times; then 2 or 3 is decided from them.
+11. **8 players** are dealt 24 tasks from 14, so some are dealt twice, each with its own items and
+    progress. A visible task goes to one player only, as now (GDD 9).
+12. **Hoarding.** Anyone can pick up any errand item, so the possessed could keep your key for good.
+    **Default:** an item not delivered for a while returns to a place. The cursed copy (GDD 26.17)
+    comes after the 14 are fun.
+
+## 3. The inventory (the owner's: "everything stays in inventory")
+
+- A row of slots at the bottom: **torch, salt, camera, and 2 errand slots** (default).
+- Choose with the number keys or the wheel. The chosen thing is **seen in your hand**, and by others.
+- E picks up, G drops, left click uses. Beside a friend, a key gives them the item (default).
+- **A relic is not in the bag.** It keeps its rules (GDD 10): one, 15% slower, heard from farther.
+- A full bucket takes both errand slots and spills if you run. Coal buckets slow you. Pages and
+  nails stack in one slot.
+- The server owns every item and its place. Others learn only what they can see in a hand or on the
+  floor; the bag's contents go to its owner as a private message.
+
+## 4. Usefulness (the owner's: "use of work in the game")
+
+The owner asked for this on N3. W2, W5 and W6 were proposed with one. Every task fills the bar
+first; the extras come second and are tuned in Practice.
+
+| Task | Extra | Guard |
+|---|---|---|
+| N3 phone | the caller names the room of one hidden relic | told only to whoever finishes the call |
+| W2 bells | for 60 s a bell rings for the room the ghost enters | none in a hunt |
+| W5 radio | the ghost's room for 10 s | the room only, never an exact place |
+| W6 register | the third clue (conflict 2) | Alter a clue works on it |
+
+A possessed player's fake task gives no true extra. It looks and sounds the same but says something
+false, so silence never exposes them. W6 is never dealt to them, as with every clue task (GDD 26.13).
+
+## 5. What "AAA" means here: a checklist per task
+
+A task passes only when all are true:
+
+1. Your own hands are visible, gripping the real part (not floating near it).
+2. Nothing snaps: each move has anticipation, weight and follow-through.
+3. Things react: ropes swing, cloth folds, water moves, metal shakes, dust falls.
+4. Every contact has its sound, in time with the motion.
+5. It can go wrong, and going wrong is animated too.
+6. Others see you do it, with a matching body animation.
+7. The scare, if it has one, builds up and releases, and is not the same each time.
+8. Smooth on Low; safe in Photosensitive mode.
+9. The owner rates it 4 or 5 out of 5 in Practice.
+
+**Honest limit:** no artist, no motion capture, free assets only. Scripted Blender, procedural motion
+(springs, inverse kinematics) and free Mixamo clips can look polished; a big studio's hand-made
+animation is out of reach. The owner's rating decides when a task is good enough.
+
+## 6. The environment (the owner's six)
+
+| # | Wanted | How (default) | Care |
+|---|---|---|---|
+| 1 | Rain and storm: felt inside, seen in the courtyard | rain, splashes and wet ground in the courtyard; rain and lightning at the windows; muffled rain inside, louder near windows; thunder after the flash | the old drone gave headaches over a night (GDD 26): quiet indoors, its own volume slider, footsteps stay clear. Flashes soften in Photosensitive mode |
+| 2 | S1, the bed that breathes, as a jumpscare | sometimes, within about 2 m of a guest bed: a shape breathes under the sheet; look away and back and it sits up, or is gone | rare; a bed never repeats in a night |
+| 3 | Pictures that move or watch | eyes follow; a head turns when you look away; rarely a face lunges | as 2 |
+| 4 | A scary doll in the Nursery cradle, not a baby | a cracked porcelain doll that faces you each time you come back; the cradle rocks by itself | replaces the baby and its cry |
+| 5 | Wood cracks when you walk, not when idle; nearby friends' footsteps heard | today's creaks run on a 12 to 35 s timer whatever you do: they move to your own steps, at random. The distant phantom steps also play while idle: they stop too (default). Friends' steps **are already in the code**: test with two copies why they are not heard, then fix that | |
+| 6 | Sometimes a shadow seems to watch | a still dark figure at a far doorway, gone when lit or approached | never shaped like the ghost |
+
+**Rules for every scare** (default): only one player sees it and the server is not told, so it gives
+nothing away. Never in a hunt, the silence before one, or a meeting. A minimum gap between any two.
+A setting for fewer or none. The real ghost stays the thing to fear.
+
+## 7. Practice, and only approved tasks in real nights
+
+- **Practice Tasks** in the menu: choose one task, alone, ghost on or off. A card at the end asks fun
+  and scary (1 to 5), too short or long, and a note, and saves it to a file Claude can read.
+- Each task has a status in map data: `testing` or `approved`. The PDF approves the **design**; the
+  owner's rating in Practice approves the **build**.
+- Real nights deal approved new tasks. Until there are enough, the old versions fill in.
+- **A night cannot start alone today:** the server needs 4 players (`players.min`) unless it runs
+  with HAUNTED_DEBUG=1. Practice is therefore its own kind of room: 1 player, no possessed, no win
+  or loss. It does not loosen real rooms.
+
+## 8. Order of work
+
+Each step ends with tests passing, a commit, and a build for the owner to play.
+
+| Step | What | Done when |
+|---|---|---|
+| **0** | Safe ground: branch `tasks-v2`; the frozen browser client out of the typecheck and tests; a server version check | tests pass; a copy too old for the server is told to update |
+| **1** | Inventory and errand items: server, then Unity | two copies pick up, show, drop, give and lose items correctly |
+| **2** | Practice room and rating card | the owner can start it alone |
+| **3** | **One task to full quality: T3, the letter with the lighter** | **the owner rates it 4 or 5 before any other task is built** |
+| **4** | Creaks, friends' steps, the doll (small, quick wins) | the owner plays it |
+| **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated |
+| **6** | Rain and storm; then pictures, bed, shadow | the owner plays each; smooth on Low |
+| **7** | The new, one at a time: N7, W6, N3, W2, W5, W7 | each rated |
+| **8** | Full nights with bots, then friends: times, balance; old tasks removed | a whole night with only approved tasks |
+| **9** | Merge to main and release together | the owner says so |
+
+**Main stays untouched until step 9.** `render.yaml` has `autoDeploy: true`, so merging a changed
+protocol would update the live server and could break the copies people already have.
+
+**Rough size:** steps 0 to 3 are the risky part and come first. Steps 5 and 7 are the long part: 13
+tasks, each its own modelling, motion, sound and tests. No date is promised.
+
+## 9. Questions for the owner (the default applies if unanswered)
+
+1. **E1, E4, E5** are not in the PDF: out? *(default: out; 14 tasks)*
+2. **W7** cannot be in the locked Wine Cellar: the luggage room? *(default: yes)*
+3. **W2 and W5** show where the ghost is, which makes the night easier: keep? *(default: keep, rooms only)*
+4. **The bag:** 2 errand slots, relics separate? *(default: yes)*

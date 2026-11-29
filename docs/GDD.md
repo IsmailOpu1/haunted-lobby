@@ -1005,3 +1005,18 @@ Plan: `docs/plans/fun-tasks.md`.
 | Who was possessed | The player's name with the character ("RAFI (THE NURSE) WAS POSSESSED"), also in the relic status and meetings | Owner: nobody can tell who the Nurse is |
 | Relics | Replaced by things that look ancient (plan 4) | Owner: the Music Box looks like a modern box |
 | Exorcism | One holy water a night; poured on a suspect in the ritual circle: possessed are freed (the ghost turns Furious), an innocent wastes it and the ghost is summoned on the circle | Recommended by Claude; the owner asked for a recommendation. To confirm before it is built (it comes last) |
+
+### 26.18 The task review (owner's PDF, 2026-11-29)
+
+Plan: `docs/plans/tasks-v2.md`, which also lists Claude's defaults; those are not decisions yet and nothing is built. Where this differs from 26.17's tasks, this wins.
+
+| Rule | Value | Why |
+|---|---|---|
+| Approved, with better animation and motion | Clock (winding key), switchboard (notes), letter (a lighter to fetch), piano (no errand), roses (bucket), mirror (also a better jumpscare), trunk (hold it shut), boiler (coal first) | Owner's PDF |
+| Deleted as tasks | Candelabra, stove, shutters, cradle | Owner's PDF |
+| Deleted | Portraits, bedsheets | Owner's PDF |
+| New tasks approved | N7 the guest who isn't there, N3 the phone that rings, W2 servants' bells, W5 spirit radio, W6 guest register, W7 trap the lost soul | Owner's PDF |
+| Inventory | Salt, camera and fetched things all stay in an inventory | Owner's PDF |
+| A task | Something a player does that fills the task bar when finished | Owner: "something I do and my like task bar completes" |
+| Testing | No new task enters a real night until the owner has tried and rated it | Owner: no tasks "without test, without knowing how it did feel" |
+| Environment | Rain and storm; the breathing bed and moving or watching pictures as jumpscares; a scary doll in the cradle; wood cracks only when walking; nearby players' footsteps heard; sometimes a shadow watching | Owner's PDF |

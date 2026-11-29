@@ -1,5 +1,7 @@
 # Plan: make the night fun (tasks, clues, characters, relics, a cure)
 
+**Part 1 (tasks) is replaced by `tasks-v2.md` (the owner's PDF, 2026-11-29).**
+
 Owner, 2026-11-28: doing the tasks is not fun; friends will not keep playing. Make tasks like
 Lockdown Protocol's (find things in other rooms, carry them back), dealt at random; make the
 clues random; the end screen's "THE NURSE WAS POSSESSED" means nothing when nobody can tell who
