@@ -304,7 +304,7 @@ namespace Haunted.Game
         }
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
-        const float SoftReach = 0.1f, SwingOutDeg = 9;
+        const float SoftReach = 0.1f, SwingOutDeg = 16;
 
         static float Sq(float x) { return x * x; }
 
@@ -358,7 +358,7 @@ namespace Haunted.Game
             if (deg != 0) bone.rotation = Quaternion.AngleAxis(deg, axis) * bone.rotation;
         }
 
-        const float LeanMaxDeg = 24, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, TorchWorkUp = 40, TorchTurnMax = 40, NeckNodMax = 58, NeckTurnMax = 40;
+        const float LeanMaxDeg = 24, ReachLeanDeg = 38, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, TorchWorkUp = 40, TorchTurnMax = 40, NeckNodMax = 58, NeckTurnMax = 40;
         /// <summary>How long each movement takes to start and to stop (seconds).</summary>
         const float UpSec = 0.6f, AimSec = 0.35f, WorkSec = 0.8f, GripSec = 0.2f;
         const float ToWheelSec = 0.2f, StrikePushSec = 0.07f, StrikeSec = 0.16f, StrikeDipM = 0.012f, OffSec = 0.45f;
@@ -425,7 +425,7 @@ namespace Haunted.Game
             Bend(spine2, Vector3.up, twist * 0.35f);
             float shortBy = working > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * 0.9f) : 0;
             float wantLean = Mathf.Min(LeanMaxDeg, shortBy * 130) * working;
-            if (Hand.Reaching) wantLean = Mathf.Max(wantLean, Mathf.Min(LeanMaxDeg, Mathf.Max(0, (Hand.At - left.Upper.position).magnitude - left.Reach * 0.85f) * 110) * all);
+            if (Hand.Reaching) wantLean = Mathf.Max(wantLean, Mathf.Min(ReachLeanDeg, Mathf.Max(0, (Hand.At - left.Upper.position).magnitude - left.Reach * 0.85f) * 110) * all);
             lean = dt > 0 ? Mathf.Lerp(lean, wantLean, 1 - Mathf.Exp(-8 * dt)) : wantLean;
             Bend(spine, rightward, lean * 0.4f);
             Bend(spine1, rightward, lean * 0.35f);
@@ -506,23 +506,25 @@ namespace Haunted.Game
                 string kind = Hand.Grips != "" ? Hand.Grips : shown != "" ? shown : "lighter";
                 var hold = grips[kind];
                 // From one thing's grip to another's the wrist turns over, it does not jump.
-                float turnOver = left.Known && dt > 0 ? 1 - Mathf.Exp(-14 * dt) : 1;
+                float turnOver = left.Known && dt > 0 ? 1 - Mathf.Exp(-9 * dt) : 1;
                 heldAt = Vector3.Lerp(heldAt, hold.At, turnOver);
-                heldTurn = Quaternion.Slerp(heldTurn, hold.Turn, turnOver);
+                var turned = Quaternion.Slerp(heldTurn, hold.Turn, turnOver);
+                heldTurn = turnOver < 1 ? Quaternion.RotateTowards(heldTurn, turned, TurnOverDegPerSec * dt) : hold.Turn;
                 float unit = left.Hand.lossyScale.x, size = (left.UpperLen + left.ForeLen) / 0.5f;
                 var topAt = kind == "lighter" ? new Vector3(0, WickM * unit * hold.PerM, 0) : Vector3.zero;
+                heldTip = Vector3.Lerp(heldTip, topAt, turnOver);
                 Goal(kind, w, face, size, out var point, out var tilt, out float fixedTurn);
                 Hand.Ease(dt, ref point, ref tilt, ref fixedTurn, left.Upper.position, face);
                 float dip = strikeAge < StrikeSec ? Mathf.Sin(strikeAge / StrikeSec * Mathf.PI) * StrikeDipM : 0;
                 if (atKnown && kind == "lighter") point = Vector3.Lerp(point, at, working);
                 point -= Vector3.up * dip;
-                point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.07f, 0.3f), shield);
+                point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.07f, 0.3f), shield) + face * new Vector3(-0.03f, 0, 0.07f) * (4 * shield * (1 - shield));
                 tilt = Quaternion.Slerp(tilt, Quaternion.Euler(0, 0, -35), shield);
                 var s = Best(left, (float roll, out Vector3 p, out Quaternion h) =>
                 {
                     var thing = face * tilt * Quaternion.AngleAxis(Mathf.DeltaAngle(0, roll) * (1 - fixedTurn), Vector3.up);
                     h = thing * Quaternion.Inverse(heldTurn);
-                    p = point - thing * topAt - h * heldAt * unit;
+                    p = point - thing * heldTip - h * heldAt * unit;
                 });
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
                 Put(left, s, used, face * Vector3.forward);
@@ -536,11 +538,12 @@ namespace Haunted.Game
         public string InHand { get { return Hand.InHand; } }
         public readonly LeftHand Hand = new LeftHand();
         string shown = "";
-        Vector3 heldAt;
+        const float TurnOverDegPerSec = 420;
+        Vector3 heldAt, heldTip;
         Quaternion heldTurn = Quaternion.identity;
 
-        const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 18, PourSwingM = 0.2f;
-        const float ReachOutDeg = 55, ReachAcrossDeg = 38, ReachNearM = 0.24f, ReachDownM = 0.6f, ReachUpM = 0.35f;
+        const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 8, PourSwingM = 0.2f;
+        const float ReachOutDeg = 55, ReachAcrossDeg = 30, ReachNearM = 0.24f, ReachDownM = 0.6f, ReachUpM = 0.35f;
 
         /// <summary>Where the hand should have its thing now, how the thing is tilted, and how much of its turn is given (a camera looks ahead).</summary>
         void Goal(string kind, Wanted w, Quaternion face, float size, out Vector3 point, out Quaternion tilt, out float fixedTurn)
@@ -564,8 +567,8 @@ namespace Haunted.Game
                     carry = new Vector3(-0.06f, -0.36f, 0.3f);
                     break;
                 case "eye":
-                    tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -45, 45), 0, 0);
-                    point = head.position + face * (tilt * new Vector3(-0.04f, 0.08f, 0.23f));
+                    tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -32, 32), 0, 0);
+                    point = head.position + face * (tilt * new Vector3(-0.06f, 0.08f, 0.24f));
                     return;
                 case "pour":
                     float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);

@@ -4,9 +4,11 @@ import { Client } from "@colyseus/sdk";
 import { config, ROOM_NAME, SIM_DT } from "@haunted/shared";
 
 const env = process.env;
+// FRIEND_SHOW=hands shows every movement of the hands instead of the letter; FRIEND_ROLE=partner is the one it gives things to.
+const partner = env.FRIEND_ROLE === "partner";
 const lag = Number(env.FRIEND_LAG ?? 0);
 const pause = (sec: number) => new Promise((r) => setTimeout(r, sec * 1000));
-const room = await new Client(env.FRIEND_SERVER ?? "ws://localhost:2577").joinById(env.FRIEND_ROOM!, { protocol: config.protocol, name: "Friend" });
+const room = await new Client(env.FRIEND_SERVER ?? "ws://localhost:2577").joinById(env.FRIEND_ROOM!, { protocol: config.protocol, name: partner ? "Partner" : "Friend" });
 // Late and uneven, as over the internet, but in order.
 let last = 0;
 const send = (type: string, m?: unknown) => {
@@ -59,6 +61,130 @@ async function walk(x: number, z: number, run = false) {
   me.forward = 0;
   me.run = false;
 }
+/** Where the hands are shown: the Library's middle, as the one who watches stands. */
+const HERE = { x: -20.5, z: -0.8 };
+const WATCHER = { x: -18.7, z: -2.5 };
+const BESIDE = { x: -21.1, z: -2.1 };
+const DOOR = { x: 192.25, z: 2 };
+const debug = (m: unknown) => room.send("debug", m);
+const other = () => [...(room.state as any).players.entries()].find(([, p]: any) => p.name === (partner ? "Friend" : "Partner"));
+
+/** Stands beside the friend, and gives back what it is given. */
+async function bePartner() {
+  for (;;) {
+    debug({ teleport: BESIDE });
+    await pause(0.5);
+    await look(turn(HERE.x, HERE.z), 0, 0.5);
+    while (!item) await pause(0.1);
+    note("was given it");
+    await pause(1.5);
+    send("hold", { what: item });
+    await pause(1.5);
+    const to = other();
+    if (to && item) send("giveItem", { id: item, to: to[0] });
+    note("gave it back");
+    for (let i = 0; i < 20 && item; i++) await pause(0.1);
+    if (!item) continue;
+    send("dropItem", { id: item });
+    await pause(1);
+  }
+}
+
+async function showHands() {
+  const face = turn(WATCHER.x, WATCHER.z) || 0;
+  debug({ teleport: HERE });
+  await pause(0.6);
+  if (!state().flashlightOn) send("flashlight");
+  await look(turn(WATCHER.x, WATCHER.z), 0, 0.6);
+  await pause(1);
+  if (!item) debug({ spawnItem: "lighter" });
+  await pause(0.8);
+  note("takes the lighter from the floor");
+  use();
+  await pause(2.2);
+  send("hold", { what: item });
+  note("takes it out of the bag");
+  await pause(1.6);
+  send("hold", { what: "" });
+  note("puts it in the bag");
+  await pause(1.4);
+  send("hold", { what: item });
+  await pause(1.2);
+  const to = other();
+  if (to) {
+    await look(turn(to[1].x, to[1].z), 0, 0.6);
+    note("gives it to the partner");
+    if (item) send("giveItem", { id: item, to: to[0] });
+    for (let i = 0; i < 80 && (i < 10 || !item); i++) await pause(0.1);
+    note(item ? "has it back" : "never had it back");
+    await pause(1.6);
+    if (item) send("hold", { what: item });
+    await pause(1);
+    await look(turn(WATCHER.x, WATCHER.z), 0, 0.6);
+  }
+  note("drops it");
+  if (item) send("dropItem", { id: item });
+  await pause(2);
+  use();
+  note("takes it again");
+  await pause(2);
+  debug({ refill: true });
+  await pause(0.4);
+  send("hold", { what: "camera" });
+  note("takes out the camera");
+  await pause(1.5);
+  send("raise", { up: true });
+  note("raises it");
+  await pause(1.6);
+  await look(me.yaw, 0.4, 0.6);
+  await look(me.yaw, 0, 0.6);
+  send("photo");
+  note("takes a photo");
+  await pause(1.6);
+  send("raise", { up: false });
+  await pause(1.2);
+  send("hold", { what: "salt" });
+  note("takes out the salt");
+  await pause(1.6);
+  await look(me.yaw, -0.3, 0.4);
+  send("pourSalt");
+  note("pours it");
+  await pause(2);
+  await look(me.yaw, 0, 0.4);
+  debug({ giveRelic: true });
+  await pause(0.4);
+  send("hold", { what: "relic" });
+  note("takes out a relic");
+  await pause(1.8);
+  send("dropRelic");
+  note("drops it");
+  await pause(1.6);
+  use();
+  note("takes the relic");
+  await pause(2);
+  send("hold", { what: "" });
+  await pause(1);
+  note("turns on the spot");
+  const to2 = face;
+  for (const by of [0.5, 1.1, 1.8, 0.6, -0.4, -1.2, 0]) {
+    await look(to2 + by, 0, 0.5);
+    await pause(0.7);
+  }
+  if (env.FRIEND_DOOR) {
+    debug({ giveRelic: true });
+    debug({ teleport: { x: DOOR.x, z: DOOR.z + 1.1 } });
+    await pause(1);
+    await look(turn(DOOR.x, DOOR.z), 0, 0.5);
+    await pause(1);
+    send("use", { down: true });
+    note("puts a relic in the door");
+    await pause(4);
+    send("use", { down: false });
+    await pause(1);
+  }
+  note("again");
+}
+
 let began = Date.now();
 const note = (what: string) => console.log(`${((Date.now() - began) / 1000).toFixed(1)} ${what}${env.FRIEND_DEBUG ? ` at ${state().x.toFixed(2)}, ${state().z.toFixed(2)}, ${state().health}${state().hidingSpot} ${state().action}` : ""}`);
 
@@ -140,6 +266,8 @@ while ((room.state as any)?.stage !== "night") {
 await pause(Number(env.FRIEND_WAIT ?? 3));
 began = Date.now();
 room.send("debug", { freezeClock: true });
+if (partner) await bePartner();
+while (env.FRIEND_SHOW === "hands") await showHands();
 for (;;) {
   room.send("debug", { giveTask: "task-letter" });
   room.send("debug", { teleport: { x: -20.5, z: -0.8 } });

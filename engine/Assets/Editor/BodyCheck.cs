@@ -462,27 +462,30 @@ namespace Haunted.Editor
             if (lighter) ThingPoints(s, points);
             int inside = 0;
             string which = "";
-            foreach (var (name, p) in points)
+            var all = corners.ToArray();
+            var found = new string[points.Count];
+            System.Threading.Tasks.Parallel.For(0, points.Count, n =>
             {
+                var (name, p) = points[n];
                 foreach (var h in hair)
-                    if ((h - p).sqrMagnitude < HairNearM * HairNearM) { inside++; which += " " + name + " in hair,"; break; }
+                    if ((h - p).sqrMagnitude < HairNearM * HairNearM) { found[n] += " " + name + " in hair,"; break; }
                 int i = 0;
                 foreach (var (piece, end) in pieces)
                 {
                     double solid = 0;
                     for (; i < end; i += 3)
                     {
-                        Vector3 a = corners[i] - p, b = corners[i + 1] - p, c = corners[i + 2] - p;
+                        Vector3 a = all[i] - p, b = all[i + 1] - p, c = all[i + 2] - p;
                         float la = a.magnitude, lb = b.magnitude, lc = c.magnitude;
                         float num = a.x * (b.y * c.z - b.z * c.y) + a.y * (b.z * c.x - b.x * c.z) + a.z * (b.x * c.y - b.y * c.x);
                         float den = la * lb * lc + Vector3.Dot(a, b) * lc + Vector3.Dot(b, c) * la + Vector3.Dot(c, a) * lb;
                         solid += 2 * System.Math.Atan2(num, den);
                     }
                     if (System.Math.Abs(solid / (4 * System.Math.PI)) < 0.6) continue;
-                    inside++;
-                    which += " " + name + " in " + piece + ",";
+                    found[n] += " " + name + " in " + piece + ",";
                 }
-            }
+            });
+            foreach (var one in found) if (one != null) { inside += one.Count(ch => ch == ','); which += one; }
             Limit("inside the body (points)", inside, 0, s.Who + ", " + where + ":" + which);
         }
 
