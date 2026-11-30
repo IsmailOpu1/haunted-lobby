@@ -201,7 +201,7 @@ namespace Haunted.Editor
                     var place = s.Pose.PlaceOf("camera");
                     var eye = s.P("Head") + (s.P("HeadTop_End") - s.P("Head")) * 0.4f;
                     Limit("camera from the face (cm)", Vector3.Distance(place.position, eye) * 100, 30, s.Who + ", " + where);
-                    Limit("camera off the look (deg)", Vector3.Angle(place.forward, Quaternion.Euler(-pitch, 0, 0) * Vector3.forward), Mathf.Abs(pitch) > 40 ? 43 : 31, s.Who + ", " + where);
+                    Limit("camera off the look (deg)", Vector3.Angle(place.forward, Quaternion.Euler(-pitch, 0, 0) * Vector3.forward), Mathf.Abs(pitch) > 40 ? 36 : 26, s.Who + ", " + where);
                     if (!s.Low) Inside(s, where, true, true, 1);
                 }
             foreach (float far in new[] { 0.1f, 0.3f, 0.5f, 0.75f, 1f })

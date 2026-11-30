@@ -577,7 +577,7 @@ namespace Haunted.Game
                 case "eye":
                     fixedTurn = 1;
                     tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 16), 0, 0);
-                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.015f, 0.056f, 0.235f);
+                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * Vector3.Lerp(new Vector3(-0.015f, 0.056f, 0.235f), new Vector3(0.0f, 0.02f, 0.275f), Mathf.InverseLerp(0, -36, pitch));
                     return;
                 case "pour":
                     float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);
