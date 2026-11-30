@@ -180,6 +180,7 @@ namespace Haunted.Game
             public Texture2D LabelPicture;
             public string LabelText;
             public Light Torch;
+            public float BeamLevel = 1;
             public GameObject Held;
             public string HeldKind = "";
             /// <summary>What the body does over its clips, and what is in its own hands (GDD 26.18).</summary>
@@ -496,7 +497,10 @@ namespace Haunted.Game
             }
             v.Torch.transform.rotation = v.Pose.Beam;
             // An arm's length from what it lights, a beam is as dim as your own gets (BeamAdaptation).
-            v.Torch.intensity = Torch.Intensity * Mathf.Lerp(1, BeamAdaptation.Min, v.Pose.Working);
+            float near = NearestBody(new Ray(v.Torch.transform.position, v.Torch.transform.forward), v);
+            float level = Mathf.Min(BeamAdaptation.For(near), Mathf.Lerp(1, BeamAdaptation.Min, v.Pose.Working));
+            v.BeamLevel = Mathf.Lerp(v.BeamLevel, level, 1 - Mathf.Exp(-BeamAdaptation.RatePerSec * dt));
+            v.Torch.intensity = Torch.Intensity * v.BeamLevel;
             v.Pose.PlaceEyes(v.Eyes.transform);
             Burn(v, job, camera, dt);
         }
@@ -1173,12 +1177,14 @@ namespace Haunted.Game
         const float InBeamM = 0.45f;
 
         /// <summary>How far along a ray the nearest body drawn stands, or infinity.</summary>
-        public float NearestBody(Ray ray)
+        public float NearestBody(Ray ray) { return NearestBody(ray, null); }
+
+        float NearestBody(Ray ray, View but)
         {
             float nearest = float.PositiveInfinity;
             foreach (var v in views.Values)
             {
-                if (!v.Root.activeSelf || v.Snapshots.Count == 0) continue;
+                if (v == but || !v.Root.activeSelf || v.Snapshots.Count == 0) continue;
                 // Their height's middle, nearer the ray where it can be.
                 var feet = v.Root.transform.position;
                 float tall = v.State.Health != "alive" ? radius * 2 : v.Kneeling || v.Crouching ? crouchEyeHeight : height;

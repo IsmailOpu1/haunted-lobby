@@ -30,6 +30,7 @@ namespace Haunted.Game
     ///   -debugAtNight 30 '{"down":true}'   30 s into the night, send this debug message (may repeat)
     ///   -sendAtNight 12 pourSalt '{}'   12 s into the night, send this message as if a key were pressed (may repeat)
     ///   -sendAtNight 12 _face '{"yaw":1.57,"pitch":0}'   12 s into the night, look that way (radians)
+    ///   -sendAtNight 12 _slot '{"n":0}'   12 s into the night, choose that place of the bag
     ///   -sendAtNight 12 _ghostAt '{"d":6}'   12 s into the night, draw the ghost 6 m ahead, facing you (d -1: the server's again);
     ///                                        add "v":1.4 to have it walk to you at 1.4 m/s, "run":true to move as in a hunt, "turn":1.2 to turn its body away (radians)
     ///   -shotAtNight 14 path   save a screenshot 14 s into the night (may repeat)
@@ -2230,6 +2231,8 @@ namespace Haunted.Game
                         me.Yaw = Json.Num(body, "yaw");
                         if (body.ContainsKey("pitch")) me.Pitch = Json.Num(body, "pitch");
                     }
+                    // Choose a bag place (from 0), as its number key does.
+                    else if (nightSends[i].Value[0] == "_slot") bag.Choose((int)Json.Num(body, "n"));
                     else if (nightSends[i].Value[0] == "_ghostAt")
                     {
                         // Draws the ghost this far ahead of you, facing you (d below 0: back to the server's ghost).

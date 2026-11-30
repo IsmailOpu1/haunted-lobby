@@ -71,6 +71,7 @@ const other = () => [...(room.state as any).players.entries()].find(([, p]: any)
 
 /** Stands beside the friend, and gives back what it is given. */
 async function bePartner() {
+  if (state().flashlightOn) send("flashlight");
   for (;;) {
     debug({ teleport: BESIDE });
     await pause(0.5);

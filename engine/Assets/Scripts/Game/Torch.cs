@@ -58,7 +58,9 @@ namespace Haunted.Game
         const float NearM = 2.5f;
         /// <summary>It never dims below this, so the beam still reads as on.</summary>
         public const float Min = 0.2f;
-        const float RatePerSec = 6;
+        public const float RatePerSec = 6;
+        /// <summary>How bright a beam is whose nearest thing is this far off (Min to 1).</summary>
+        public static float For(float nearest) { return nearest < NearM ? Mathf.Max(Min, Mathf.Pow(nearest / NearM, Torch.Decay)) : 1; }
         const int EveryFrames = 3;
         const int ExactMaxTriangles = 2000;
         /// <summary>How often the list of other things drawn is looked at again (players come and go).</summary>
@@ -115,7 +117,7 @@ namespace Haunted.Game
                 }
                 nearest = Mathf.Min(nearest, Bodies(ray));
                 // Lit in proportion to distance^-decay, so this keeps it at what NearM would give.
-                target = nearest < NearM ? Mathf.Max(Min, Mathf.Pow(nearest / NearM, Torch.Decay)) : 1;
+                target = For(nearest);
             }
             level += (target - level) * (1 - Mathf.Exp(-RatePerSec * dt));
             return level;
