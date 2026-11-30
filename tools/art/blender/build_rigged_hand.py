@@ -64,6 +64,7 @@ tails = np.array([HEAD["RightHand"], HEAD["RightHandMiddle1"]] + [HEAD[f"RightHa
 
 # ---------------------------------------------------------------- the forearm and hand, as build_held_hand.py keeps them
 kept, REST, WEIGHTS = [], [], []
+ARM_LONGER_FROM, ARM_LONGER = 0.45, 1.4
 for ob in [o for o in bpy.data.objects if o.type == "MESH"]:
     names = {g.index: clean(g.name) for g in ob.vertex_groups}
     keep = {i for i, n in names.items() if n.startswith(("RightForeArm", "RightHand"))}
@@ -100,7 +101,15 @@ for ob in [o for o in bpy.data.objects if o.type == "MESH"]:
     mw = np.array(ob.matrix_world)
     co = np.empty(len(ob.data.vertices) * 3)
     ob.data.vertices.foreach_get("co", co)
-    REST.append(co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3])
+    world = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+    # The upper forearm drawn out, so its cut end stays off the screen.
+    arm = HEAD["RightForeArm"] - HEAD["RightHand"]
+    t = (world - HEAD["RightHand"]) @ arm / (arm @ arm)
+    world += np.maximum(0, t - ARM_LONGER_FROM)[:, None] * ARM_LONGER * arm
+    back = np.linalg.inv(mw)
+    ob.data.vertices.foreach_set("co", (world @ back[:3, :3].T + back[:3, 3]).ravel())
+    ob.data.update()
+    REST.append(world)
     WEIGHTS.append(table)
     for slot in ob.material_slots:
         if slot.material and not slot.material.name.startswith("skin_"):
