@@ -340,7 +340,7 @@ namespace Haunted.Game
             if (v.RelicGlow != null) v.RelicGlow.enabled = glow;
         }
 
-        const float FlameWideM = 0.022f, FlameTallM = 0.05f, FlameLightIntensity = 0.5f, FlameLightRangeM = 3.2f;
+        const float FlameWideM = 0.022f, FlameTallM = 0.05f, FlameLightIntensity = 0.5f, FlameLightRangeM = 3.2f, FlameLightUpM = 0.11f;
 
         /// <summary>What a player works at with their lighter, as the server's taskLooks tell it.</summary>
         public class Work
@@ -434,7 +434,7 @@ namespace Haunted.Game
                 v.Torch.transform.position = at;
                 break;
             }
-            v.Torch.transform.rotation = Coords.Look(v.Yaw, v.Pitch);
+            v.Torch.transform.rotation = v.Pose.Beam;
             v.Pose.PlaceEyes(v.Eyes.transform);
             Burn(v, job, camera, dt);
         }
@@ -450,7 +450,7 @@ namespace Haunted.Game
                 v.Flame = new Flame(v.FlameRoot.transform, FlameWideM, FlameTallM, 1.3f);
                 v.FlameLight = new GameObject("Light").AddComponent<Light>();
                 v.FlameLight.transform.SetParent(v.FlameRoot.transform, false);
-                v.FlameLight.transform.localPosition = new Vector3(0, FlameTallM, 0);
+                v.FlameLight.transform.localPosition = new Vector3(0, FlameLightUpM, 0);
                 v.FlameLight.type = LightType.Point;
                 v.FlameLight.color = Shapes.Hex(0xffa850);
                 v.FlameLight.range = FlameLightRangeM;

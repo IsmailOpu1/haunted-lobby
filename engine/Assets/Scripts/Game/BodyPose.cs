@@ -79,7 +79,11 @@ namespace Haunted.Game
         int strikesSeen = -1;
         float strikeAge = 9;
         Vector3 at;
-        bool atKnown;
+        bool atKnown, torchKnown;
+        float torchPitch, torchTurn;
+
+        /// <summary>The way the torch's light goes: along the look, or at work onto the work.</summary>
+        public Quaternion Beam;
 
         /// <summary>The torch in the right hand and the lighter in the left hang from these.</summary>
         public readonly Transform TorchAt, LighterAt;
@@ -336,7 +340,7 @@ namespace Haunted.Game
             if (deg != 0) bone.rotation = Quaternion.AngleAxis(deg, axis) * bone.rotation;
         }
 
-        const float LeanMaxDeg = 24, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, NeckNodMax = 58, NeckTurnMax = 40;
+        const float LeanMaxDeg = 24, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, TorchWorkUp = 40, TorchTurnMax = 25, NeckNodMax = 58, NeckTurnMax = 40;
         /// <summary>How long each movement takes to start and to stop (seconds).</summary>
         const float UpSec = 0.6f, AimSec = 0.35f, CarrySec = 0.5f, WorkSec = 0.8f, GripSec = 0.2f;
         const float ToWheelSec = 0.2f, StrikePushSec = 0.07f, StrikeSec = 0.16f, StrikeDipM = 0.012f, OffSec = 0.45f;
@@ -382,6 +386,7 @@ namespace Haunted.Game
             {
                 left.Known = right.Known = false;
                 ShowOwn();
+                Beam = w.Facing * Quaternion.Euler(-w.PitchDeg, 0, 0);
                 return;
             }
             // The frame they face in, from the server: the clips turn the hips, never this.
@@ -425,7 +430,19 @@ namespace Haunted.Game
             {
                 var torch = holds["torch"];
                 float lit = Mathf.Lerp(Mathf.Clamp(pitch * 0.3f - 34, -55, -15), Mathf.Clamp(pitch, -TorchDownMax, 75), Ease(aim));
-                var beam = face * Quaternion.Euler(-lit, 0, 0);
+                // At work it is pointed at the work, not along the look: the hand is far below the eyes.
+                var to = Quaternion.Inverse(face) * (at - TorchAt.position);
+                float flat = new Vector2(to.x, to.z).magnitude, share = Ease(work) * Ease(aim) * (to.z > 0.1f ? 1 : 0);
+                float workPitch = Mathf.Clamp(Mathf.Atan2(to.y, flat) * Mathf.Rad2Deg, -TorchDownMax, TorchWorkUp);
+                float workTurn = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -TorchTurnMax, TorchTurnMax);
+                float follow = dt > 0 ? 1 - Mathf.Exp(-6 * dt) : 1;
+                torchPitch = share > 0 ? Mathf.Lerp(torchPitch, workPitch, torchKnown ? follow : 1) : 0;
+                torchTurn = share > 0 ? Mathf.Lerp(torchTurn, workTurn, torchKnown ? follow : 1) : 0;
+                torchKnown = share > 0;
+                lit = Mathf.Lerp(lit, torchPitch, share);
+                var beam = face * Quaternion.Euler(-lit, torchTurn * share, 0);
+                Beam = Quaternion.Slerp(Quaternion.Euler(-w.PitchDeg, 0, 0), Quaternion.Inverse(face) * Quaternion.LookRotation(at + Vector3.up * 0.06f - TorchAt.TransformPoint(0, 0, BodyTorch.LensM)), share);
+                Beam = face * Beam;
                 // The upper arm hangs; the forearm slants as the torch lies in the hand. Looking down, the elbow
                 // comes forward and out, or the hand would be in the leg. Past TorchDownMax a wrist does not follow.
                 float slant = Mathf.Clamp(lit - 46, -90, 30) * Mathf.Deg2Rad;
@@ -440,7 +457,7 @@ namespace Haunted.Game
                 });
                 Put(right, s, pointing);
             }
-            else right.Known = false;
+            else { right.Known = false; Beam = face * Quaternion.Euler(-w.PitchDeg, 0, 0); }
 
             // The left hand carries the lighter in front, and takes it to what it works at.
             float carrying = Ease(carry) * all;
