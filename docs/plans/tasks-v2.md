@@ -183,11 +183,12 @@ animation is out of reach. The owner's rating decides when a task is good enough
 **Status: proposed, not started.** The owner wants every fetch, hold and work movement smooth, and
 friends to see which task you are doing. Rule 6 of section 5 already asked for it; T3 missed it.
 
-**How it works** (default). Both views come from one description of the hands: where each hand is,
-how its fingers close (the grips), and what it holds. First person draws it close up. Friends' bodies
+**How it works** (default). Both views come from one description of the work: the grip, the point in
+the room the hand works at, how far the movement has come, and what is held. First person draws it close up. Friends' bodies
 play the walking clips for the legs; after them the spine, head, shoulders, elbows, wrists and fingers
 are moved to the same hands (inverse kinematics; the hook is `CharacterBody.AfterAnimation`, and all
-characters have the bones). So a movement is made once, and friends see it without a second version.
+characters have the bones). The aim is that a movement is made once for both views. **M1 proves or disproves that:** the grips were
+made on the right hand and mirrored, and the first-person hand sits where the screen needs it, not where an arm reaches.
 
 - The game sends its hands a few times a second (as `taskLook` does now), only to players near enough to
   see; the server checks every value's range. It is a look: it decides nothing.
@@ -208,7 +209,7 @@ characters have the bones). So a movement is made once, and friends see it witho
 | **B. Fetch and carry** | | |
 | B1 | reach and take: from a table, from the floor, from a high place | every fetched thing |
 | B2 | hold a small thing in one hand (its own grip) | key, notes, lighter, hammer, wire, pages, bottle, fuse |
-| B3 | carry a heavy thing in both hands, body leaning back, slower steps | water bucket, coal buckets, relic |
+| B3 | carry a heavy thing in both hands, body leaning back, slower steps | water bucket, coal buckets (made with T5 and T14) |
 | B4 | put down, drop, hand to a friend (the friend's hand comes out too) | every fetched thing |
 | B5 | put in the bag, take out of the bag | every bag thing |
 | B6 | raise the camera and shoot; pour salt | camera, salt, N7 |
@@ -239,10 +240,10 @@ characters have the bones). So a movement is made once, and friends see it witho
 | T2 switchboard | B1 B2 C9 C8 |
 | T3 letter | B1 B2 C4 C3 D1 |
 | T4 piano | C10 C1 |
-| T5 roses | B3 C2 C11 D1 |
+| T5 roses | B1 B3 C2 C11 D1 |
 | T10 mirror | C6 D2 |
 | T13 trunk | B1 B2 C7 C5 D1 |
-| T14 furnace | B3 C8 C11 C2 D1 D2 |
+| T14 furnace | B1 B3 C8 C11 C2 D1 D2 |
 | N7 guest | B6 D2 |
 | N3 phone | B1 C12 C10 |
 | W2 bells | B1 B2 C8 C1 |
@@ -252,12 +253,12 @@ characters have the bones). So a movement is made once, and friends see it witho
 | E1 power | B1 B2 C9 C8 |
 | E4 safe | C1 C8 D1 |
 
-**Order** (these are movements, not new tasks, so T3's rating gate is kept)
+**Order** (default: M1 finishes T3, so it comes before its rating; M2 is only things that exist already, so the gate on new tasks is kept)
 
 | Step | What | Done when |
 |---|---|---|
 | **M1** | the system itself, with A1, A2, A4, B2, C3, C4, D1: the torch and the letter | the owner sees a friend burn the letter with their own arm, and likes it |
-| **M2** | the rest of A and B, D2: fetching, carrying, giving, camera, salt, relic | the owner sees each one |
+| **M2** | the rest of A and B for what exists: the lighter fetched, given and dropped, the camera, salt, the relic placed; D2 | the owner sees each one |
 | **M3** | the work movements C, each made with the first task that needs it (section 8, steps 5 and 7) | that task is rated |
 
 The tasks that stay old until their rework get a plain reach toward the station, so no one ever stands with
