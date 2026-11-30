@@ -1793,7 +1793,12 @@ namespace Haunted.Game
             others.MyHands = () => me.Camera.transform.position - Vector3.up * (float)Json.Num(Json.Obj(config, "movement"), "eyeHeightM") + Coords.Facing(me.Yaw) * Vector3.forward * MyHandsM;
             var slots = map.RelicDoor != null ? map.Doors.Find(d => d.Id == map.RelicDoor) : null;
             if (slots != null) others.RelicSlot = Coords.Place(world, slots.At.X, slots.At.Z) + Vector3.up * SlotHighM;
-            night.HandMoved += m => others.HandMoved(m, room.SessionId);
+            night.HandMoved += m =>
+            {
+                others.HandMoved(m, room.SessionId);
+                if (m.By == room.SessionId || m.To == room.SessionId)
+                    held.Reach(m.By == room.SessionId ? m.Move == "take" : true, m.Kind, Coords.Place(world, m.X, m.Z) + Vector3.up * (float)(m.Move == "give" ? GiveHighM : m.HeightM));
+            };
             night.GhostMoved += m => haunting.Push(m, Time.realtimeSinceStartupAsDouble);
             night.Hunted += phase =>
             {
@@ -1987,7 +1992,7 @@ namespace Haunted.Game
         }
 
         /// <summary>How near and how much friends start at things, where your hands are, how high the relic door's slots (looks only).</summary>
-        const float SlamStartM = 9, FlashStartM = 6, NoiseStartM = 2.2f, NoiseStart = 0.6f, HuntStart = 0.8f, MyHandsM = 0.35f, SlotHighM = 1.3f;
+        const float SlamStartM = 9, FlashStartM = 6, NoiseStartM = 2.2f, NoiseStart = 0.6f, HuntStart = 0.8f, MyHandsM = 0.35f, GiveHighM = 1.1f, SlotHighM = 1.3f;
         double lookSentAt;
         /// <summary>How friends' tasks look here, smoothed between the server's words (GDD 26.18).</summary>
         readonly Dictionary<string, Night.TaskLook> looksShown = new Dictionary<string, Night.TaskLook>();

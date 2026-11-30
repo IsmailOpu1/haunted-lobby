@@ -100,6 +100,7 @@ namespace Haunted.Game
         const float CarryScale = 0.6f;
         /// <summary>A lighter is drawn its true size, in a hand: a little nearer the middle, so the hand is in view.</summary>
         static readonly Vector3 CarryHandAt = new Vector3(-0.15f, -0.15f, 0.36f);
+        static readonly Vector3 CarryThingAt = new Vector3(-0.17f, -0.17f, 0.4f), CarryRelicAt = new Vector3(-0.17f, -0.2f, 0.42f);
         /// <summary>How far the gripped thing leans from lying along the view (as the torch does) to standing up (degrees).</summary>
         const float GripDeg = 62, GripYawDeg = -12;
         /// <summary>The middle of the torch's grip, which the fingers close round, in its own space.</summary>
@@ -127,16 +128,78 @@ namespace Haunted.Game
             carriedPieces.Clear();
             carried = thing != null ? thing.transform : null;
             if (carried == null) return;
-            bool inHand = thing.name == "Thing lighter";
-            if (inHand && RiggedHand.Make(wearing, model, carried) == null) AddHand(carried, GripAt);
+            string kind = thing.name.Replace("Thing ", "");
+            bool inHand = System.Array.IndexOf(BodyPose.Kinds, kind) >= 0;
+            if (inHand) Grip(carried, kind);
             raise = 0;
-            carryAt = inHand ? CarryHandAt : CarryAt;
-            carryLean = inHand ? LeanDeg : 0;
+            carryAt = !inHand ? CarryAt : kind == "lighter" ? CarryHandAt : kind == "relic" ? CarryRelicAt : CarryThingAt;
+            carryLean = !inHand || kind == "relic" ? 0 : LeanDeg;
             carried.SetParent(root, false);
             carried.localPosition = carryAt;
             carried.localScale = Vector3.one * (inHand ? 1 : CarryScale);
-            if (inHand) carried.Find("Lighter").localScale = new Vector3(Lighter.InHandScale, Lighter.InHandScale, -Lighter.InHandScale);
             Dress(thing, carriedPieces);
+        }
+
+        /// <summary>Your other hand round this thing.</summary>
+        void Grip(Transform thing, string kind)
+        {
+            if (RiggedHand.Make(wearing, model, thing, kind) == null) AddHand(thing, GripAt);
+            if (kind == "lighter") thing.Find("Lighter").localScale = new Vector3(Lighter.InHandScale, Lighter.InHandScale, -Lighter.InHandScale);
+        }
+
+        // ------------------------------------------------------------ taking, dropping, giving (GDD 26.18)
+
+        Transform reaching;
+        readonly List<Renderer> reachingPieces = new List<Renderer>(), thingPieces = new List<Renderer>();
+        Vector3 reachAt;
+        float reach;
+        bool reachTakes;
+        const float ReachOutSec = 0.3f, ReachBackSec = 0.34f, ReachSideM = 0.16f, ReachLowM = 0.3f, ReachHighM = 0.06f, ReachFarM = 0.5f;
+
+        /// <summary>Your hand goes out to a thing and takes it, or holds it out and lets go. at: where, in the world.</summary>
+        public void Reach(bool takes, string kind, Vector3 at)
+        {
+            EndReach();
+            if (model == null || System.Array.IndexOf(BodyPose.Kinds, kind) < 0) return;
+            var thing = Things.Make(kind);
+            foreach (var r in thing.GetComponentsInChildren<Renderer>(true)) thingPieces.Add(r);
+            reaching = thing.transform;
+            Grip(reaching, kind);
+            reaching.SetParent(root, false);
+            Dress(thing, reachingPieces);
+            var to = root.InverseTransformPoint(at);
+            to = to.normalized * ReachFarM;
+            reachAt = new Vector3(Mathf.Clamp(to.x, -ReachSideM, ReachSideM / 2), Mathf.Clamp(to.y, -ReachLowM, ReachHighM), ReachFarM);
+            reachTakes = takes;
+            reach = 0;
+        }
+
+        public void EndReach()
+        {
+            if (reaching != null) Object.Destroy(reaching.gameObject);
+            reaching = null;
+            reachingPieces.Clear();
+            thingPieces.Clear();
+        }
+
+        void UpdateReach(float dt, Vector3 sway)
+        {
+            if (reaching == null) return;
+            if (working != null) { EndReach(); return; }
+            reach += dt;
+            bool back = reach > ReachOutSec;
+            float share = back ? Mathf.Clamp01((reach - ReachOutSec) / ReachBackSec) : Mathf.Clamp01(reach / ReachOutSec);
+            share = share * share * (3 - 2 * share);
+            foreach (var r in thingPieces) if (r != null) r.enabled = reachTakes == back;
+            // Out from where it carried (or from below), and back to where it will carry (or below).
+            var low = new Vector3(CarryThingAt.x, CarryThingAt.y - RaiseM, CarryThingAt.z - 0.05f);
+            var from = !reachTakes ? CarryThingAt : low;
+            var to = reachTakes && carried != null ? carryAt : low;
+            reaching.localPosition = sway + (back ? Vector3.Lerp(reachAt, to, share) : Vector3.Lerp(from, reachAt, share));
+            reaching.localRotation = Quaternion.Euler(-lagPitch * Mathf.Rad2Deg, -lagYaw * Mathf.Rad2Deg, LeanDeg);
+            if (reach < ReachOutSec + ReachBackSec) return;
+            if (reachTakes && carried != null) raise = 1;
+            EndReach();
         }
 
         /// <summary>Where on the lighter the fingers close.</summary>
@@ -342,8 +405,9 @@ namespace Haunted.Game
                 carried.localPosition = carryAt + sway + Vector3.down * (low * RaiseM);
                 carried.localRotation = Quaternion.Euler(-lagPitch * Mathf.Rad2Deg + low * RaiseTipDeg, -lagYaw * Mathf.Rad2Deg, carryLean);
             }
-            if (carried != null) carried.gameObject.SetActive(working == null);
-            foreach (var list in new[] { carriedPieces, workingPieces })
+            UpdateReach(dt, sway);
+            if (carried != null) carried.gameObject.SetActive(working == null && reaching == null);
+            foreach (var list in new[] { carriedPieces, workingPieces, reachingPieces })
             foreach (var r in list)
             {
                 if (r == null) continue;

@@ -304,7 +304,7 @@ namespace Haunted.Game
         }
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
-        const float SoftReach = 0.1f;
+        const float SoftReach = 0.1f, SwingOutDeg = 9;
 
         static float Sq(float x) { return x * x; }
 
@@ -373,6 +373,7 @@ namespace Haunted.Game
             shown = InHand;
             gripLeft = shown != "" ? 1 : 0;
             scare = 9;
+            guard = 0;
             work = w.Lighter && w.Work && w.Up ? 1 : 0;
             thumb = w.Open && !w.Settled ? work : 0;
             pitch = w.PitchDeg;
@@ -491,12 +492,13 @@ namespace Haunted.Game
                     p = wrist;
                     h = HandFor(torch, beam * Quaternion.AngleAxis(roll, Vector3.forward));
                 });
-                Put(right, s, pointing);
+                Put(right, s, pointing, face * Vector3.forward);
             }
             else { right.Known = false; Beam = face * Quaternion.Euler(-w.PitchDeg, 0, 0); }
 
             // The left hand carries its thing in front, and takes it to what it works at.
-            float shield = shielding ? Start() : 0;
+            guard = Mathf.MoveTowards(guard, shielding && scare > 0 && scare < StartSec + StartHoldSec + GuardSec ? 1 : 0, dt / (shielding && scare < 1 ? GuardUpSec : GuardDownSec));
+            float shield = Ease(guard);
             float used = Mathf.Max(Hand.Share, shield) * all;
             if (gripLeft > 0.01f) LeftFingers();
             if (used > 0)
@@ -514,7 +516,7 @@ namespace Haunted.Game
                 float dip = strikeAge < StrikeSec ? Mathf.Sin(strikeAge / StrikeSec * Mathf.PI) * StrikeDipM : 0;
                 if (atKnown && kind == "lighter") point = Vector3.Lerp(point, at, working);
                 point -= Vector3.up * dip;
-                point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.1f, 0.27f), shield);
+                point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.07f, 0.3f), shield);
                 tilt = Quaternion.Slerp(tilt, Quaternion.Euler(0, 0, -35), shield);
                 var s = Best(left, (float roll, out Vector3 p, out Quaternion h) =>
                 {
@@ -523,7 +525,7 @@ namespace Haunted.Game
                     p = point - thing * topAt - h * heldAt * unit;
                 });
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
-                Put(left, s, used);
+                Put(left, s, used, face * Vector3.forward);
             }
             else left.Known = false;
         }
@@ -537,7 +539,7 @@ namespace Haunted.Game
         Vector3 heldAt;
         Quaternion heldTurn = Quaternion.identity;
 
-        const float TwistMaxDeg = 48, PourTiltDeg = 100, PourSwingM = 0.2f;
+        const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 18, PourSwingM = 0.2f;
         const float ReachOutDeg = 55, ReachAcrossDeg = 38, ReachNearM = 0.24f, ReachDownM = 0.6f, ReachUpM = 0.35f;
 
         /// <summary>Where the hand should have its thing now, how the thing is tilted, and how much of its turn is given (a camera looks ahead).</summary>
@@ -546,11 +548,12 @@ namespace Haunted.Game
             var shoulder = left.Upper.position;
             tilt = Quaternion.identity;
             fixedTurn = kind == "camera" ? 1 : 0;
-            var carry = kind == "lighter" ? new Vector3(0.02f - chest, -0.27f, 0.33f) : kind == "relic" ? new Vector3(0.04f - chest * 1.5f, -0.24f, 0.36f) : new Vector3(0.03f - chest, -0.28f, 0.34f);
+            var carry = kind == "lighter" ? new Vector3(0.02f - chest, -0.27f, 0.33f) : kind == "relic" ? new Vector3(-0.02f - chest * 1.5f, -0.22f, 0.37f) : new Vector3(0.03f - chest, -0.28f, 0.34f);
+            if (kind == "camera") tilt = Quaternion.Euler(CameraCarryDeg, 0, 0);
             switch (Hand.Where(w))
             {
                 case "bag":
-                    carry = new Vector3(-0.1f, -0.36f, 0.16f);
+                    carry = new Vector3(-0.14f, -0.34f, 0.17f);
                     fixedTurn = 0;
                     break;
                 case "reach":
@@ -561,13 +564,13 @@ namespace Haunted.Game
                     carry = new Vector3(-0.06f, -0.36f, 0.3f);
                     break;
                 case "eye":
-                    point = head.position + face * new Vector3(0, 0.075f, 0.2f);
-                    tilt = Quaternion.Euler(-Mathf.Clamp(w.PitchDeg, -40, 40), 0, 0);
+                    tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -45, 45), 0, 0);
+                    point = head.position + face * (tilt * new Vector3(-0.04f, 0.08f, 0.23f));
                     return;
                 case "pour":
                     float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);
                     carry = new Vector3(Mathf.Lerp(-0.02f, PourSwingM, w.Pour), -0.2f, 0.4f);
-                    tilt = Quaternion.Euler(tip * 0.6f, 0, -tip * 0.7f);
+                    tilt = Quaternion.Euler(tip * 0.35f, 0, -tip);
                     break;
                 case "place":
                     point = Within(w.PlaceAt, shoulder, face);
@@ -589,6 +592,9 @@ namespace Haunted.Game
 
         const float StartSec = 0.09f, StartHoldSec = 0.25f, StartEndSec = 1.1f, StartBackDeg = 14, StartDuckDeg = 24;
         float scare = 9, scareSize, scareTurn, scareFrom;
+        /// <summary>The hand before the eyes: how long it takes up and down, and how much longer it stays.</summary>
+        const float GuardUpSec = 0.3f, GuardDownSec = 0.7f, GuardSec = 0.25f;
+        float guard;
         bool shielding;
 
         /// <summary>They start at something. size: 0 to 1. from: which side it is on (-1 left, 1 right). shield: a hand goes before the eyes.
@@ -613,7 +619,7 @@ namespace Haunted.Game
         /// <summary>The wick's top over the lighter's foot, at the size the grip was made for.</summary>
         const float WickM = 0.049f * Lighter.InHandScale;
 
-        static void Put(Arm a, Solved s, float share)
+        static void Put(Arm a, Solved s, float share, Vector3 forward)
         {
             var u = a.Upper.localRotation;
             var f = a.Fore.localRotation;
@@ -622,6 +628,8 @@ namespace Haunted.Game
             a.Fore.rotation = s.Fore;
             a.Hand.rotation = s.Hand;
             if (share >= 1) return;
+            // Coming up from the side or going back, the arm swings out a little: past the hip, not through it.
+            a.Upper.rotation = Quaternion.AngleAxis(a.Side * SwingOutDeg * 4 * share * (1 - share), forward) * a.Upper.rotation;
             a.Upper.localRotation = Quaternion.Slerp(u, a.Upper.localRotation, share);
             a.Fore.localRotation = Quaternion.Slerp(f, a.Fore.localRotation, share);
             a.Hand.localRotation = Quaternion.Slerp(h, a.Hand.localRotation, share);

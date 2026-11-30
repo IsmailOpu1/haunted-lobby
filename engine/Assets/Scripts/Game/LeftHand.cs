@@ -10,6 +10,17 @@ namespace Haunted.Game
     /// </summary>
     public class LeftHand
     {
+        /// <summary>What happened since it was last told, told once the body has its pose: the bones are then where the hand is seen.</summary>
+        readonly System.Collections.Generic.List<Action> told = new System.Collections.Generic.List<Action>();
+        public void Tell()
+        {
+            if (told.Count == 0) return;
+            var now = told.ToArray();
+            told.Clear();
+            foreach (var t in now) t();
+        }
+        void TookIt(string k) { told.Add(() => Took(k)); }
+
         enum Does { Nothing, Carry, ToBag, FromBag, Reach, Grab, Offer, Open, Back, Fall }
 
         /// <summary>How long each movement takes (seconds).</summary>
@@ -18,7 +29,7 @@ namespace Haunted.Game
         public string InHand { get; private set; }
         /// <summary>Where the hand goes (the world), while it reaches for something.</summary>
         public Vector3 At;
-        /// <summary>The thing is in the hand now ("": out of the bag); it has left the hand (true: let fall).</summary>
+        /// <summary>The thing is in the hand now ("": out of the bag); it has left the hand, not for the bag (true: let fall).</summary>
         public Action<string> Took = k => { };
         public Action<string, bool> Left = (k, fell) => { };
 
@@ -31,9 +42,6 @@ namespace Haunted.Game
 
         /// <summary>Whose grip the hand takes: what it holds, or is about to.</summary>
         public string Grips { get { return InHand != "" ? InHand : does == Does.Reach || does == Does.Open ? kind : does == Does.FromBag ? next : ""; } }
-
-        /// <summary>The thing that leaves the hand now goes into the bag.</summary>
-        public bool Bagging { get { return does == Does.ToBag; } }
 
         public LeftHand() { InHand = ""; }
 
@@ -49,6 +57,7 @@ namespace Haunted.Game
             share = held != "" ? 1 : 0;
             nextDoes = Does.Nothing;
             where = "";
+            told.Clear();
         }
 
         void Go(Does d, float seconds) { does = d; t = 0; sec = Mathf.Max(0.01f, seconds); }
@@ -83,13 +92,14 @@ namespace Haunted.Game
         /// <summary>They walk on, or something else comes: whatever was to change hands does so now.</summary>
         public void Hurry()
         {
-            var d = nextDoes != Does.Nothing ? nextDoes : does; does = d;
+            var d = nextDoes != Does.Nothing ? nextDoes : does;
+            does = d;
             nextDoes = Does.Nothing;
             if (d == Does.Reach || d == Does.Open)
             {
                 Release(false);
                 InHand = kind;
-                Took(kind);
+                TookIt(kind);
                 Go(Does.Back, BackSec);
             }
             else if (d == Does.Offer || d == Does.Fall)
@@ -113,7 +123,8 @@ namespace Haunted.Game
             if (InHand == "") return;
             var k = InHand;
             InHand = "";
-            Left(k, fell);
+            bool bagged = does == Does.ToBag;
+            told.Add(() => { if (!bagged) Left(k, fell); });
         }
 
         public void Tick(bool up, string want, float dt)
@@ -152,7 +163,7 @@ namespace Haunted.Game
                     }
                     if (!over) break;
                     InHand = next;
-                    Took("");
+                    TookIt("");
                     if (nextDoes != Does.Nothing) Begin();
                     else Go(Does.Carry, CarrySec);
                     break;
@@ -160,7 +171,7 @@ namespace Haunted.Game
                 case Does.Open:
                     if (!over) break;
                     InHand = kind;
-                    Took(kind);
+                    TookIt(kind);
                     Go(Does.Grab, GrabSec);
                     break;
                 case Does.Grab:
@@ -233,7 +244,8 @@ namespace Haunted.Game
             isAt = Vector3.Lerp(fromAt, back * (point - shoulder), e);
             isTilt = Quaternion.Slerp(fromTilt, tilt, e);
             isFixed = Mathf.Lerp(fromFixed, fixedTurn, e);
-            point = shoulder + face * isAt;
+            // Not straight across: the hand goes round, clear of the body.
+            point = shoulder + face * (isAt + new Vector3(-0.05f, 0, 0.07f) * (4 * e * (1 - e)));
             tilt = isTilt;
             fixedTurn = isFixed;
         }

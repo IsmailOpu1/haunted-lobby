@@ -472,6 +472,7 @@ namespace Haunted.Game
             // They walk on from what they were to take.
             if (v.Pose.Hand.Busy && Math.Abs(v.SimX - v.FetchX) + Math.Abs(v.SimZ - v.FetchZ) > WalksOnM) { v.Pose.Hand.Hurry(); v.Fetching = false; }
             v.Pose.Apply(w, dt);
+            v.Pose.Hand.Tell();
             if (v.Pose.StruckNow) v.Lighter.Strike();
             foreach (var kv in v.Things) kv.Value.SetActive(v.Pose.InHand == kv.Key);
             Come(v, dt);
@@ -614,10 +615,11 @@ namespace Haunted.Game
             if (m.Move == "take")
             {
                 if (v == null) return;
+                Hurry(v);
+                DropLies(v);
                 bool low = at.y - v.Root.transform.position.y < LowFetchM;
                 Fetch(v, at);
                 v.Pose.Hand.Take(m.Kind, at + Vector3.up * (m.Kind == "relic" ? 0 : 0.03f), (low ? LowReachSec : ReachSec) + Far(v, at));
-                DropLies(v);
                 v.Lies = Things.Make(m.Kind);
                 v.Lies.transform.SetPositionAndRotation(at, turn);
                 v.Lies.transform.localScale = scale;
@@ -626,7 +628,7 @@ namespace Haunted.Game
             else if (m.Move == "drop")
             {
                 if (v == null) return;
-                v.Pose.Hand.Hurry();
+                Hurry(v);
                 Items.Away(m.Id, AwaySec);
                 v.OnLeft = t =>
                 {
@@ -657,18 +659,26 @@ namespace Haunted.Game
                 if (v != null)
                 {
                     Fetch(v, middle);
-                    v.Pose.Hand.Hurry();
+                    Hurry(v);
                     v.OnLeft = t => { if (to != null) { to.ComingAt = t.position; to.ComingTurn = t.rotation; } };
                     v.Pose.Hand.Give(m.Kind, middle, sec - (v.Pose.InHand != m.Kind ? 0.3f : 0));
                 }
                 if (to == null) return;
                 Fetch(to, middle);
-                to.Pose.Hand.Hurry();
+                Hurry(to);
                 DropLies(to);
                 to.ComingAt = middle;
                 to.ComingTurn = to.Root.transform.rotation;
                 to.Pose.Hand.Receive(m.Kind, middle + apart.normalized * 0.02f, sec + 0.03f);
             }
+        }
+
+        /// <summary>What its hand was at is over, and told at once, before something else begins.</summary>
+        static void Hurry(View v)
+        {
+            v.Pose.Hand.Hurry();
+            v.Pose.Hand.Tell();
+            v.OnLeft = null;
         }
 
         static Vector3 Ahead(View v) { return Feet(v) + v.Root.transform.forward * 0.5f; }
@@ -713,8 +723,6 @@ namespace Haunted.Game
 
         static void Gone(View v, string kind)
         {
-            // Into the bag: it was neither given nor dropped yet.
-            if (v.Pose.Hand.Bagging) return;
             var left = v.OnLeft;
             v.OnLeft = null;
             left?.Invoke(v.Things[kind].transform);

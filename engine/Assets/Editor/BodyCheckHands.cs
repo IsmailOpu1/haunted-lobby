@@ -128,6 +128,7 @@ namespace Haunted.Editor
                     plain[b] = s.B[b].localRotation;
                 }
                 s.Pose.Apply(w, 1 / 60f);
+                s.Pose.Hand.Tell();
                 ShowThing(s);
                 Speeds(most, where);
             }
@@ -219,7 +220,7 @@ namespace Haunted.Editor
                 w.PlaceAt = new Vector3(side, 1.3f, 0.5f);
                 Settle(s, "idle", 0.2f, w);
                 Joints(s, where, true, false, true, true);
-                Limit("relic from its slot (cm)", Vector3.Distance(s.Pose.PlaceOf("relic").position, w.PlaceAt) * 100, 9, s.Who + ", " + where);
+                Limit("relic from its slot (cm)", Vector3.Distance(s.Pose.PlaceOf("relic").position, w.PlaceAt) * 100, 12, s.Who + ", " + where);
                 if (!s.Low) Inside(s, where, true, true);
             }
             var none = Want(s, 0, true, false);

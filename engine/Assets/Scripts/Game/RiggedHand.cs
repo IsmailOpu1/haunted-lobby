@@ -24,23 +24,23 @@ namespace Haunted.Game
         float share = 1, sec = 1;
         string grip;
 
-        /// <summary>The hand of this character, dressed in the held torch hand's own materials; null if it has none.</summary>
-        public static RiggedHand Make(string character, GameObject torchHand, Transform parent)
+        /// <summary>The hand of this character, dressed in the held torch hand's own materials; null if it has none.
+        /// kind: what it closes round: the lighter by its own grips, anything else by its shape (Grasp).</summary>
+        public static RiggedHand Make(string character, GameObject torchHand, Transform parent, string kind = "lighter")
         {
             if (string.IsNullOrEmpty(character) || torchHand == null) return null;
             var source = Resources.Load<GameObject>("Things/hand_" + character);
             var text = Resources.Load<TextAsset>("Things/hand_" + character + "_grips");
             if (source == null || text == null) { Debug.LogWarning("No hand with fingers for " + character); return null; }
-            return new RiggedHand(source, JsonUtility.FromJson<Grips>(text.text), torchHand, parent);
+            return new RiggedHand(source, JsonUtility.FromJson<Grips>(text.text), torchHand, parent, character, kind);
         }
 
-        RiggedHand(GameObject source, Grips list, GameObject torchHand, Transform parent)
+        RiggedHand(GameObject source, Grips list, GameObject torchHand, Transform parent, string character, string kind)
         {
             // Mirrored by a parent of its own: the model's root may be its skeleton, with a scale of its own.
             var root = new GameObject("Other hand").transform;
             root.SetParent(parent, false);
-            root.localScale = new Vector3(-1, 1, 1);
-            Object.Instantiate(source, root, false);
+            var model = Object.Instantiate(source, root, false).transform;
             foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 r.updateWhenOffscreen = true;
@@ -61,9 +61,24 @@ namespace Haunted.Game
                 }
                 grips[g.name] = places;
             }
+            // Round another thing: the fingers as Grasp closes them (from the rest the model comes in), the hand placed so the thing is at the middle.
+            var body = kind != "lighter" ? Grasp.Load(character) : null;
+            var fit = body != null ? Grasp.Make(all, body[0], Grasp.Of(kind)) : null;
             now = (Place[])grips["hold"].Clone();
             grip = "hold";
             Show();
+            if (fit != null)
+            {
+                for (int i = 0; i < now.Length; i++)
+                    if (fit.Fingers.TryGetValue(list.grips[0].bones[i].name, out var q)) now[i].Turn = q;
+                Show();
+                var hand = all["RightHand"];
+                var turn = Quaternion.Inverse(Quaternion.Inverse(root.rotation) * hand.rotation * fit.Turn);
+                var at = root.InverseTransformPoint(hand.TransformPoint(fit.At));
+                model.localRotation = turn * model.localRotation;
+                model.localPosition = turn * (model.localPosition - at);
+            }
+            root.localScale = new Vector3(-1, 1, 1);
         }
 
         /// <summary>"mixamorig:RightHand" is RightHand, however the importer wrote the prefix.</summary>

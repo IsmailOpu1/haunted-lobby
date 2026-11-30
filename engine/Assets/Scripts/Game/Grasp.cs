@@ -18,16 +18,17 @@ namespace Haunted.Game
 
         /// <summary>
         /// A thing as the hand feels it (metres, about its own middle): a box, or round (a cylinder along y).
+        /// Lower: how far it looks down from the way the fingers point (degrees), so it looks level with the forearm raised.
         /// Tray: it lies on the open palm. Otherwise the palm is at its left side, its top toward the thumb.
         /// </summary>
-        public struct Shape { public Vector3 Half; public bool Round, Tray; }
+        public struct Shape { public Vector3 Half; public bool Round, Tray; public float Lower; }
 
         public const float FingerM = 0.0085f, PalmM = 0.004f, TorchRadiusM = 0.0195f;
 
         public static Shape Of(string kind)
         {
             if (kind == "salt") return new Shape { Half = new Vector3(0.034f, 0.045f, 0.034f), Round = true };
-            if (kind == "camera") return new Shape { Half = new Vector3(0.062f, 0.04f, 0.026f) };
+            if (kind == "camera") return new Shape { Half = new Vector3(0.062f, 0.04f, 0.026f), Lower = 38 };
             return new Shape { Half = Vector3.one * 0.045f, Tray = true };
         }
 
@@ -83,7 +84,7 @@ namespace Haunted.Game
                 // Its own z is the way the fingers point, so a camera looks ahead in either hand.
                 var up = axis;
                 var x = -n;
-                f.Turn = Quaternion.LookRotation(Vector3.Cross(x, up), up);
+                f.Turn = Quaternion.LookRotation(Vector3.Cross(x, up), up) * Quaternion.Euler(shape.Lower, 0, 0);
                 at = touch + n * (shape.Half.x + PalmM);
                 if (!shape.Round) at += along * 0.006f;
             }
