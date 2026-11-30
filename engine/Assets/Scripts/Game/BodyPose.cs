@@ -526,7 +526,7 @@ namespace Haunted.Game
                 float dip = strikeAge < StrikeSec ? Mathf.Sin(strikeAge / StrikeSec * Mathf.PI) * StrikeDipM : 0;
                 if (atKnown && kind == "lighter") point = Vector3.Lerp(point, at, working);
                 point -= Vector3.up * dip;
-                point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.07f, 0.3f), shield) + face * new Vector3(-0.03f, 0, 0.07f) * (4 * shield * (1 - shield));
+                point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.07f, 0.33f), shield) + face * new Vector3(-0.03f, 0, 0.07f) * (4 * shield * (1 - shield));
                 tilt = Quaternion.Slerp(tilt, Quaternion.Euler(0, 0, -35), shield);
                 var s = Best(left, (float roll, out Vector3 p, out Quaternion h) =>
                 {
