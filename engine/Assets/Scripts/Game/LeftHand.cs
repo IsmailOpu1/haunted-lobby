@@ -24,7 +24,7 @@ namespace Haunted.Game
         enum Does { Nothing, Carry, ToBag, FromBag, Reach, Grab, Offer, Open, Back, Fall }
 
         /// <summary>How long each movement takes (seconds).</summary>
-        const float BagSec = 0.34f, GrabSec = 0.12f, BackSec = 0.4f, FallSec = 0.24f, CarrySec = 0.5f, ShareSec = 0.4f;
+        const float BagSec = 0.46f, GrabSec = 0.12f, BackSec = 0.4f, FallSec = 0.24f, CarrySec = 0.5f, ShareSec = 0.4f;
 
         public string InHand { get; private set; }
         /// <summary>Where the hand goes (the world), while it reaches for something.</summary>

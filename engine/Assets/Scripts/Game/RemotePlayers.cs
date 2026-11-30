@@ -393,7 +393,7 @@ namespace Haunted.Game
 
         const float StandOffM = 0.79f, StandSlackM = 0.03f, StepMps = 1.2f, StepBackMaxM = 0.35f, StepInMaxM = 1.4f, NearlyThereM = 0.12f, LowWorkM = 0.95f, KneelSec = 0.5f;
         /// <summary>How near the drawn body comes to a thing it takes or gives, how fast, and how low it must be to kneel for it.</summary>
-        const float FetchOffM = 0.52f, FetchMps = 1.7f, LowFetchM = 0.5f, WalksOnM = 0.4f, ReachSec = 0.42f, LowReachSec = 0.62f, ComeSec = 0.16f, FallG = 9.8f, GiveHighM = 1.06f, AwaySec = 3;
+        const float FetchOffM = 0.46f, FetchMps = 1.7f, LowFetchM = 0.5f, WalksOnM = 0.4f, ReachSec = 0.42f, LowReachSec = 0.62f, ComeSec = 0.16f, FallG = 9.8f, GiveHighM = 1.06f, AwaySec = 3;
         /// <summary>As far from the thing as every character's arm was checked to reach (BodyCheck), and how far off it they may look.</summary>
         const float ReachSideM = 0.15f, ReachUpM = 0.07f, LookAtM = 0.4f, LookAwayM = 0.5f;
 

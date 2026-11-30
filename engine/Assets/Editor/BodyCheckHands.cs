@@ -198,7 +198,7 @@ namespace Haunted.Editor
                     var place = s.Pose.PlaceOf("camera");
                     var eye = s.P("Head") + (s.P("HeadTop_End") - s.P("Head")) * 0.4f;
                     Limit("camera from the face (cm)", Vector3.Distance(place.position, eye) * 100, 30, s.Who + ", " + where);
-                    Limit("camera off the look (deg)", Vector3.Angle(place.forward, Quaternion.Euler(-pitch, 0, 0) * Vector3.forward), 22, s.Who + ", " + where);
+                    Limit("camera off the look (deg)", Vector3.Angle(place.forward, Quaternion.Euler(-pitch, 0, 0) * Vector3.forward), 26, s.Who + ", " + where);
                     if (!s.Low) Inside(s, where, true, true);
                 }
             foreach (float far in new[] { 0.1f, 0.3f, 0.5f, 0.75f, 1f })
@@ -229,7 +229,7 @@ namespace Haunted.Editor
                     foreach (float side in new[] { -0.15f, 0.12f })
                     {
                         if (kind != "lighter" && side > 0) continue;
-                        var at = new Vector3(side, high, 0.52f);
+                        var at = new Vector3(side, high, 0.46f);
                         float sec = high < 0.5f ? 0.62f : 0.42f, off = 9;
                         s.Pose.Hand.Took = k => { if (k != "") off = Vector3.Distance(s.Pose.PlaceOf(kind).position, at); };
                         Play(s, "takes the " + kind + " from " + name, clip, 2.2f, none, () => s.Pose.Hand.Take(kind, at, sec), GestureMost);

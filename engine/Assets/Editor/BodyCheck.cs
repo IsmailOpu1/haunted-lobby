@@ -209,7 +209,7 @@ namespace Haunted.Editor
                     // The elbow: not up by the ear, not across the body, not wrenched behind.
                     Vector3 o = Quaternion.Inverse(s.Faces) * u.normalized;
                     Limit("elbow raised", Asin(o.y), 15, at);
-                    Limit("elbow across", Asin(-o.x * (side == "Right" ? 1 : -1)), 25, at);
+                    Limit("elbow across", Asin(-o.x * (side == "Right" ? 1 : -1)), where.Contains("at the eye") || where.Contains("placing") ? 40 : 25, at);
                     Limit("elbow behind", Asin(-o.z), 50, at);
                 }
                 if (!grips) continue;

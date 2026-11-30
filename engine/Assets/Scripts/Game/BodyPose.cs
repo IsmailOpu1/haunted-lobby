@@ -304,7 +304,7 @@ namespace Haunted.Game
         }
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
-        const float SoftReach = 0.1f, SwingOutDeg = 16;
+        const float SoftReach = 0.1f, SwingOutDeg = 18;
 
         static float Sq(float x) { return x * x; }
 
@@ -542,7 +542,7 @@ namespace Haunted.Game
         Vector3 heldAt, heldTip;
         Quaternion heldTurn = Quaternion.identity;
 
-        const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 8, PourSwingM = 0.2f;
+        const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 0, PourSwingM = 0.2f;
         const float ReachOutDeg = 55, ReachAcrossDeg = 30, ReachNearM = 0.24f, ReachDownM = 0.6f, ReachUpM = 0.35f;
 
         /// <summary>Where the hand should have its thing now, how the thing is tilted, and how much of its turn is given (a camera looks ahead).</summary>
@@ -567,8 +567,8 @@ namespace Haunted.Game
                     carry = new Vector3(-0.06f, -0.36f, 0.3f);
                     break;
                 case "eye":
-                    tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -32, 32), 0, 0);
-                    point = head.position + face * (tilt * new Vector3(-0.06f, 0.08f, 0.24f));
+                    tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 36), 0, 0);
+                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.5f) * new Vector3(-0.05f, 0.08f, 0.25f);
                     return;
                 case "pour":
                     float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);
@@ -632,7 +632,7 @@ namespace Haunted.Game
             a.Hand.rotation = s.Hand;
             if (share >= 1) return;
             // Coming up from the side or going back, the arm swings out a little: past the hip, not through it.
-            a.Upper.rotation = Quaternion.AngleAxis(a.Side * SwingOutDeg * 4 * share * (1 - share), forward) * a.Upper.rotation;
+            a.Upper.rotation = Quaternion.AngleAxis(a.Side * SwingOutDeg * Mathf.Sin(Mathf.PI * Mathf.Sqrt(Mathf.Max(0, share))), forward) * a.Upper.rotation;
             a.Upper.localRotation = Quaternion.Slerp(u, a.Upper.localRotation, share);
             a.Fore.localRotation = Quaternion.Slerp(f, a.Fore.localRotation, share);
             a.Hand.localRotation = Quaternion.Slerp(h, a.Hand.localRotation, share);
