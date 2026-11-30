@@ -340,6 +340,7 @@ namespace Haunted.Game
             At(elbow, a.Thick, 1);
             At(elbow + fore * (ForeAt / 2), a.Thick, 0.8f);
             At(elbow + fore * ForeAt, a.Thick);
+            At(elbow + fore * 0.67f, (a.Thick + WristThick) / 2);
             At(wrist, WristThick);
             At(wrist + fore * KnucklesAt, KnucklesThick);
             At(a.Thumb.position, ThumbThick);
