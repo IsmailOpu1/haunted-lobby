@@ -124,7 +124,7 @@ namespace Haunted.Game
                 var w = Vector3.ProjectOnPlane(way, along.normalized).normalized;
                 float o = Vector3.Dot(off, w), h2 = off.sqrMagnitude - o * o;
                 float level = Mathf.InverseLerp(0.85f, 0.55f, -along.normalized.y);
-                exit = Mathf.Max(exit, (1 - level) * Mathf.Min(depth * 2.5f, Mathf.Sqrt(Mathf.Max(0, R * R - h2)) - o));
+                exit = Mathf.Max(exit, (1 - 0.6f * level) * Mathf.Min(depth * 2.5f, Mathf.Sqrt(Mathf.Max(0, R * R - h2)) - o));
                 w = Vector3.ProjectOnPlane(Vector3.up, along.normalized).normalized;
                 o = Vector3.Dot(off, w);
                 lift = Mathf.Max(lift, level * Mathf.Min(depth * 2.5f, Mathf.Sqrt(Mathf.Max(0, R * R - off.sqrMagnitude + o * o)) - o));
