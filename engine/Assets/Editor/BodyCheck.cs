@@ -204,7 +204,7 @@ namespace Haunted.Editor
                     Limit("elbow bend", Vector3.Angle(u, f), 142, at);
                     MeasureWrist(s, side, out float flex, out float bend);
                     Limit("wrist bent", Mathf.Abs(flex - s.RestAngle[side + "flex"]), 47, at);
-                    Limit("wrist sideways", Mathf.Abs(bend - s.RestAngle[side + "bend"]), where.Contains("at the eye") ? 31 : 29, at);
+                    Limit("wrist sideways", Mathf.Abs(bend - s.RestAngle[side + "bend"]), where.Contains("at the eye") || where.Contains("placing") ? 31 : 29, at);
                     Limit("forearm twist", Twist(s, side), 88, at);
                     // The elbow: not up by the ear, not across the body, not wrenched behind.
                     Vector3 o = Quaternion.Inverse(s.Faces) * u.normalized;

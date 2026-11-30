@@ -559,7 +559,7 @@ namespace Haunted.Game
             var shoulder = left.Upper.position;
             tilt = Quaternion.identity;
             fixedTurn = 0;
-            var carry = kind == "lighter" ? new Vector3(0.02f - chest, -0.27f, 0.33f) : kind == "relic" ? new Vector3(0.055f - chest, -0.23f, 0.37f) : kind == "camera" ? new Vector3(0.11f - chest, -0.22f, 0.31f) : new Vector3(0.08f - chest, -0.26f, 0.33f);
+            var carry = kind == "lighter" ? new Vector3(0.02f - chest, -0.27f, 0.33f) : kind == "relic" ? new Vector3(0.042f - chest, -0.23f, 0.37f) : kind == "camera" ? new Vector3(0.11f - chest, -0.22f, 0.31f) : new Vector3(0.08f - chest, -0.26f, 0.33f);
             if (kind == "camera") tilt = Quaternion.Euler(CameraCarryDeg, 0, 0);
             switch (Hand.Where(w))
             {

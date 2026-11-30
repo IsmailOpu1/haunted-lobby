@@ -5,7 +5,7 @@ game skins it and kept out of the thing, each finger's pad is on its spot, and t
 with the forearm where the body will have it. Made on the right hand; the body mirrors it into the left.
 
 Run: HAUNTED_ROOT=<checkout with assets-src> blender -b --factory-startup -t 2 --python-exit-code 1
-     -P tools/art/blender/build_thing_grips.py -- <character id> [preview folder]
+     -P tools/art/blender/build_thing_grips.py -- <character id> [preview folder [one of the things]]
 Writes the grips "salt", "camera" and "relic" into engine/Assets/Resources/Things/body_<id>.json, after
 body_grips.py wrote the others. The things' sizes are Grasp.cs's.
 """
@@ -51,13 +51,15 @@ THINGS = {
     "salt": dict(d=salt, forearm=(-0.22, 0.94, -0.2), fingers=(0.3, -0.95, 0.1), palm=(0.95, 0.3, 0), at=(-r, 0.005, -0.002), spots={
         "Index": ((r * 0.62, -r * 0.79, 0.026), 1), "Middle": ((r * 0.72, -r * 0.7, 0.006), 1), "Ring": ((r * 0.66, -r * 0.75, -0.013), 1),
         "Pinky": ((r * 0.42, -r * 0.9, -0.03), 0.7), "Thumb": ((r * 0.35, r * 0.93, 0.02), 1)}),
-    "camera": dict(d=camera, forearm=(-0.34, 0.5, -0.8), fingers=(0.35, -0.62, 0.7), palm=(0.8, 0.5, 0.2), at=(-0.062, 0.004, -0.012), spots={
+    "camera": dict(d=camera, forearm=(-0.34, 0.62, -0.7), fingers=(0.35, -0.72, 0.6), palm=(0.8, 0.5, 0.2), at=(-0.062, 0.004, -0.012), spots={
         "Index": ((-0.036, -0.003, 0.04), 1), "Middle": ((-0.036, -0.026, 0.016), 1), "Ring": ((-0.037, -0.026, -0.003), 1),
         "Pinky": ((-0.042, -0.026, -0.021), 0.8), "Thumb": ((-0.036, 0.026, 0.012), 1)}),
     "relic": dict(d=relic, forearm=(-0.12, 0.98, -0.08), fingers=(0.03, -1, 0.0), palm=(0, 0, 1), at=(0.0, 0.012, -0.045), spots={
         "Index": ((-0.023, -0.04, -0.045), 1), "Middle": ((-0.002, -0.045, -0.04), 1), "Ring": ((0.018, -0.044, -0.041), 1),
         "Pinky": ((0.036, -0.03, -0.044), 0.8), "Thumb": ((-0.045, 0.0, -0.022), 1)}),
 }
+if len(args) > 2:
+    THINGS = {args[2]: THINGS[args[2]]}
 # The middle of the palm's skin.
 _hand = wts[:, IDX["RightHand"]] > 0.6
 _k = (rest - HEAD["RightHand"]) @ fdir / np.linalg.norm(HEAD["RightHandMiddle1"] - HEAD["RightHand"])
