@@ -320,31 +320,32 @@ namespace Haunted.Game
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
         const float ArmDegPerSec = 850, ElbowAcross = 0.14f, SoftReach = 0.1f, SwingOutDeg = 29, StartAside = 0.16f, HangStartDeg = 15, HangReachDeg = 5;
-        const float ClearM = 0.006f, IntoBodyM = 0.008f, ForeAt = 0.35f, KeepOutMaxDeg = 34, WristThick = 0.03f, KnucklesThick = 0.03f, KnucklesAt = 0.35f, ThumbThick = 0.02f, KeepOutPerSec = 24, LiftMaxDeg = 60;
+        const float ClearM = 0.006f, IntoBodyM = 0.008f, ForeAt = 0.35f, KeepOutMaxDeg = 34, WristThick = 0.03f, KnucklesThick = 0.03f, KnucklesAt = 0.35f, ThumbThick = 0.02f, KeepOutPerSec = 24, KeepOutAgainPerSec = 13, LiftMaxDeg = 60;
 
         static float Sq(float x) { return x * x; }
 
         /// <summary>An arm no thing takes anywhere: where the clip has it in the body or a leg, it goes out to the side as far as it must.</summary>
-        void KeepOut(Arm a, float share, float dt, ref float turned, ref float lifted)
+        void KeepOut(Arm a, float share, float dt, ref float turned, ref float lifted, float perSec = KeepOutPerSec)
         {
             if (share <= 0) { turned = lifted = 0; return; }
             var way = faces * Vector3.right * a.Side;
             float most = 0, bend = 0;
             Vector3 shoulder = a.Upper.position, elbow = a.Fore.position, wrist = a.Hand.position, fore = wrist - elbow;
-            void At(Vector3 p, float thick)
+            void At(Vector3 p, float thick, float keep = 0.4f)
             {
-                shape.Depth(p, thick, way, out float exit, out float lift);
+                shape.Depth(p, thick, way, out float exit, out float lift, keep);
                 bend = Mathf.Max(bend, lift / Mathf.Max(0.12f, (p - elbow).magnitude));
                 most = Mathf.Max(most, exit / Mathf.Max(0.2f, shoulder.y - p.y));
             }
-            At(elbow, a.Thick);
+            At(elbow, a.Thick, 1);
+            At(elbow + fore * (ForeAt / 2), a.Thick, 0.8f);
             At(elbow + fore * ForeAt, a.Thick);
             At(wrist, WristThick);
             At(wrist + fore * KnucklesAt, KnucklesThick);
             At(a.Thumb.position, ThumbThick);
-            turned = Mathf.Lerp(turned, Mathf.Min(KeepOutMaxDeg, most * Mathf.Rad2Deg), dt > 0 ? 1 - Mathf.Exp(-KeepOutPerSec * dt) : 1);
+            turned = Mathf.Lerp(turned, Mathf.Min(KeepOutMaxDeg, most * Mathf.Rad2Deg), dt > 0 ? 1 - Mathf.Exp(-perSec * dt) : 1);
             // Crouched, the thigh lies level: the forearm comes up onto it.
-            lifted = Mathf.Lerp(lifted, Mathf.Min(LiftMaxDeg, bend * Mathf.Rad2Deg), dt > 0 ? 1 - Mathf.Exp(-KeepOutPerSec * dt) : 1);
+            lifted = Mathf.Lerp(lifted, Mathf.Min(LiftMaxDeg, bend * Mathf.Rad2Deg), dt > 0 ? 1 - Mathf.Exp(-perSec * dt) : 1);
             a.Fore.rotation = Quaternion.AngleAxis(-lifted * share, faces * Vector3.right) * a.Fore.rotation;
             a.Upper.rotation = Quaternion.AngleAxis(a.Side * turned * share, faces * Vector3.forward) * a.Upper.rotation;
         }
@@ -539,7 +540,7 @@ namespace Haunted.Game
                     h = HandFor(torch, beam * Quaternion.AngleAxis(roll, Vector3.forward));
                 });
                 Put(right, s, pointing, face * Vector3.forward, 0);
-                KeepOut(right, 4 * pointing * (1 - pointing), dt, ref right.OutAgain, ref right.UpAgain);
+                KeepOut(right, 4 * pointing * (1 - pointing), dt, ref right.OutAgain, ref right.UpAgain, KeepOutAgainPerSec);
             }
             else { right.Known = false; Beam = face * Quaternion.Euler(-w.PitchDeg, 0, 0); }
 
@@ -575,7 +576,7 @@ namespace Haunted.Game
                 });
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
                 Put(left, s, used, face * Vector3.forward, dt);
-                KeepOut(left, 4 * used * (1 - used), dt, ref left.OutAgain, ref left.UpAgain);
+                KeepOut(left, 4 * used * (1 - used), dt, ref left.OutAgain, ref left.UpAgain, KeepOutAgainPerSec);
             }
             else left.Known = left.Moved = false;
         }
