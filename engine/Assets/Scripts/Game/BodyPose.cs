@@ -59,8 +59,6 @@ namespace Haunted.Game
             /// <summary>The free turns, kept from frame to frame so the arm never jumps: round the thing's axis, and the elbow's.</summary>
             public float Roll, Swivel;
             public bool Known;
-            /// <summary>What the character's own model carries in this hand (the detective's glass): put away while it holds something.</summary>
-            public readonly List<GameObject> Own = new List<GameObject>();
         }
 
         struct Solved { public Quaternion Upper, Fore, Hand; public float Cost, Flex, SideBend, Twist, Elbow; public Vector3 Wrist; }
@@ -72,7 +70,6 @@ namespace Haunted.Game
         readonly float aside;
         /// <summary>How much further out the left hand carries: clear of what hangs on the chest (m).</summary>
         readonly float chest;
-        readonly List<HandProps> props = new List<HandProps>();
         readonly Dictionary<string, Hold> holds = new Dictionary<string, Hold>();
 
         float up, aim, carry, work, gripRight, gripLeft, thumb, struck, pitch, lean;
@@ -114,11 +111,6 @@ namespace Haunted.Game
             if (character == "journalist") aside = SatchelAside;
             if (character == "photographer") { aside = CameraAside; chest = CameraChestM; }
             this.root = root;
-            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                var p = new HandProps(r);
-                if (p.Has != 0) props.Add(p);
-            }
             spine = bones["Spine"];
             spine1 = bones["Spine1"];
             spine2 = bones["Spine2"];
@@ -200,7 +192,6 @@ namespace Haunted.Game
             a.ForeLen = (a.Hand.position - a.Fore.position).magnitude;
             a.Reach = (a.UpperLen + a.ForeLen) * 0.985f;
             // The elbow bends the forearm forward; the palm faces down.
-            foreach (var m in a.Hand.GetComponentsInChildren<MeshRenderer>(true)) a.Own.Add(m.gameObject);
             a.Hinge = Vector3.Cross(a.UpperDir, Vector3.forward).normalized;
             a.Palm = Vector3.down;
             return a;
@@ -385,7 +376,6 @@ namespace Haunted.Game
             if (all <= 0)
             {
                 left.Known = right.Known = false;
-                ShowOwn();
                 Beam = w.Facing * Quaternion.Euler(-w.PitchDeg, 0, 0);
                 return;
             }
@@ -424,7 +414,6 @@ namespace Haunted.Game
 
             // The right hand points the torch where they look; switched off, it hangs lower.
             float pointing = Ease(gripRight) * all;
-            ShowOwn();
             if (gripRight > 0) Fingers(right, holds["torch"], Ease(gripRight));
             if (pointing > 0)
             {
@@ -499,19 +488,6 @@ namespace Haunted.Game
             a.Upper.localRotation = Quaternion.Slerp(u, a.Upper.localRotation, share);
             a.Fore.localRotation = Quaternion.Slerp(f, a.Fore.localRotation, share);
             a.Hand.localRotation = Quaternion.Slerp(h, a.Hand.localRotation, share);
-        }
-
-        static void Show(Arm a, float grip)
-        {
-            foreach (var g in a.Own) if (g.activeSelf != grip < 0.5f) g.SetActive(grip < 0.5f);
-        }
-
-        /// <summary>A hand that takes something puts its own thing away.</summary>
-        void ShowOwn()
-        {
-            Show(left, gripLeft);
-            Show(right, gripRight);
-            foreach (var p in props) p.Hide((gripLeft < 0.5f ? 0 : 1) | (gripRight < 0.5f ? 0 : 2));
         }
 
         Vector3 eyes;

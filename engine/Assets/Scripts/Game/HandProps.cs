@@ -4,71 +4,60 @@ using UnityEngine;
 namespace Haunted.Game
 {
     /// <summary>
-    /// What a character's model carries in its hands (the detective's glass, the nurse's bag), put away while
-    /// the hand holds something else. In the Low copies it is joined into the one skinned mesh: there it is
-    /// every separate piece of the mesh that moves wholly with the hand bone, and the mesh is drawn without it.
+    /// The things modelled in the characters' hands (toolbox, bag, notebook, magnifier, lantern) are not
+    /// wanted (GDD 26.18): players come with empty hands. In the Low copies they are joined into the one
+    /// skinned mesh: there it is every separate piece of the mesh that moves wholly with a hand bone.
     /// </summary>
-    public class HandProps
+    public static class HandProps
     {
-        readonly SkinnedMeshRenderer skin;
-        readonly Mesh whole;
-        readonly int both;
-        int hidden;
+        static readonly Dictionary<Mesh, Mesh> without = new Dictionary<Mesh, Mesh>();
 
-        static readonly Dictionary<(Mesh, int), Mesh> without = new Dictionary<(Mesh, int), Mesh>();
-        static readonly Dictionary<Mesh, int[]> sideOf = new Dictionary<Mesh, int[]>();
-
-        public HandProps(SkinnedMeshRenderer skin)
+        /// <summary>Takes them off a fresh body, before anything of the game's is put in its hands.</summary>
+        public static void Remove(GameObject root)
         {
-            this.skin = skin;
-            whole = skin.sharedMesh;
-            foreach (int s in Sides()) both |= s;
-        }
-
-        /// <summary>1: some piece is the left hand's, 2: the right's.</summary>
-        public int Has { get { return both; } }
-
-        public string Describe()
-        {
-            int l = 0, r = 0;
-            foreach (int s in Sides()) { if (s == 1) l++; else if (s == 2) r++; }
-            return skin.name + ": " + l + " left, " + r + " right, of " + whole.vertexCount;
-        }
-
-        /// <summary>Hides the left hand's things (1), the right's (2) or both (3).</summary>
-        public void Hide(int which)
-        {
-            which &= both;
-            if (which == hidden) return;
-            hidden = which;
-            if (which == 0) { skin.sharedMesh = whole; return; }
-            if (!without.TryGetValue((whole, which), out var mesh))
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+                if (InHand(r.transform)) r.gameObject.SetActive(false);
+            foreach (var skin in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                mesh = Object.Instantiate(whole);
-                mesh.name = whole.name + " (hands free)";
-                var side = Sides();
-                for (int part = 0; part < whole.subMeshCount; part++)
+                var whole = skin.sharedMesh;
+                if (!without.TryGetValue(whole, out var mesh))
                 {
-                    var kept = new List<int>();
-                    var t = whole.GetIndices(part);
-                    for (int i = 0; i + 2 < t.Length; i += 3)
-                        if ((side[t[i]] & which) == 0) { kept.Add(t[i]); kept.Add(t[i + 1]); kept.Add(t[i + 2]); }
-                    mesh.SetIndices(kept, MeshTopology.Triangles, part, false);
+                    var inHand = InHand(skin);
+                    without[whole] = mesh = System.Array.IndexOf(inHand, true) < 0 ? whole : Without(whole, inHand);
                 }
-                without[(whole, which)] = mesh;
+                skin.sharedMesh = mesh;
             }
-            skin.sharedMesh = mesh;
         }
 
-        /// <summary>Each vertex: 1 or 2 if it belongs to a thing in the left or right hand.</summary>
-        int[] Sides()
+        static bool InHand(Transform t)
         {
-            if (sideOf.TryGetValue(whole, out var side)) return side;
+            for (; t != null; t = t.parent) if (t.name.EndsWith(":LeftHand") || t.name.EndsWith(":RightHand")) return true;
+            return false;
+        }
+
+        static Mesh Without(Mesh whole, bool[] inHand)
+        {
+            var mesh = Object.Instantiate(whole);
+            mesh.name = whole.name + " (hands free)";
+            for (int part = 0; part < whole.subMeshCount; part++)
+            {
+                var kept = new List<int>();
+                var t = whole.GetIndices(part);
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                    if (!inHand[t[i]]) { kept.Add(t[i]); kept.Add(t[i + 1]); kept.Add(t[i + 2]); }
+                mesh.SetIndices(kept, MeshTopology.Triangles, part, false);
+            }
+            return mesh;
+        }
+
+        /// <summary>Each vertex: whether it belongs to a thing in a hand.</summary>
+        static bool[] InHand(SkinnedMeshRenderer skin)
+        {
+            var whole = skin.sharedMesh;
             var places = whole.vertices;
             var weights = whole.boneWeights;
-            side = new int[places.Length];
-            sideOf[whole] = side;
-            if (weights.Length != places.Length) return side;
+            var inHand = new bool[places.Length];
+            if (weights.Length != places.Length) return inHand;
             // Pieces: joined by triangles, and by lying at the same place.
             var piece = new int[places.Length];
             var first = new Dictionary<Vector3, int>();
@@ -91,16 +80,16 @@ namespace Haunted.Game
                     piece[Top(t[i + 2])] = Top(t[i]);
                 }
             }
-            var of = new Dictionary<int, int>();
+            var of = new Dictionary<int, bool>();
             for (int i = 0; i < piece.Length; i++)
             {
                 string bone = skin.bones[weights[i].boneIndex0].name;
-                int s = weights[i].weight0 < 0.99f ? 0 : bone.EndsWith("LeftHand") ? 1 : bone.EndsWith("RightHand") ? 2 : 0;
+                bool s = weights[i].weight0 >= 0.99f && (bone.EndsWith(":LeftHand") || bone.EndsWith(":RightHand"));
                 int top = Top(i);
-                of[top] = of.TryGetValue(top, out int was) ? was & s : s;
+                of[top] = s && (!of.TryGetValue(top, out bool was) || was);
             }
-            for (int i = 0; i < piece.Length; i++) side[i] = of[Top(i)];
-            return side;
+            for (int i = 0; i < piece.Length; i++) inHand[i] = of[Top(i)];
+            return inHand;
         }
     }
 }

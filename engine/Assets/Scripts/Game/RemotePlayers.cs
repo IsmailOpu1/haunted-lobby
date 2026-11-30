@@ -41,7 +41,9 @@ namespace Haunted.Game
             var c = art != null ? art.Of(character) : null;
             var source = c == null ? null : low && c.low != null ? c.low : c.model;
             if (source == null) return null;
-            return FromModel(source, character + (low ? " (Low)" : ""), heightM);
+            var body = FromModel(source, character + (low ? " (Low)" : ""), heightM);
+            if (body != null) HandProps.Remove(body.Root);
+            return body;
         }
 
         /// <summary>A fresh body of any model on the players' skeleton (the ghost's too), with the shared clips; null without the clips.</summary>

@@ -122,9 +122,13 @@ namespace Haunted.Editor
             s.Pose = BodyPose.Make(s.Body.Root.transform, id);
             s.Torch = BodyTorch.Make(id, s.Pose.TorchAt)?.Root;
             if (s.Torch == null) throw new System.Exception("no torch for " + id);
-            if (low)
-                foreach (var r in s.Body.Root.GetComponentsInChildren<SkinnedMeshRenderer>())
-                    Debug.Log("BodyCheck note: in " + s.Who + "'s hands: " + new HandProps(r).Describe());
+            // Empty hands: nothing of the model's own is drawn in them (the torch is the game's).
+            foreach (var r in s.Body.Root.GetComponentsInChildren<MeshRenderer>())
+                if (!r.transform.IsChildOf(s.Torch.transform) && (r.transform.IsChildOf(s.B["LeftHand"]) || r.transform.IsChildOf(s.B["RightHand"]))) throw new System.Exception(s.Who + " still holds " + r.name);
+            var art = CharacterArt.Load().Of(id);
+            int Triangles(GameObject g) { int n = 0; foreach (var r in g.GetComponentsInChildren<SkinnedMeshRenderer>(true)) n += r.sharedMesh.triangles.Length / 3; return n; }
+            Debug.Log("BodyCheck note: " + s.Who + " put away " + (Triangles(low ? art.low : art.model) - Triangles(s.Body.Root)) + " skinned triangles and " +
+                s.Body.Root.GetComponentsInChildren<MeshRenderer>(true).Count(r => !r.gameObject.activeSelf && (r.transform.IsChildOf(s.B["LeftHand"]) || r.transform.IsChildOf(s.B["RightHand"])) && !r.transform.IsChildOf(s.Torch.transform)) + " pieces");
             s.Lighter = new Lighter(s.Pose.LighterAt);
             s.Lighter.InHand();
             return s;
