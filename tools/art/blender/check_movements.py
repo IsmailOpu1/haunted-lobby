@@ -99,7 +99,6 @@ PAIRS = [("L", ("body", "r")), ("R", ("body", "l")), ("L", ("R", "torch")), ("th
 
 # A mistake put in on purpose must be found: the left hand moved into the chest.
 first = np.array(data[1])
-first[:, 0] *= -1
 hand = watch["L"]
 moved = first[hand] - first[hand].mean(0) + first[bones == "Spine2"].mean(0)
 if depth(tree(("body", "r"), first), tree(("body", "l", "r"), first), moved).max() < 0.03:
@@ -114,8 +113,6 @@ for f, shown in enumerate(info["frames"]):
     if f % STEP and f:
         continue
     v = np.array(data[f])
-    # Unity is left-handed: mirrored, so that every triangle's normal looks outward as Blender counts it.
-    v[:, 0] *= -1
     trees = {}
     for who, into in PAIRS:
         ids = watch[who]
