@@ -142,10 +142,10 @@ began = Date.now();
 room.send("debug", { freezeClock: true });
 for (;;) {
   room.send("debug", { giveTask: "task-letter" });
-  room.send("debug", { teleport: { x: -20.1, z: -0.7 } });
+  room.send("debug", { teleport: { x: -20.5, z: -0.8 } });
   await pause(0.5);
   if (!state().flashlightOn) send("flashlight");
-  const facing = turn(-19.2, -2.4);
+  const facing = turn(-18.7, -2.5);
   await look(facing, 0);
   note("torch");
   await look(facing, 0.9, 1);
@@ -175,8 +175,8 @@ for (;;) {
   send("hold", { what: "" });
   note("put it away");
   await pause(1.5);
-  await walk(-20.1, -0.7);
-  await look(turn(-19.2, -2.4), 0);
+  await walk(-20.5, -0.8);
+  await look(turn(-18.7, -2.5), 0);
   await pause(2);
   note("again");
 }

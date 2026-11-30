@@ -796,8 +796,12 @@ namespace Haunted.Game
                 float along = flat.sqrMagnitude > 1e-4f ? Mathf.Max(0, Vector2.Dot(to, flat) / flat.sqrMagnitude) : 0;
                 var body = new Vector3(feet.x, Mathf.Clamp(ray.GetPoint(along).y, feet.y, feet.y + tall), feet.z);
                 float ahead = Vector3.Dot(body - ray.origin, ray.direction);
-                if (ahead <= 0 || (ray.GetPoint(ahead) - body).magnitude > InBeamM) continue;
-                nearest = Mathf.Min(nearest, Mathf.Max(0.1f, ahead - radius * 0.5f));
+                if (ahead <= 0) continue;
+                // Off to the side they count for less, to nothing at the edge of the light: nothing steps as they walk through it.
+                float edge = ahead * Mathf.Tan((float)coneHalfAngleDeg * Mathf.Deg2Rad) + radius;
+                float off = Mathf.InverseLerp(Mathf.Min(InBeamM, edge * 0.9f), edge, (ray.GetPoint(ahead) - body).magnitude);
+                if (off >= 1) continue;
+                nearest = Mathf.Min(nearest, Mathf.Max(0.1f, ahead - radius * 0.5f) / (1 - off * off));
             }
             return nearest;
         }
