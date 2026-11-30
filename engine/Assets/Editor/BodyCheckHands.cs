@@ -300,7 +300,7 @@ namespace Haunted.Editor
                 () => { var w = Holding(s, "lighter", 0); From(w, "idle"); s.Pose.Hand.Give("lighter", new Vector3(0, 1.06f, 0.52f), 0.54f); Run(w, "idle", 0.52f); },
                 () => { var w = Holding(s, "lighter", 0); From(w, "idle"); w.Thing = ""; Run(w, "idle", 0.32f); },
                 () => { var w = Holding(s, "lighter", 0); From(w, "idle"); s.Pose.Scare(1, 1, false, 0); Run(w, "idle", 0.15f); },
-                () => { From(none, "idle"); s.Pose.Scare(1, 0, true, 0); Run(none, "idle", 0.15f); },
+                () => { From(none, "idle"); s.Pose.Scare(1, 0, true, 0); Run(none, "idle", 0.4f); },
             };
             for (int third = 0; third < 3; third++)
             {

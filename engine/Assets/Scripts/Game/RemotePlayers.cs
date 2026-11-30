@@ -1087,7 +1087,7 @@ namespace Haunted.Game
                 if (v.State.Character != v.ModelCharacter || (v.Model != null && v.ModelLow != low)) UseCharacter(v, v.State.Character, low);
                 MeasureSpeed(v, pos, dt);
                 Animate(v, b.Crouching, dt);
-                Fade(v, dt);
+                Fade(v, camera, dt);
             }
         }
 
@@ -1198,7 +1198,11 @@ namespace Haunted.Game
         }
 
         /// <summary>Eases the name and colour toward what you can see (remotePlayers.ts fade).</summary>
-        void Fade(View v, float dt)
+        /// <summary>White clothes an arm's length from your own torch glare: how dark they go there, and from how near.</summary>
+        static readonly Dictionary<string, float> GlareDim = new Dictionary<string, float> { { "nurse", 0.4f }, { "journalist", 0.7f }, { "caretaker", 0.7f } };
+        const float GlareFarM = 2.4f, GlareNearM = 0.7f;
+
+        void Fade(View v, Camera camera, float dt)
         {
             v.Reveal += (v.RevealTarget - v.Reveal) * (1 - Mathf.Exp(-RevealFadePerSec * dt));
             bool dead = v.State.Health == "dead";
@@ -1206,7 +1210,10 @@ namespace Haunted.Game
             var own = Coords.ParseColor(v.State.Colour, shadow);
             v.PlainMaterial.color = dead ? Shapes.Hex(DeadColour) : Color.Lerp(shadow.linear, own.linear, v.Reveal).gamma;
             // A model keeps its own colours when recognised and falls to a shadow when not (GDD 22.2).
-            if (v.Model != null) v.Model.Tint(dead ? Shapes.Hex(DeadColour) : Color.Lerp(shadow.linear, Color.white, v.Reveal).gamma);
+            float glare = 1;
+            if (camera != null && v.ModelCharacter != null && GlareDim.TryGetValue(v.ModelCharacter, out float most))
+                glare = Mathf.Lerp(most, 1, Mathf.InverseLerp(GlareNearM, GlareFarM, Vector3.Distance(camera.transform.position, v.Head.position)));
+            if (v.Model != null) v.Model.Tint(((dead ? Shapes.Hex(DeadColour) : Color.Lerp(shadow.linear, Color.white, v.Reveal).gamma).linear * glare).gamma);
             v.LabelMaterial.SetFloat("_Opacity", v.Reveal);
             v.Label.SetActive(v.Reveal > 0.02f && v.LabelPicture != null);
         }
