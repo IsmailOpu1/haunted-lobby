@@ -136,6 +136,7 @@ namespace Haunted.Editor
             var full = CharacterBody.FromModel(low && art.low != null ? art.low : art.model, "whole", 1.8f);
             Debug.Log("BodyCheck note: " + s.Who + " put away " + (Triangles(full.Root) - Triangles(s.Body.Root)) + " skinned triangles and " +
                 s.Body.Root.GetComponentsInChildren<MeshRenderer>(true).Count(r => !r.gameObject.activeSelf && (r.transform.IsChildOf(s.B["LeftHand"]) || r.transform.IsChildOf(s.B["RightHand"])) && !r.transform.IsChildOf(s.Torch.transform)) + " pieces");
+            Debug.Log("BodyCheck note: " + s.Who + " " + s.Pose.Shape);
             Object.DestroyImmediate(full.Root);
             s.Lighter = new Lighter(s.Pose.LighterAt);
             s.Lighter.InHand();
