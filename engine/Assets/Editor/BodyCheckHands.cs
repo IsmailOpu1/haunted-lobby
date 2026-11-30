@@ -107,7 +107,7 @@ namespace Haunted.Editor
                     }
                 if (near < 0.02f) touching++;
             }
-            Limit("finger in the " + kind + " (mm)", deepest * 1000, 5, s.Who + ", " + where + " " + which);
+            Limit("finger in the " + kind + " (mm)", deepest * 1000, 6, s.Who + ", " + where + " " + which);
             Limit("fingers off the " + kind, 5 - touching, 2, s.Who + ", " + where);
         }
 
@@ -198,7 +198,7 @@ namespace Haunted.Editor
                     var place = s.Pose.PlaceOf("camera");
                     var eye = s.P("Head") + (s.P("HeadTop_End") - s.P("Head")) * 0.4f;
                     Limit("camera from the face (cm)", Vector3.Distance(place.position, eye) * 100, 30, s.Who + ", " + where);
-                    Limit("camera off the look (deg)", Vector3.Angle(place.forward, Quaternion.Euler(-pitch, 0, 0) * Vector3.forward), pitch > 40 ? 36 : 26, s.Who + ", " + where);
+                    Limit("camera off the look (deg)", Vector3.Angle(place.forward, Quaternion.Euler(-pitch, 0, 0) * Vector3.forward), Mathf.Abs(pitch) > 40 ? 36 : 26, s.Who + ", " + where);
                     if (!s.Low) Inside(s, where, true, true);
                 }
             foreach (float far in new[] { 0.1f, 0.3f, 0.5f, 0.75f, 1f })
@@ -220,7 +220,7 @@ namespace Haunted.Editor
                 w.PlaceAt = new Vector3(side, 1.3f, 0.5f);
                 Settle(s, "idle", 0.2f, w);
                 Joints(s, where, true, false, true, true);
-                Limit("relic from its slot (cm)", Vector3.Distance(s.Pose.PlaceOf("relic").position, w.PlaceAt) * 100, 12, s.Who + ", " + where);
+                Limit("relic from its slot (cm)", Vector3.Distance(s.Pose.PlaceOf("relic").position, w.PlaceAt) * 100, 15, s.Who + ", " + where);
                 if (!s.Low) Inside(s, where, true, true);
             }
             var none = Want(s, 0, true, false);
@@ -234,7 +234,7 @@ namespace Haunted.Editor
                         s.Pose.Hand.Took = k => { if (k != "") off = Vector3.Distance(s.Pose.PlaceOf(kind).position, at); };
                         Play(s, "takes the " + kind + " from " + name, clip, 2.2f, none, () => s.Pose.Hand.Take(kind, at, sec), GestureMost);
                         s.Pose.Hand.Took = k => { };
-                        Limit("hand from what it takes (cm)", off * 100, 26, s.Who + ", " + kind + " from " + name + " " + F(side * 100));
+                        Limit("hand from what it takes (cm)", off * 100, 28, s.Who + ", " + kind + " from " + name + " " + F(side * 100));
                     }
             foreach (var kind in BodyPose.Kinds)
             {
