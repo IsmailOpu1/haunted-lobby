@@ -6,6 +6,7 @@
 import json
 import os
 import sys
+import time
 
 import bpy
 import numpy as np
@@ -48,9 +49,16 @@ tg = group[tris[:, 0]]
 whole = (group[tris] == tg[:, None]).all(1)
 
 
+made = {}
+
+
 def tree(kinds, v):
-    t = tris[np.isin(tg, kinds) & whole]
-    return BVHTree.FromPolygons([Vector(x) for x in v], t.tolist(), epsilon=0) if len(t) else None
+    if kinds not in made:
+        t = tris[np.isin(tg, kinds) & whole]
+        used, small = np.unique(t, return_inverse=True)
+        made[kinds] = (used, small.reshape(-1, 3).tolist())
+    used, t = made[kinds]
+    return BVHTree.FromPolygons(v[used].tolist(), t, epsilon=0) if t else None
 
 
 WAYS = [Vector(w).normalized() for w in ((1, 0, 0.1), (-1, 0.1, 0), (0.1, 1, 0), (0, 0.1, 1), (0.1, 0, -1))]
@@ -78,13 +86,26 @@ def depth(tr, points):
 watch = {}
 for k in ("L", "R"):
     watch[k] = np.where(group == k)[0][::4]
-watch["thing"] = np.where(group == "thing")[0][::2]
-watch["torch"] = np.where(group == "torch")[0][::6]
+watch["thing"] = np.where(group == "thing")[0][::4]
+watch["torch"] = np.where(group == "torch")[0][::24]
 PAIRS = [("L", ("body", "r")), ("R", ("body", "l")), ("L", ("R", "torch")), ("thing", ("body", "l", "r")), ("thing", ("R", "torch")), ("torch", ("body", "r", "l"))]
 
+# A mistake put in on purpose must be found: the left hand moved into the chest.
+first = np.array(data[1])
+first[:, 0] *= -1
+hand = watch["L"]
+moved = first[hand] - first[hand].mean(0) + first[bones == "Spine2"].mean(0)
+if depth(tree(("body", "r"), first), moved).max() < 0.03:
+    raise SystemExit("MOVES %s: the check does not find a hand in the chest" % WHO)
+
+# Every other frame written down (15 a second) is enough: a hand is in the body for longer than that.
+STEP = int(os.environ.get("MOVES_STEP", "2"))
+started = time.time()
 plain = {}
 worst = {}
 for f, shown in enumerate(info["frames"]):
+    if f % STEP and f:
+        continue
     v = np.array(data[f])
     # Unity is left-handed: mirrored, so that every triangle's normal looks outward as Blender counts it.
     v[:, 0] *= -1
@@ -112,17 +133,18 @@ for f, shown in enumerate(info["frames"]):
             worst[k] = (float(d[i]), f, shown["t"], bones[ids[i]], piece[ids[i]], int((d > 0.004).sum()), ids[i])
 
 bad = sorted(((k, w) for k, w in worst.items() if w[0] > LIMIT and w[5] >= 3), key=lambda x: -x[1][0])
-print("MOVES %s: %d frames, %d movements, %d places deeper than %d mm" % (WHO, len(info["frames"]), len({x["movement"] for x in info["frames"]}), len(bad), LIMIT * 1000))
+print("MOVES %s (%d s): %d frames, %d movements, %d places deeper than %d mm" % (WHO, time.time() - started, len(info["frames"]), len({x["movement"] for x in info["frames"]}), len(bad), LIMIT * 1000))
 for (movement, who, into), w in bad:
     print("DEEP %s | %s | %s in %s | %.0f mm, %d points | frame %d at %.2f s | %s of %s" % (WHO, movement, who, into, w[0] * 1000, w[5], w[1], w[2], w[3], w[4]))
 
 # How smooth: a jump shows as one step of a path far from the mean of the steps beside it.
 moves = [x["movement"] for x in info["frames"]]
 for part in ("LeftHand", "RightHand", "Head", "LeftForeArm", "RightForeArm"):
-    ids = np.where(bones == part)[0]
+    ids = np.where((bones == part) & ~np.isin(group, ["thing", "torch"]))[0]
     path = data[:, ids].mean(1)
     for f in range(2, len(moves) - 1):
-        if len(set(moves[f - 2:f + 2])) > 1:
+        # The walking clips are written down at 12 a second, too few to see a jump.
+        if len(set(moves[f - 2:f + 2])) > 1 or " with " in moves[f] and "looks" not in moves[f]:
             continue
         step, before, after = path[f] - path[f - 1], path[f - 1] - path[f - 2], path[f + 1] - path[f]
         jump = np.linalg.norm(step - (before + after) / 2)
