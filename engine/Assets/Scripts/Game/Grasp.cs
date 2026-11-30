@@ -29,7 +29,7 @@ namespace Haunted.Game
         public static Shape Of(string kind)
         {
             if (kind == "salt") return new Shape { Half = new Vector3(0.034f, 0.045f, 0.034f), Round = true };
-            if (kind == "camera") return new Shape { Half = new Vector3(0.062f, 0.04f, 0.026f), Lower = 4, Outward = 38 };
+            if (kind == "camera") return new Shape { Half = new Vector3(0.062f, 0.04f, 0.026f), Lower = 0, Outward = 38 };
             return new Shape { Half = Vector3.one * 0.045f, Tray = true };
         }
 

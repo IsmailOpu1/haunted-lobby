@@ -567,8 +567,8 @@ namespace Haunted.Game
                     carry = new Vector3(-0.06f, -0.36f, 0.3f);
                     break;
                 case "eye":
-                    tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 36), 0, 0);
-                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.5f) * new Vector3(-0.05f, 0.08f, 0.25f);
+                    tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 18), 0, 0);
+                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.05f, 0.08f, 0.25f);
                     return;
                 case "pour":
                     float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);
@@ -635,7 +635,8 @@ namespace Haunted.Game
             a.Upper.rotation = Quaternion.AngleAxis(a.Side * SwingOutDeg * Mathf.Sin(Mathf.PI * Mathf.Sqrt(Mathf.Max(0, share))), forward) * a.Upper.rotation;
             a.Upper.localRotation = Quaternion.Slerp(u, a.Upper.localRotation, share);
             a.Fore.localRotation = Quaternion.Slerp(f, a.Fore.localRotation, share);
-            a.Hand.localRotation = Quaternion.Slerp(h, a.Hand.localRotation, share);
+            // The hand turns over last: beside the leg there is no room to.
+            a.Hand.localRotation = Quaternion.Slerp(h, a.Hand.localRotation, share * share);
         }
 
         Vector3 eyes;
