@@ -61,25 +61,35 @@ def tree(kinds, v):
     return BVHTree.FromPolygons(v[used].tolist(), t, epsilon=0) if t else None
 
 
-WAYS = [Vector(w).normalized() for w in ((1, 0, 0.1), (-1, 0.1, 0), (0.1, 1, 0), (0, 0.1, 1), (0.1, 0, -1))]
+ARM = tris[np.isin(tg, ("R", "r", "torch", "body"))]
+SOLID = tris[np.isin(tg, ("body", "l", "r"))]
 
 
-def depth(tr, points):
+def winding(points, t):
+    """How many times the skin goes round each point: clothes are open at the neck, hem and sleeves, so no single ray tells."""
+    out = np.zeros(len(points))
+    for i, p in enumerate(points):
+        a, b, c = t[0] - p, t[1] - p, t[2] - p
+        la, lb, lc = np.sqrt((a * a).sum(1)), np.sqrt((b * b).sum(1)), np.sqrt((c * c).sum(1))
+        num = (a * np.cross(b, c)).sum(1)
+        den = la * lb * lc + (a * b).sum(1) * lc + (b * c).sum(1) * la + (c * a).sum(1) * lb
+        out[i] = 2 * np.arctan2(num, den).sum() / (4 * np.pi)
+    return np.abs(out)
+
+
+def depth(tr, points, v, solid):
     """How deep each point is under the nearest skin (0: outside)."""
     out = np.zeros(len(points))
     for i, p in enumerate(points):
         q = Vector(p)
-        at, normal, _, d = tr.find_nearest(q, 0.12)
-        if at is None or (q - at).dot(normal) >= 0:
-            continue
-        # Really inside: most ways out of there cross a skin from behind.
-        hits = 0
-        for way in WAYS:
-            a, m, _, _ = tr.ray_cast(q, way, 1.0)
-            if a is not None and m.dot(way) > 0:
-                hits += 1
-        if hits >= 4:
+        at, normal, _, d = tr.find_nearest(q, 0.15)
+        if at is not None and (q - at).dot(normal) < 0:
             out[i] = d
+    # Only what would count is worth the sum over every triangle.
+    sure = np.where(out > 0.004)[0]
+    if len(sure):
+        corner = (v[solid[:, 0]], v[solid[:, 1]], v[solid[:, 2]])
+        out[sure[winding(points[sure], corner) < 0.55]] = 0
     return out
 
 
@@ -95,7 +105,7 @@ first = np.array(data[1])
 first[:, 0] *= -1
 hand = watch["L"]
 moved = first[hand] - first[hand].mean(0) + first[bones == "Spine2"].mean(0)
-if depth(tree(("body", "r"), first), moved).max() < 0.03:
+if depth(tree(("body", "r"), first), moved, first, SOLID).max() < 0.03:
     raise SystemExit("MOVES %s: the check does not find a hand in the chest" % WHO)
 
 # Every other frame written down (15 a second) is enough: a hand is in the body for longer than that.
@@ -121,7 +131,7 @@ for f, shown in enumerate(info["frames"]):
         if trees[into] is None:
             continue
         d = np.zeros(len(ids))
-        d[live] = depth(trees[into], pts[live])
+        d[live] = depth(trees[into], pts[live], v, ARM if "torch" in into else SOLID)
         if f == 0:
             plain[(who, into)] = d > 0.002
             continue
