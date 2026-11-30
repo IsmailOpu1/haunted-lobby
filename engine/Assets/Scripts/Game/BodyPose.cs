@@ -65,6 +65,9 @@ namespace Haunted.Game
             /// <summary>How the forearm and the hand were bent last frame: they turn over no faster than an arm can.</summary>
             public Quaternion LastFore, LastHand;
             public bool Moved;
+            /// <summary>How far it is now turned out of the body's way (degrees), as the clip has it and between that and a thing.</summary>
+            public float Out, OutAgain;
+            public Transform Thumb;
         }
 
         struct Solved { public Quaternion Upper, Fore, Hand; public float Cost, Flex, SideBend, Twist, Elbow; public Vector3 Wrist; }
@@ -212,7 +215,7 @@ namespace Haunted.Game
 
         Arm MakeArm(Dictionary<string, Transform> bones, string side, float sign)
         {
-            var a = new Arm { Side = sign, Upper = bones[side + "Arm"], Fore = bones[side + "ForeArm"], Hand = bones[side + "Hand"] };
+            var a = new Arm { Side = sign, Upper = bones[side + "Arm"], Fore = bones[side + "ForeArm"], Hand = bones[side + "Hand"], Thumb = bones[side + "HandThumb3"] };
             foreach (var kv in bones) if (kv.Key.StartsWith(side + "Hand") && kv.Key != side + "Hand" && !kv.Key.EndsWith("4")) a.Fingers.Add(kv.Value);
             var back = Quaternion.Inverse(root.rotation);
             a.UpperRest = back * a.Upper.rotation;
@@ -317,14 +320,14 @@ namespace Haunted.Game
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
         const float ArmDegPerSec = 850, ElbowAcross = 0.14f, SoftReach = 0.1f, SwingOutDeg = 29, StartAside = 0.16f, HangStartDeg = 15, HangReachDeg = 5;
-        const float IntoBodyM = 0.014f, ForeAt = 0.35f, KeepOutMaxDeg = 25, WristThick = 0.03f, KnucklesThick = 0.03f, KnucklesAt = 0.35f;
+        const float IntoBodyM = 0.008f, ForeAt = 0.35f, KeepOutMaxDeg = 25, WristThick = 0.03f, KnucklesThick = 0.03f, KnucklesAt = 0.35f, ThumbThick = 0.02f, KeepOutPerSec = 16;
 
         static float Sq(float x) { return x * x; }
 
         /// <summary>An arm no thing takes anywhere: where the clip has it in the body or a leg, it goes out to the side as far as it must.</summary>
-        void KeepOut(Arm a, float share)
+        void KeepOut(Arm a, float share, float dt, ref float turned)
         {
-            if (share <= 0) return;
+            if (share <= 0) { turned = 0; return; }
             var way = faces * Vector3.right * a.Side;
             float most = 0;
             Vector3 shoulder = a.Upper.position, elbow = a.Fore.position, wrist = a.Hand.position, fore = wrist - elbow;
@@ -337,7 +340,9 @@ namespace Haunted.Game
             At(elbow + fore * ForeAt, a.Thick);
             At(wrist, WristThick);
             At(wrist + fore * KnucklesAt, KnucklesThick);
-            a.Upper.rotation = Quaternion.AngleAxis(a.Side * Mathf.Min(KeepOutMaxDeg, most * Mathf.Rad2Deg) * share, faces * Vector3.forward) * a.Upper.rotation;
+            At(a.Thumb.position, ThumbThick);
+            turned = Mathf.Lerp(turned, Mathf.Min(KeepOutMaxDeg, most * Mathf.Rad2Deg), dt > 0 ? 1 - Mathf.Exp(-KeepOutPerSec * dt) : 1);
+            a.Upper.rotation = Quaternion.AngleAxis(a.Side * turned * share, faces * Vector3.forward) * a.Upper.rotation;
         }
 
         delegate void Aim(float roll, out Vector3 wrist, out Quaternion hand);
@@ -365,7 +370,7 @@ namespace Haunted.Game
             }
             aim(a.Roll, out w, out h);
             var best = Solve(a, w, h, a.Swivel);
-            for (float step = 1.5f; step > 0.2f; step /= 2)
+            for (float step = 2.5f; step > 0.2f; step /= 2)
             {
                 float r0 = a.Roll, s0 = a.Swivel;
                 for (int k = 0; k < 4; k++)
@@ -495,8 +500,8 @@ namespace Haunted.Game
             // An empty hand hangs a little further out while the back jerks or turns: clear of an apron or a wide trouser leg.
             right.Upper.rotation = Quaternion.AngleAxis(right.Side * (HangStartDeg * jump + HangReachDeg * Hand.Share * all) * (1 - pointing), face * Vector3.forward) * right.Upper.rotation;
             left.Upper.rotation = Quaternion.AngleAxis(left.Side * HangStartDeg * jump * (1 - Hand.Share), face * Vector3.forward) * left.Upper.rotation;
-            KeepOut(right, 1 - pointing);
-            KeepOut(left, 1);
+            KeepOut(right, 1 - pointing, dt, ref right.Out);
+            KeepOut(left, 1, dt, ref left.Out);
             if (gripRight > 0) Fingers(right, holds["torch"], Ease(gripRight));
             if (pointing > 0)
             {
@@ -530,7 +535,7 @@ namespace Haunted.Game
                     h = HandFor(torch, beam * Quaternion.AngleAxis(roll, Vector3.forward));
                 });
                 Put(right, s, pointing, face * Vector3.forward, 0);
-                KeepOut(right, 4 * pointing * (1 - pointing));
+                KeepOut(right, 4 * pointing * (1 - pointing), dt, ref right.OutAgain);
             }
             else { right.Known = false; Beam = face * Quaternion.Euler(-w.PitchDeg, 0, 0); }
 
@@ -566,7 +571,7 @@ namespace Haunted.Game
                 });
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
                 Put(left, s, used, face * Vector3.forward, dt);
-                KeepOut(left, 4 * used * (1 - used));
+                KeepOut(left, 4 * used * (1 - used), dt, ref left.OutAgain);
             }
             else left.Known = left.Moved = false;
         }
