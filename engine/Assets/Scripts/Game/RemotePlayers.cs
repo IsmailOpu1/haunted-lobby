@@ -188,6 +188,8 @@ namespace Haunted.Game
             public Vector3 Step;
             public Work Job;
             public bool Reaching, Kneeling, WasKneeling;
+            /// <summary>How high the name is drawn from (metres).</summary>
+            public float NameAt;
             public Vector3 ReachAt;
             public double LitAt;
             /// <summary>The flame on their lighter's wick.</summary>
@@ -227,6 +229,7 @@ namespace Haunted.Game
         const int DeadColour = 0x1a1a1c;
         const float RevealFadePerSec = 6;
         const float LabelAboveHeadM = 0.35f;
+        const float NamePerSec = 8;
         const int EyeColour = 0xff2a1a;
         const float EyeRadiusM = 0.035f, EyeApartM = 0.08f;
         /// <summary>Where the red eyes sit in front of the head's centre, on a character model.</summary>
@@ -713,7 +716,10 @@ namespace Haunted.Game
                     v.Plain.transform.localPosition = new Vector3(0, height / 2 * crouch, 0);
                     v.Head.localPosition = new Vector3(0, b.Crouching ? crouchEyeHeight : eyeHeight, 0);
                 }
-                v.Label.transform.localPosition = new Vector3(0, (v.Kneeling ? crouchEyeHeight : v.Head.localPosition.y) + LabelAboveHeadM, 0);
+                // The name goes down and up with the body, not at once.
+                float over = v.Kneeling ? crouchEyeHeight : v.Head.localPosition.y;
+                v.NameAt = v.Reveal > 0 ? Mathf.Lerp(v.NameAt, over, 1 - Mathf.Exp(-dt * NamePerSec)) : over;
+                v.Label.transform.localPosition = new Vector3(0, v.NameAt + LabelAboveHeadM, 0);
                 if (camera != null) v.Label.transform.rotation = camera.transform.rotation;
                 v.Eyes.SetActive(now < v.EyesUntil);
                 if (v.Held != null) v.Held.transform.localPosition = new Vector3(RemoteHeldAt.x, RemoteHeldAt.y * (b.Crouching ? crouchEyeHeight / eyeHeight : 1), RemoteHeldAt.z);

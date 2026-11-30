@@ -100,7 +100,7 @@ async function burn() {
     const t = clock - start;
     const caught = l.heat >= 1;
     if (!caught) {
-      const a = aim(-sway());
+      const a = aim(sway());
       const k = Math.min(1, dt * 6);
       me.yaw += Math.atan2(Math.sin(a.yaw - me.yaw), Math.cos(a.yaw - me.yaw)) * k;
       me.pitch += (a.pitch - me.pitch) * k;
@@ -119,6 +119,8 @@ async function burn() {
       ended = true;
       send("taskDone", { stationId: "task-letter" });
     }
+    // For testing: knocked down in the middle of it.
+    if (env.FRIEND_DOWN && l.heat > 0.4) return room.send("debug", { down: true });
     if (t > 40) {
       send("taskCancel");
       break;
