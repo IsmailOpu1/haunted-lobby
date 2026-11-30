@@ -30,9 +30,11 @@ namespace Haunted.Editor
                 {
                     Settle(s, some[i].clip, some[i].share, some[i].w);
                     for (int k = 0; k < 5; k++) s.Lighter.Update(0.2f, some[i].w.Work);
+                    var b = Bake(s);
                     int x = 0;
                     foreach (var from in new[] { new Vector3(0.1f, 0.05f, 1), new Vector3(1, 0.1f, 0.15f), new Vector3(-1, 0.1f, 0.15f), new Vector3(0.5f, 0.25f, -1) })
                         sheet.SetPixels(W * x++, H * (some.Count - 1 - i), W, H, Shot(new Vector3(0, 0.93f, 0.12f), from, 2.05f, 4));
+                    Unbake(s, b);
                 }
                 Save(sheet, s.Id + "-" + (half + 1));
             }
@@ -42,9 +44,11 @@ namespace Haunted.Editor
                 Settle(s, row == 2 ? "crouch-idle" : "idle", 0.15f, row == 2 ? work : Want(s, 0, true, true));
                 for (int k = 0; k < 5; k++) s.Lighter.Update(0.2f, row == 2);
                 var at = row == 0 ? s.Pose.TorchAt.position : s.Pose.LighterAt.position + Vector3.up * 0.02f;
+                var b = Bake(s);
                 int x = 0;
                 foreach (var from in new[] { new Vector3(0.15f, 0.2f, 1), new Vector3(1, 0.1f, 0.2f), new Vector3(-1, 0.1f, 0.2f), new Vector3(0.1f, 1, 0.1f) })
                     hands.SetPixels(W * x++, H * (2 - row), W, H, Shot(at, from, 0.42f, 0.5f));
+                Unbake(s, b);
             }
             Save(hands, s.Id + "-hands");
         }
@@ -54,6 +58,31 @@ namespace Haunted.Editor
             t.Apply();
             File.WriteAllBytes(Path.Combine(folder, name + ".png"), t.EncodeToPNG());
             Object.DestroyImmediate(t);
+        }
+
+        /// <summary>The editor draws a skinned body as it was a frame ago: for a picture it is baked as it is now.</summary>
+        static List<GameObject> Bake(Subject s)
+        {
+            var made = new List<GameObject>();
+            foreach (var r in s.Body.Root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var go = new GameObject("Baked");
+                var m = new Mesh();
+                r.BakeMesh(m, true);
+                go.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation);
+                go.transform.localScale = r.transform.lossyScale;
+                go.AddComponent<MeshFilter>().sharedMesh = m;
+                go.AddComponent<MeshRenderer>().sharedMaterials = r.sharedMaterials;
+                r.enabled = false;
+                made.Add(go);
+            }
+            return made;
+        }
+
+        static void Unbake(Subject s, List<GameObject> made)
+        {
+            foreach (var go in made) { Object.DestroyImmediate(go.GetComponent<MeshFilter>().sharedMesh); Object.DestroyImmediate(go); }
+            foreach (var r in s.Body.Root.GetComponentsInChildren<SkinnedMeshRenderer>()) r.enabled = true;
         }
 
         static Color[] Shot(Vector3 at, Vector3 from, float tallM, float far)
