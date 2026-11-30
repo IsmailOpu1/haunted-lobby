@@ -37,6 +37,7 @@ namespace Haunted.Editor
             public CharacterBody Body;
             public BodyPose Pose;
             public Dictionary<string, Transform> B = new Dictionary<string, Transform>();
+            public Dictionary<string, Vector3> RestAt = new Dictionary<string, Vector3>();
             public Dictionary<string, Quaternion> Rest = new Dictionary<string, Quaternion>();
             public Dictionary<string, float> RestAngle = new Dictionary<string, float>();
             public Lighter Lighter;
@@ -111,7 +112,7 @@ namespace Haunted.Editor
         {
             var s = new Subject { Id = id, Low = low, Body = CharacterBody.Make(id, low, 1.8f) };
             foreach (var t in s.Body.Root.GetComponentsInChildren<Transform>(true))
-                if (t.name.StartsWith("mixamorig:")) { s.B[t.name.Substring(10)] = t; s.Rest[t.name.Substring(10)] = t.localRotation; }
+                if (t.name.StartsWith("mixamorig:")) { s.B[t.name.Substring(10)] = t; s.Rest[t.name.Substring(10)] = t.localRotation; s.RestAt[t.name.Substring(10)] = t.localPosition; }
             foreach (var side in new[] { "Left", "Right" })
             {
                 MeasureWrist(s, side, out float flex, out float bend);
@@ -333,6 +334,20 @@ namespace Haunted.Editor
             s.B["RightHandMiddle2"].localRotation = s.Rest["RightHandMiddle2"] * Quaternion.Euler(50, 0, 0);
             if (FingerBend(s, "Right", "Index", 2) * FingerBend(s, "Right", "Middle", 2) >= 0) { fails++; Debug.Log("FAIL the checker cannot tell which way a finger bends, " + s.Who); }
             MustFail(s, "finger bent back");
+            if (s.Low) return;
+            // A hand put into the hair and into the belly.
+            foreach (var bone in new[] { "Head", "Spine1" })
+            {
+                Settle(s, "idle", 0.1f, w);
+                var into = bone == "Head" ? Vector3.Lerp(s.P("Head"), s.P("HeadTop_End"), 0.5f) : s.P("Spine1") + Vector3.forward * 0.04f;
+                s.B["LeftHand"].position = into;
+                quiet = true;
+                quietFails = 0;
+                Inside(s, bone, false, true);
+                quiet = false;
+                if (quietFails == 0) { fails++; Debug.Log("FAIL the checker let through: a hand in " + bone + ", " + s.Who); }
+                s.B["LeftHand"].localPosition = s.RestAt["LeftHand"];
+            }
         }
 
         static void MustFail(Subject s, string what)
@@ -376,6 +391,7 @@ namespace Haunted.Editor
         // ------------------------------------------------------------ inside the body?
 
         static Mesh baked;
+        const float HairNearM = 0.015f;
 
         /// <summary>The hands, forearms and what they hold, against the body's own skin as posed (its arms left out), by winding number.</summary>
         static void Inside(Subject s, string where, bool torch, bool lighter)
@@ -383,12 +399,17 @@ namespace Haunted.Editor
             var corners = new List<Vector3>();
             // Each piece by itself: where one ends.
             var pieces = new List<(string, int)>();
+            var hair = new List<Vector3>();
             foreach (var r in s.Body.Root.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 if (baked == null) baked = new Mesh();
-                // Hair is open strips: it has no inside.
-                if (r.name.Contains("Hair")) continue;
                 r.BakeMesh(baked, true);
+                // Hair is open strips: it has no inside, so nothing may come near it.
+                if (r.name.Contains("Hair"))
+                {
+                    foreach (var h in baked.vertices) hair.Add(r.transform.localToWorldMatrix.MultiplyPoint3x4(h));
+                    continue;
+                }
                 var v = baked.vertices;
                 var m = r.transform.localToWorldMatrix;
                 var w = r.sharedMesh.boneWeights;
@@ -426,6 +447,8 @@ namespace Haunted.Editor
             string which = "";
             foreach (var (name, p) in points)
             {
+                foreach (var h in hair)
+                    if ((h - p).sqrMagnitude < HairNearM * HairNearM) { inside++; which += " " + name + " in hair,"; break; }
                 int i = 0;
                 foreach (var (piece, end) in pieces)
                 {
@@ -484,7 +507,6 @@ namespace Haunted.Editor
                     }
                     s.Pose.Apply(w, 1 / 60f);
                     string where = s.Who + ", " + clip + " at " + F(t);
-                    if (clip == "idle" && !s.Low && (t > 8 && t < 8.5f || t > 12.6f && t < 13)) Debug.Log("BodyCheck trace " + t.ToString("0.00") + " " + s.Pose.Debugged);
                     foreach (var b in Watched)
                     {
                         if (i > 1 && last.TryGetValue(b, out var was))

@@ -70,6 +70,8 @@ namespace Haunted.Game
         readonly Arm left, right;
         /// <summary>How much further out the right arm hangs: past a bag on that hip.</summary>
         readonly float aside;
+        /// <summary>How much further out the left hand carries: clear of what hangs on the chest (m).</summary>
+        readonly float chest;
         readonly Dictionary<string, Hold> holds = new Dictionary<string, Hold>();
 
         float up, aim, carry, work, gripRight, gripLeft, thumb, struck, pitch, lean;
@@ -89,7 +91,6 @@ namespace Haunted.Game
         public bool Short;
         /// <summary>A strike was just shown: the lighter's wheel turns.</summary>
         public bool StruckNow;
-        public string Debugged = "";
 
         public static BodyPose Make(Transform root, string character)
         {
@@ -104,7 +105,11 @@ namespace Haunted.Game
         /// <summary>Made while the body still stands in its rest pose, arms out, before any clip.</summary>
         BodyPose(Transform root, Dictionary<string, Transform> bones, Grips list)
         {
-            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name.EndsWith("_satchel")) aside = SatchelAside;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.EndsWith("_satchel")) aside = SatchelAside;
+                if (t.name.EndsWith("_camera")) { aside = CameraAside; chest = CameraChestM; }
+            }
             this.root = root;
             spine = bones["Spine"];
             spine1 = bones["Spine1"];
@@ -272,7 +277,7 @@ namespace Haunted.Game
             return s;
         }
 
-        const float SatchelAside = 0.5f;
+        const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
         const float SoftReach = 0.1f;
 
         static float Sq(float x) { return x * x; }
@@ -443,7 +448,7 @@ namespace Haunted.Game
                 var hold = holds["hold"];
                 float unit = left.Hand.lossyScale.x;
                 var wick = new Vector3(0, WickM * unit * hold.PerM, 0);
-                var carryAt = left.Upper.position + face * new Vector3(0.02f, -0.27f, 0.33f) * ((left.UpperLen + left.ForeLen) / 0.5f);
+                var carryAt = left.Upper.position + face * new Vector3(0.02f - chest, -0.27f, 0.33f) * ((left.UpperLen + left.ForeLen) / 0.5f);
                 float dip = strikeAge < StrikeSec ? Mathf.Sin(strikeAge / StrikeSec * Mathf.PI) * StrikeDipM : 0;
                 var point = Vector3.Lerp(carryAt, at, atKnown ? working : 0) - Vector3.up * dip;
                 var s = Best(left, (float roll, out Vector3 p, out Quaternion h) =>
@@ -453,7 +458,6 @@ namespace Haunted.Game
                     p = point - thing * wick - h * hold.At * unit;
                 });
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
-                Debugged = "elbow " + s.Elbow.ToString("0") + " twist " + s.Twist.ToString("0") + " flex " + s.Flex.ToString("0") + " side " + s.SideBend.ToString("0") + " roll " + left.Roll.ToString("0") + " swivel " + left.Swivel.ToString("0") + " lean " + lean.ToString("0");
                 Put(left, s, carrying);
             }
             else left.Known = false;
