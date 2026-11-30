@@ -111,9 +111,21 @@ namespace Haunted.Game
             var t = tint.linear;
             foreach (var (material, property, colour) in materials)
             {
+                if (property == 0) continue;
                 var c = colour.linear;
                 material.SetColor(property, new Color(c.r * t.r, c.g * t.g, c.b * t.b, c.a * t.a).gamma);
             }
+        }
+
+        /// <summary>What the body holds is tinted with it: its pieces' own copies of their materials.</summary>
+        public void Adopt(GameObject thing)
+        {
+            foreach (var r in thing.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.materials)
+                {
+                    int property = m.HasProperty(BaseColorFactor) ? BaseColorFactor : m.HasProperty(BaseColor) ? BaseColor : 0;
+                    materials.Add((m, property, property != 0 ? m.GetColor(property) : Color.white));
+                }
         }
 
         public void Destroy()
@@ -163,12 +175,23 @@ namespace Haunted.Game
             public Texture2D LabelPicture;
             public string LabelText;
             public Light Torch;
-            public GameObject Lens;
             public GameObject Held;
             public string HeldKind = "";
-            /// <summary>The lighter burning in their hand while they work with it.</summary>
+            /// <summary>What the body does over its clips, and what is in its own hands (GDD 26.18).</summary>
+            public BodyPose Pose;
+            public BodyTorch Beam;
+            public Lighter Lighter;
+            public bool PoseKnown;
+            public double SimX, SimZ, Pitch, Yaw;
+            public bool Crouching;
+            /// <summary>How far the drawn body has stepped from where the server has it, to reach what it works at.</summary>
+            public Vector3 Step;
+            public Work Job;
+            public bool Reaching, Kneeling, WasKneeling;
+            public Vector3 ReachAt;
+            public double LitAt;
+            /// <summary>The flame on their lighter's wick.</summary>
             public GameObject FlameRoot;
-            public Lighter FlameLighter;
             public Flame Flame;
             public Light FlameLight;
             public float FlameLevel;
@@ -199,8 +222,6 @@ namespace Haunted.Game
         readonly double coneM, coneHalfAngleDeg;
         /// <summary>remotePlayers.ts: the torch's lens on the head (Unity's z forward), and its colour.</summary>
         static readonly Vector3 RemoteTorchAt = new Vector3(0.2f, -0.25f, 0.2f);
-        const float LensRadiusM = 0.05f;
-        const int LensColour = 0xfff2d6;
         /// <summary>remotePlayers.ts: a nameless shadow in the dark (GDD 22.2), and a dead body.</summary>
         const int BodyColour = 0x3a3a40;
         const int DeadColour = 0x1a1a1c;
@@ -223,7 +244,7 @@ namespace Haunted.Game
         const float CrawlTurnDeg = 180;
         const float CrawlTurnPerSec = 5;
         readonly double walkMps, runMps;
-        Material lens, eyeMaterial;
+        Material eyeMaterial;
         readonly Dictionary<string, View> views = new Dictionary<string, View>();
 
         public RemotePlayers(WorldData world, object config, Material baseMaterial)
@@ -276,7 +297,7 @@ namespace Haunted.Game
             v.State = state;
             if (v.LabelText != state.Name) SetName(v, state.Name);
             v.Torch.enabled = state.FlashlightOn;
-            v.Lens.SetActive(state.FlashlightOn);
+            if (state.Visible && !v.Root.activeSelf) v.PoseKnown = false;
             v.Root.SetActive(state.Visible);
             ShowHeld(v);
             var last = v.Snapshots.Count > 0 ? v.Snapshots[v.Snapshots.Count - 1] : null;
@@ -296,6 +317,8 @@ namespace Haunted.Game
         void ShowHeld(View v)
         {
             string kind = v.State.Health == "alive" ? v.State.Holding ?? "" : "";
+            // The body's own hand holds the lighter; the rest still hang in front (tasks-v2, M2).
+            if (kind == "lighter" && v.Pose != null) kind = "";
             if (kind != v.HeldKind)
             {
                 v.HeldKind = kind;
@@ -319,39 +342,128 @@ namespace Haunted.Game
 
         const float FlameWideM = 0.022f, FlameTallM = 0.05f, FlameLightIntensity = 0.5f, FlameLightRangeM = 3.2f;
 
-        /// <summary>Every frame: whose lighter burns in their hand (GDD 26.18).</summary>
-        public void ShowFlames(HashSet<string> lit, float dt, Camera camera)
+        /// <summary>What a player works at with their lighter, as the server's taskLooks tell it.</summary>
+        public class Work
         {
-            foreach (var kv in views)
+            public Transform At;
+            public bool Lit, Open, Caught;
+            public int Strikes;
+        }
+
+        /// <summary>Nothing solid between two simulation points (the game's collision); for looks only.</summary>
+        public Func<double, double, double, double, bool> Clear = (a, b, c, d) => true;
+
+        /// <summary>Every frame: who works at what (GDD 26.18).</summary>
+        public void ShowWork(Dictionary<string, Work> work)
+        {
+            foreach (var kv in views) kv.Value.Job = work.TryGetValue(kv.Key, out var w) ? w : null;
+        }
+
+        const float StandOffM = 0.79f, StandSlackM = 0.03f, StepMps = 1.2f, StepBackMaxM = 0.35f, StepInMaxM = 1.4f, NearlyThereM = 0.12f, LowWorkM = 0.95f, KneelSec = 0.5f;
+        /// <summary>As far from the thing as every character's arm was checked to reach (BodyCheck), and how far off it they may look.</summary>
+        const float ReachSideM = 0.15f, ReachUpM = 0.07f, LookAtM = 0.4f, LookAwayM = 0.5f;
+
+        /// <summary>
+        /// A task is worked at from further off than an arm reaches, so the drawn body steps up to it (or a
+        /// little back), and away again after. Only a look: the server has them where they were.
+        /// </summary>
+        Vector3 StepIn(View v, Vector3 pos, float dt)
+        {
+            var job = v.State.Health == "alive" && v.Pose != null ? v.Job : null;
+            var goal = Vector3.zero;
+            if (job != null)
             {
-                var v = kv.Value;
-                bool on = lit.Contains(kv.Key);
-                if (!on && v.FlameLevel <= 0) continue;
-                if (v.FlameRoot == null)
-                {
-                    v.FlameRoot = new GameObject("Lighter lit");
-                    v.FlameRoot.transform.SetParent(v.Root.transform, false);
-                    v.FlameLighter = new Lighter(v.FlameRoot.transform);
-                    v.Flame = new Flame(v.FlameRoot.transform, FlameWideM, FlameTallM, 1.3f);
-                    v.FlameLight = new GameObject("Light").AddComponent<Light>();
-                    v.FlameLight.transform.SetParent(v.FlameRoot.transform, false);
-                    v.FlameLight.transform.localPosition = new Vector3(0, 0.11f, 0);
-                    v.FlameLight.type = LightType.Point;
-                    v.FlameLight.color = Shapes.Hex(0xffa850);
-                    v.FlameLight.range = FlameLightRangeM;
-                    v.FlameLight.shadows = LightShadows.None;
-                }
-                v.FlameLevel = Mathf.MoveTowards(v.FlameLevel, on ? 1 : 0, dt * 6);
-                v.FlameRoot.SetActive(v.FlameLevel > 0);
-                if (v.Held != null) v.Held.SetActive(v.FlameLevel <= 0);
-                v.FlameRoot.transform.localPosition = new Vector3(RemoteHeldAt.x, RemoteHeldAt.y * (v.Snapshots.Count > 0 && v.Snapshots[v.Snapshots.Count - 1].Crouching ? crouchEyeHeight / eyeHeight : 1), RemoteHeldAt.z);
-                v.FlameLighter.Update(dt, on);
-                v.Flame.At.position = v.FlameLighter.Wick.position;
-                double t = Time.timeAsDouble;
-                v.Flame.Set(v.FlameLevel, t, 0);
-                v.Flame.Face(camera);
-                v.FlameLight.intensity = FlameLightIntensity * v.FlameLevel * (Options.Photosensitive ? 1 : 1 + 0.05f * Mathf.Sin((float)(t % 600) * 11));
+                var away = pos - job.At.position;
+                away.y = 0;
+                float d = away.magnitude;
+                if (d > 0.05f && Mathf.Abs(d - StandOffM) > StandSlackM) goal = away / d * Mathf.Clamp(StandOffM - d, -StepInMaxM, StepBackMaxM);
+                if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
             }
+            v.Step = v.PoseKnown ? Vector3.MoveTowards(v.Step, goal, StepMps * dt) : goal;
+            bool there = (v.Step - goal).magnitude < NearlyThereM;
+            v.Reaching = job != null && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
+            // Down on their haunches until they are done with it, and not while still walking.
+            v.Kneeling = job != null && there && job.At.position.y - pos.y < LowWorkM;
+            return v.Step;
+        }
+
+        /// <summary>Where the flame is held: the point of what they look along nearest the thing, if it is near it.</summary>
+        bool OnTarget(View v, Work job, Vector3 feet, out Vector3 at)
+        {
+            var thing = job.At.position;
+            var eye = feet + Vector3.up * (v.Crouching ? crouchEyeHeight : eyeHeight);
+            var look = Coords.Look(v.Yaw, v.Pitch) * Vector3.forward;
+            var off = eye + look * Mathf.Max(0.1f, Vector3.Dot(thing - eye, look)) - thing;
+            var right = Coords.Facing(v.Yaw) * Vector3.right;
+            float side = Mathf.Clamp(Vector3.Dot(off, right), -ReachSideM, ReachSideM), up = Mathf.Clamp(off.y, -ReachUpM, ReachUpM);
+            at = thing + right * side + Vector3.up * (up - FlameTallM * 0.85f);
+            return off.magnitude < (v.Reaching ? LookAwayM : LookAtM);
+        }
+
+        /// <summary>After the clips: the body's pose, and then what stands on it: the torch's light, the lighter's flame, the eyes.</summary>
+        void Pose(View v, Camera camera, float dt)
+        {
+            var root = v.Root.transform;
+            bool alive = v.State.Health == "alive";
+            var job = alive ? v.Job : null;
+            if (job == null || !job.Lit) v.LitAt = Time.timeAsDouble;
+            var w = new BodyPose.Wanted
+            {
+                Up = alive, Torch = true, TorchOn = v.State.FlashlightOn, Lighter = alive && (v.State.Holding == "lighter" || job != null),
+                Facing = root.rotation, PitchDeg = (float)(v.Pitch * Mathf.Rad2Deg),
+                Work = v.Reaching, At = v.ReachAt, Open = job != null && job.Open,
+                Settled = job != null && job.Lit && Time.timeAsDouble - v.LitAt > HandsConfig.N("lighter", "settleSec"), Strikes = job != null ? job.Strikes : 0,
+            };
+            if (!v.PoseKnown) { v.Pose.Snap(w); v.PoseKnown = true; }
+            v.Pose.Apply(w, dt);
+            if (v.Pose.StruckNow) v.Lighter.Strike();
+            v.Lighter.Root.gameObject.SetActive(v.Pose.HoldsLighter);
+            v.Lighter.Update(dt, job != null && job.Open);
+            if (v.Beam != null)
+            {
+                v.Beam.Root.SetActive(v.Pose.HoldsTorch);
+                v.Beam.Glow(v.State.FlashlightOn);
+            }
+            // Lit from the lens, along the look itself; pulled back out of a wall the hand has gone into.
+            var lens = v.Pose.TorchAt.TransformPoint(0, 0, BodyTorch.LensM);
+            for (float share = 1; share >= 0; share -= 0.25f)
+            {
+                var at = new Vector3(Mathf.Lerp(root.position.x, lens.x, share), lens.y, Mathf.Lerp(root.position.z, lens.z, share));
+                var off = at - root.position + v.Step;
+                if (share > 0 && !Clear(v.SimX, v.SimZ, v.SimX + off.x, v.SimZ - off.z)) continue;
+                v.Torch.transform.position = at;
+                break;
+            }
+            v.Torch.transform.rotation = Coords.Look(v.Yaw, v.Pitch);
+            v.Pose.PlaceEyes(v.Eyes.transform);
+            Burn(v, job, camera, dt);
+        }
+
+        void Burn(View v, Work job, Camera camera, float dt)
+        {
+            bool on = job != null && job.Lit && v.Pose.HoldsLighter;
+            if (!on && v.FlameLevel <= 0) return;
+            if (v.FlameRoot == null)
+            {
+                v.FlameRoot = new GameObject("Lighter lit");
+                v.FlameRoot.transform.SetParent(v.Root.transform, false);
+                v.Flame = new Flame(v.FlameRoot.transform, FlameWideM, FlameTallM, 1.3f);
+                v.FlameLight = new GameObject("Light").AddComponent<Light>();
+                v.FlameLight.transform.SetParent(v.FlameRoot.transform, false);
+                v.FlameLight.transform.localPosition = new Vector3(0, FlameTallM, 0);
+                v.FlameLight.type = LightType.Point;
+                v.FlameLight.color = Shapes.Hex(0xffa850);
+                v.FlameLight.range = FlameLightRangeM;
+                v.FlameLight.shadows = LightShadows.None;
+            }
+            v.FlameLevel = Mathf.MoveTowards(v.FlameLevel, on ? 1 : 0, dt * 6);
+            v.FlameRoot.SetActive(v.FlameLevel > 0);
+            v.FlameRoot.transform.position = v.Lighter.Wick.position;
+            v.Flame.At.position = v.Lighter.Wick.position;
+            double t = Time.timeAsDouble;
+            v.Flame.Set(v.FlameLevel, t, 0);
+            if (camera != null) v.Flame.Face(camera);
+            v.FlameLight.intensity = FlameLightIntensity * v.FlameLevel * (Options.Photosensitive ? 1 : 1 + 0.05f * Mathf.Sin((float)(t % 600) * 11));
         }
 
         public void Remove(string id)
@@ -417,11 +529,6 @@ namespace Haunted.Game
 
             // remotePlayers.ts: the torch at the right hip of the head, pointing straight ahead.
             v.Torch = Torch.Make(head, RemoteTorchAt, RemoteTorchAt + Vector3.forward, coneM, coneHalfAngleDeg);
-            if (lens == null) lens = Shapes.Mat(Shapes.Hex(LensColour), Shapes.Look.Unlit);
-            v.Lens = Primitive(PrimitiveType.Sphere, head, lens);
-            v.Lens.name = "Lens";
-            v.Lens.transform.localPosition = RemoteTorchAt;
-            v.Lens.transform.localScale = Vector3.one * LensRadiusM * 2;
 
             v.Label = new GameObject("Name");
             v.Label.transform.SetParent(v.Root.transform, false);
@@ -480,6 +587,10 @@ namespace Haunted.Game
         {
             v.Model?.Destroy();
             v.Model = null;
+            v.Pose = null;
+            v.Beam = null;
+            v.Lighter = null;
+            v.PoseKnown = false;
             v.Clip = null;
             v.ModelCharacter = character;
             v.ModelLow = low;
@@ -488,8 +599,25 @@ namespace Haunted.Game
             if (v.Model == null)
             {
                 v.Eyes.transform.localPosition = new Vector3(0, 0, radius + 0.01f);
+                v.Eyes.transform.localRotation = Quaternion.identity;
+                v.Torch.transform.localPosition = RemoteTorchAt;
+                v.Torch.transform.localRotation = Quaternion.identity;
+                ShowHeld(v);
                 return;
             }
+            // Still in its rest pose, before any clip.
+            v.Pose = BodyPose.Make(v.Model.Root.transform, character);
+            if (v.Pose != null)
+            {
+                v.Beam = BodyTorch.Make(character, v.Pose.TorchAt);
+                v.Lighter = new Lighter(v.Pose.LighterAt);
+                v.Lighter.InHand();
+                BodyTorch.LikeABody(v.Lighter.Root.gameObject);
+                if (v.Beam != null) v.Model.Adopt(v.Beam.Root);
+                v.Model.Adopt(v.Lighter.Root.gameObject);
+                v.Pose.KeepEyes(new Vector3(0, eyeHeight, radius + 0.01f - ModelEyesForwardM));
+            }
+            ShowHeld(v);
             v.Model.Root.transform.SetParent(v.Root.transform, false);
             v.Eyes.transform.localPosition = new Vector3(0, 0, radius + 0.01f - ModelEyesForwardM);
             // A player first seen downed or dead is already on the floor.
@@ -498,7 +626,7 @@ namespace Haunted.Game
         }
 
         /// <summary>Blends into a clip; `atEnd` jumps straight to its last frame (a fall that already happened).</summary>
-        void Play(View v, string name, bool atEnd = false)
+        void Play(View v, string name, bool atEnd = false, float blendSec = ClipBlendSec)
         {
             var animation = v.Model.Animation;
             var next = animation[name];
@@ -513,7 +641,7 @@ namespace Haunted.Game
             else
             {
                 next.time = 0;
-                animation.CrossFade(name, ClipBlendSec);
+                animation.CrossFade(name, blendSec);
             }
         }
 
@@ -555,6 +683,12 @@ namespace Haunted.Game
                 Vector3 pos = Levels.LevelOf(world, a.X, a.Z) == Levels.LevelOf(world, b.X, b.Z) ? Coords.Place(world, x, z) : Coords.Place(world, (t < 0.5 ? a : b).X, (t < 0.5 ? a : b).Z);
                 double yaw = a.Yaw + Movement.NormalizeAngle(b.Yaw - a.Yaw) * t;
                 double pitch = a.Pitch + (b.Pitch - a.Pitch) * t;
+                v.SimX = x;
+                v.SimZ = z;
+                v.Yaw = yaw;
+                v.Pitch = pitch;
+                v.Crouching = b.Crouching;
+                pos += StepIn(v, pos, dt);
                 v.Root.transform.position = pos;
                 v.Root.transform.rotation = Coords.Facing(yaw);
                 v.Head.localRotation = Quaternion.Euler((float)(-pitch * Mathf.Rad2Deg), 0, 0);
@@ -577,7 +711,7 @@ namespace Haunted.Game
                     v.Plain.transform.localPosition = new Vector3(0, height / 2 * crouch, 0);
                     v.Head.localPosition = new Vector3(0, b.Crouching ? crouchEyeHeight : eyeHeight, 0);
                 }
-                v.Label.transform.localPosition = new Vector3(0, v.Head.localPosition.y + LabelAboveHeadM, 0);
+                v.Label.transform.localPosition = new Vector3(0, (v.Kneeling ? crouchEyeHeight : v.Head.localPosition.y) + LabelAboveHeadM, 0);
                 if (camera != null) v.Label.transform.rotation = camera.transform.rotation;
                 v.Eyes.SetActive(now < v.EyesUntil);
                 if (v.Held != null) v.Held.transform.localPosition = new Vector3(RemoteHeldAt.x, RemoteHeldAt.y * (b.Crouching ? crouchEyeHeight / eyeHeight : 1), RemoteHeldAt.z);
@@ -611,8 +745,9 @@ namespace Haunted.Game
             bool knockedDownDone = v.Clip == "knocked-down"
                 ? current != null && current.time >= current.length - ClipBlendSec
                 : v.Clip == "downed-idle" || v.Clip == "crawl";
-            string want = ChooseClip(v.State.Health, crouching, v.Speed, knockedDownDone);
-            Play(v, want);
+            string want = v.Kneeling ? "crouch-idle" : ChooseClip(v.State.Health, crouching, v.Speed, knockedDownDone);
+            Play(v, want, false, v.Kneeling != v.WasKneeling ? KneelSec : ClipBlendSec);
+            v.WasKneeling = v.Kneeling;
             var state = animation[want];
             double made;
             if (state != null) state.speed = ClipSpeedMps.TryGetValue(want, out made) ? (float)Math.Max(ClipRateMin, Math.Min(ClipRateMax, v.Speed / made)) : 1;
@@ -626,9 +761,13 @@ namespace Haunted.Game
         }
 
         /// <summary>Called after Unity's animations have run this frame.</summary>
-        public void LateUpdate()
+        public void LateUpdate(Camera camera)
         {
-            foreach (var v in views.Values) v.Model?.AfterAnimation();
+            foreach (var v in views.Values)
+            {
+                v.Model?.AfterAnimation();
+                if (v.Pose != null && v.Root.activeSelf && v.Snapshots.Count > 0) Pose(v, camera, Time.deltaTime);
+            }
         }
 
         /// <summary>Eases the name and colour toward what you can see (remotePlayers.ts fade).</summary>

@@ -120,8 +120,11 @@ namespace Haunted.Editor
                 s.RestAngle[side + "bend"] = bend;
             }
             s.Pose = BodyPose.Make(s.Body.Root.transform, id);
-            s.Torch = BodyTorch.Make(id, s.Pose.TorchAt);
+            s.Torch = BodyTorch.Make(id, s.Pose.TorchAt)?.Root;
             if (s.Torch == null) throw new System.Exception("no torch for " + id);
+            if (low)
+                foreach (var r in s.Body.Root.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    Debug.Log("BodyCheck note: in " + s.Who + "'s hands: " + new HandProps(r).Describe());
             s.Lighter = new Lighter(s.Pose.LighterAt);
             s.Lighter.InHand();
             return s;

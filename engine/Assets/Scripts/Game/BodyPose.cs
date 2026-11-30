@@ -72,6 +72,7 @@ namespace Haunted.Game
         readonly float aside;
         /// <summary>How much further out the left hand carries: clear of what hangs on the chest (m).</summary>
         readonly float chest;
+        readonly List<HandProps> props = new List<HandProps>();
         readonly Dictionary<string, Hold> holds = new Dictionary<string, Hold>();
 
         float up, aim, carry, work, gripRight, gripLeft, thumb, struck, pitch, lean;
@@ -99,18 +100,21 @@ namespace Haunted.Game
             var bones = new Dictionary<string, Transform>();
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
                 if (t.name.StartsWith("mixamorig:")) bones[t.name.Substring(10)] = t;
-            return bones.ContainsKey("LeftHandThumb1") && bones.ContainsKey("RightHandThumb1") ? new BodyPose(root, bones, JsonUtility.FromJson<Grips>(text.text)) : null;
+            return bones.ContainsKey("LeftHandThumb1") && bones.ContainsKey("RightHandThumb1") ? new BodyPose(root, character, bones, JsonUtility.FromJson<Grips>(text.text)) : null;
         }
 
         /// <summary>Made while the body still stands in its rest pose, arms out, before any clip.</summary>
-        BodyPose(Transform root, Dictionary<string, Transform> bones, Grips list)
+        BodyPose(Transform root, string character, Dictionary<string, Transform> bones, Grips list)
         {
-            foreach (var t in root.GetComponentsInChildren<Transform>(true))
-            {
-                if (t.name.EndsWith("_satchel")) aside = SatchelAside;
-                if (t.name.EndsWith("_camera")) { aside = CameraAside; chest = CameraChestM; }
-            }
+            // Low's copies have these joined into the body: told by who it is.
+            if (character == "journalist") aside = SatchelAside;
+            if (character == "photographer") { aside = CameraAside; chest = CameraChestM; }
             this.root = root;
+            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var p = new HandProps(r);
+                if (p.Has != 0) props.Add(p);
+            }
             spine = bones["Spine"];
             spine1 = bones["Spine1"];
             spine2 = bones["Spine2"];
@@ -377,8 +381,7 @@ namespace Haunted.Game
             if (all <= 0)
             {
                 left.Known = right.Known = false;
-                Show(left, gripLeft);
-                Show(right, gripRight);
+                ShowOwn();
                 return;
             }
             // The frame they face in, from the server: the clips turn the hips, never this.
@@ -416,7 +419,7 @@ namespace Haunted.Game
 
             // The right hand points the torch where they look; switched off, it hangs lower.
             float pointing = Ease(gripRight) * all;
-            Show(right, gripRight);
+            ShowOwn();
             if (gripRight > 0) Fingers(right, holds["torch"], Ease(gripRight));
             if (pointing > 0)
             {
@@ -441,7 +444,6 @@ namespace Haunted.Game
 
             // The left hand carries the lighter in front, and takes it to what it works at.
             float carrying = Ease(carry) * all;
-            Show(left, gripLeft);
             if (gripLeft > 0) LeftFingers();
             if (carrying > 0)
             {
@@ -483,6 +485,25 @@ namespace Haunted.Game
         static void Show(Arm a, float grip)
         {
             foreach (var g in a.Own) if (g.activeSelf != grip < 0.5f) g.SetActive(grip < 0.5f);
+        }
+
+        /// <summary>A hand that takes something puts its own thing away.</summary>
+        void ShowOwn()
+        {
+            Show(left, gripLeft);
+            Show(right, gripRight);
+            foreach (var p in props) p.Hide((gripLeft < 0.5f ? 0 : 1) | (gripRight < 0.5f ? 0 : 2));
+        }
+
+        Vector3 eyes;
+
+        /// <summary>Where glowing eyes are on the face, standing at rest (metres, from the feet).</summary>
+        public void KeepEyes(Vector3 at) { eyes = Quaternion.Inverse(headRest) * (at - Quaternion.Inverse(root.rotation) * (head.position - root.position)); }
+
+        public void PlaceEyes(Transform t)
+        {
+            t.position = head.position + head.rotation * eyes;
+            t.rotation = head.rotation * Quaternion.Inverse(headRest);
         }
 
         static void Fingers(Arm a, Hold hold, float share)
