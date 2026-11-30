@@ -620,8 +620,10 @@ describe("HauntedRoom", () => {
     // Hide the first relic in the second place of the flower bed, and no other relic there.
     const group = marrowHotelGreybox.relicSpots.find((s) => s.id === "relic-courtyard")!;
     const [empty, full] = group.places!;
+    // Another relic began there, as chance sometimes has it.
+    Object.assign(server.relics[1], { spotId: group.id, placeId: empty!.id, x: empty!.x, z: empty!.z });
     server.relics.forEach((r: any, i: number) => {
-      if (i > 0 && r.spotId === group.id) Object.assign(r, { spotId: "elsewhere", placeId: "elsewhere" });
+      if (i > 0 && r.spotId === group.id) Object.assign(r, { spotId: "elsewhere", placeId: "elsewhere", x: 999, z: 999 });
     });
     const target = server.relics[0];
     Object.assign(target, { spotId: group.id, placeId: full!.id, x: full!.x, z: full!.z });
