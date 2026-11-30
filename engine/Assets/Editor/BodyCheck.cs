@@ -127,8 +127,10 @@ namespace Haunted.Editor
                 if (!r.transform.IsChildOf(s.Torch.transform) && (r.transform.IsChildOf(s.B["LeftHand"]) || r.transform.IsChildOf(s.B["RightHand"]))) throw new System.Exception(s.Who + " still holds " + r.name);
             var art = CharacterArt.Load().Of(id);
             int Triangles(GameObject g) { int n = 0; foreach (var r in g.GetComponentsInChildren<SkinnedMeshRenderer>(true)) n += r.sharedMesh.triangles.Length / 3; return n; }
-            Debug.Log("BodyCheck note: " + s.Who + " put away " + (Triangles(low ? art.low : art.model) - Triangles(s.Body.Root)) + " skinned triangles and " +
+            var full = CharacterBody.FromModel(low && art.low != null ? art.low : art.model, "whole", 1.8f);
+            Debug.Log("BodyCheck note: " + s.Who + " put away " + (Triangles(full.Root) - Triangles(s.Body.Root)) + " skinned triangles and " +
                 s.Body.Root.GetComponentsInChildren<MeshRenderer>(true).Count(r => !r.gameObject.activeSelf && (r.transform.IsChildOf(s.B["LeftHand"]) || r.transform.IsChildOf(s.B["RightHand"])) && !r.transform.IsChildOf(s.Torch.transform)) + " pieces");
+            Object.DestroyImmediate(full.Root);
             s.Lighter = new Lighter(s.Pose.LighterAt);
             s.Lighter.InHand();
             return s;
