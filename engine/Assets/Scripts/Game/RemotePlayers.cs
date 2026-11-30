@@ -1205,7 +1205,7 @@ namespace Haunted.Game
 
         /// <summary>Eases the name and colour toward what you can see (remotePlayers.ts fade).</summary>
         /// <summary>White clothes an arm's length from your own torch glare: how dark they go there, and from how near.</summary>
-        static readonly Dictionary<string, float> GlareDim = new Dictionary<string, float> { { "nurse", 0.2f }, { "journalist", 0.6f }, { "caretaker", 0.6f } };
+        static readonly Dictionary<string, float> GlareDim = new Dictionary<string, float> { { "nurse", 0.2f }, { "journalist", 0.6f }, { "caretaker", 0.3f } };
         const float GlareFarM = 3f, GlareNearM = 0.7f;
 
         void Fade(View v, Camera camera, float dt)

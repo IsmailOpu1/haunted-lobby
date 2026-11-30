@@ -286,6 +286,8 @@ made on the right hand and mirrored, and the first-person hand sits where the sc
 - White clothes glared close up, mostly in someone else's torch: every torch now dims near a person, and the nurse, journalist and caretaker are drawn darker near the eye.
 - The "hole" when kneeling was two faults. The detective's skin and clothes were drawn as if see-through, so the far arm and the trousers showed through the shirt; they are solid now. The mechanic's trousers came through the vest; the part that is never seen is left out (full quality only).
 - Left: the relic is still a plain block (older item, the ancient relics); B3 comes with T5 and T14; the Low copy of the mechanic keeps its trouser top; in the game the flinch was seen at a flash, the hunt and the slammed door (same movement) only in the body checker.
+- Taking from a table and from high up was seen only in the checker's pictures; the game's try-it copy shows the floor. Two limits are loosened for one character each: the photographer's forearm out to the side (18 instead of 12 degrees: a broad body) and the priest's raised camera (5 degrees more).
+- 8 players in the Library: about 75 frames a second, as before M2.
 
 The tasks that stay old until their rework get a plain reach toward the station, so no one ever stands with
 idle arms.
