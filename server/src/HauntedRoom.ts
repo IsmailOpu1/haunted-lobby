@@ -2539,11 +2539,12 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const id = task?.kind === "task" ? task.stationId : "";
     if (!id || !this.trialOf(this.map.tasks.find((d) => d.id === id))) return;
     if (typeof m !== "object" || m === null) return;
-    const { lit, heat, burned, sway } = m as Record<string, unknown>;
+    const { lit, open, strikes, heat, burned, sway } = m as Record<string, unknown>;
     const share = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
     const most = config.tasks.hands.lighter.swayM;
     const side = typeof sway === "number" && Number.isFinite(sway) ? Math.min(most, Math.max(-most, sway)) : 0;
-    this.taskLooks.set(id, { by: sessionId, lit: lit === true, heat: share(heat), burned: share(burned), sway: side });
+    const struck = typeof strikes === "number" && Number.isFinite(strikes) ? Math.floor(Math.min(config.tasks.hands.lighter.strikesMax, Math.max(0, strikes))) : 0;
+    this.taskLooks.set(id, { by: sessionId, lit: lit === true, open: open === true, strikes: struck, heat: share(heat), burned: share(burned), sway: side });
   }
 
   private sendTaskLooks() {
@@ -2579,7 +2580,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const mine = sim.task.kind === "task" ? sim.tasks.find((t) => t.stationId === id) : undefined;
     if (mine) mine.workedSec = sim.task.elapsed;
     const look = this.taskLooks.get(id);
-    if (look?.by === sessionId) Object.assign(look, { by: "", lit: false, sway: 0 });
+    if (look?.by === sessionId) Object.assign(look, { by: "", lit: false, open: false, sway: 0 });
     if (reason === "done") this.taskLooks.delete(id);
     sim.task = null;
     if (player && player.action === "task") {

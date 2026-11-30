@@ -1586,7 +1586,7 @@ namespace Haunted.Game
 
         void LateUpdate()
         {
-            if (others != null) others.LateUpdate();
+            if (others != null) others.LateUpdate(me != null ? me.Camera : null);
             if (haunting != null && me != null) haunting.LateUpdate(me.Camera.transform.position, Time.deltaTime);
             if (heldTest != null && me != null)
             {
@@ -1777,6 +1777,7 @@ namespace Haunted.Game
         {
             me.BagMove = MoveBagPointer;
             night.LookYaw = () => me.Yaw;
+            others.Clear = (x, z, toX, toZ) => hotel.Collision.LineOfSight(x, z, toX, toZ, Json.Num(Json.Obj(config, "movement"), "eyeHeightM"));
             night.Clear = (x, z) => hotel.Collision.LineOfSight(me.State.X, me.State.Z, x, z, Json.Num(Json.Obj(config, "movement"), "eyeHeightM"));
             me.WheelMove = (dx, dy) => wheelMouse += new Vector2((float)dx, (float)dy);
             night.GhostMoved += m => haunting.Push(m, Time.realtimeSinceStartupAsDouble);
@@ -1977,7 +1978,7 @@ namespace Haunted.Game
         /// <summary>Friends' lighters burn and their papers char as they work; half done, a paper stays so.</summary>
         void ShowTaskLooks(float dt)
         {
-            var lit = new HashSet<string>();
+            var work = new Dictionary<string, RemotePlayers.Work>();
             var near = new HashSet<string>();
             foreach (var l in night.TaskLooks)
             {
@@ -1987,7 +1988,7 @@ namespace Haunted.Game
                 // What you did yourself you know best.
                 if (l.By == "" && model.Kept != null) continue;
                 near.Add(l.StationId);
-                if (l.By != "" && l.Lit) lit.Add(l.By);
+                if (l.By != "") work[l.By] = new RemotePlayers.Work { At = model.Bottom, Lit = l.Lit, Open = l.Open, Caught = l.Heat >= 1, Strikes = l.Strikes };
                 Night.TaskLook s;
                 if (!looksShown.TryGetValue(l.StationId, out s)) looksShown[l.StationId] = s = new Night.TaskLook { Heat = l.Heat, Burned = l.Burned, Sway = l.Sway };
                 float k = Mathf.Min(1, dt * 10);
@@ -1997,7 +1998,7 @@ namespace Haunted.Game
                 model.Fancy().Rest(l.Heat, l.Burned);
                 model.Fancy().Set(s.Sway, s.Heat, l.Burned >= 1 ? 1 : s.Burned, l.By != "" && l.Heat >= 1);
             }
-            others.ShowFlames(lit, dt, me.Camera);
+            others.ShowWork(work);
             if (looksShown.Count == near.Count) return;
             foreach (var id in looksShown.Keys.Where(k => !near.Contains(k)).ToList())
             {

@@ -184,21 +184,27 @@ describe("a task being tried (GDD 26.18)", () => {
     put(b, { x: letter.x + 2, z: letter.z });
     put(c, map.tasks.find((t) => t.id === "task-stove")!);
     // Nothing from someone who is not working on it.
-    b.room.send("taskLook", { lit: true, heat: 1, burned: 0, sway: 0 });
+    b.room.send("taskLook", { lit: true, open: true, strikes: 1, heat: 1, burned: 0, sway: 0 });
     await pause(100);
     expect(server.taskLooks.size).toBe(0);
     press(a);
     await waitFor(() => a.opened.length === 1);
-    a.room.send("taskLook", { lit: true, heat: 0.5, burned: -3, sway: 99 });
-    const want = { stationId: letter.id, by: a.id, lit: true, heat: 0.5, burned: 0, sway: config.tasks.hands.lighter.swayM };
+    a.room.send("taskLook", { lit: true, open: true, strikes: 2.7, heat: 0.5, burned: -3, sway: 99 });
+    const want = { stationId: letter.id, by: a.id, lit: true, open: true, strikes: 2, heat: 0.5, burned: 0, sway: config.tasks.hands.lighter.swayM };
     await waitFor(() => looks[b.id]?.length === 1);
     expect(looks[b.id][0]).toEqual(want);
     expect(looks[c.id]).toEqual([]);
+    // Nonsense in the new parts counts as nothing, and no count is past the most.
+    a.room.send("taskLook", { lit: 1, open: "yes", strikes: NaN, heat: 0.5, burned: 0, sway: 0 });
+    await waitFor(() => looks[b.id]?.[0]?.strikes === 0);
+    expect(looks[b.id][0]).toMatchObject({ lit: false, open: false });
+    a.room.send("taskLook", { lit: true, open: true, strikes: 1e9, heat: 0.5, burned: 0, sway: 0 });
+    await waitFor(() => looks[b.id]?.[0]?.strikes === config.tasks.hands.lighter.strikesMax);
     a.room.send("taskLook", "nonsense");
     a.room.send("taskCancel");
     await waitFor(() => looks[b.id]?.[0]?.by === "");
     // Half done it stays, without the flame.
-    expect(looks[b.id][0]).toMatchObject({ lit: false, heat: 0.5, sway: 0 });
+    expect(looks[b.id][0]).toMatchObject({ lit: false, open: false, heat: 0.5, sway: 0 });
     press(a);
     await waitFor(() => a.opened.length === 2);
     sim(a).task.elapsed = config.tasks.serverMinSec + 1;
@@ -223,7 +229,7 @@ describe("a task being tried (GDD 26.18)", () => {
       const note = () => shots.push(looks.map((l) => ({ ...l, by: l.by === a.id ? "them" : l.by })));
       press(a);
       await waitFor(() => a.opened.length === 1);
-      a.room.send("taskLook", { lit: true, heat: 1, burned: 0.4, sway: 0.01 });
+      a.room.send("taskLook", { lit: true, open: true, strikes: 3, heat: 1, burned: 0.4, sway: 0.01 });
       await waitFor(() => looks.length === 1);
       note();
       a.room.send("taskCancel");

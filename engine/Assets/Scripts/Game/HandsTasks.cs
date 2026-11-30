@@ -304,7 +304,7 @@ namespace Haunted.Game
         public override bool HandsShown { get { return true; } }
         public override Dictionary<string, object> Shown
         {
-            get { return new Dictionary<string, object> { { "lit", logic.Lit }, { "heat", logic.HeatShare }, { "burned", logic.BurnedShare }, { "sway", logic.Sway } }; }
+            get { return new Dictionary<string, object> { { "lit", logic.Lit }, { "open", logic.Open }, { "strikes", logic.Strikes }, { "heat", logic.HeatShare }, { "burned", logic.BurnedShare }, { "sway", logic.Sway } }; }
         }
         public override void Leave()
         {
