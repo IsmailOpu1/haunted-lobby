@@ -36,9 +36,11 @@ namespace Haunted.Game
 
         RiggedHand(GameObject source, Grips list, GameObject torchHand, Transform parent)
         {
-            var root = Object.Instantiate(source, parent, false).transform;
-            root.name = "Other hand";
+            // Mirrored by a parent of its own: the model's root may be its skeleton, with a scale of its own.
+            var root = new GameObject("Other hand").transform;
+            root.SetParent(parent, false);
             root.localScale = new Vector3(-1, 1, 1);
+            Object.Instantiate(source, root, false);
             foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 r.updateWhenOffscreen = true;
