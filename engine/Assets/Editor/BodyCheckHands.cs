@@ -168,7 +168,7 @@ namespace Haunted.Editor
                 m.Step(clip, 0.2f, w, most, at);
                 Joints(s, at, false, false, false, false);
                 Wrists(s, at);
-                if (!s.Low && i % 6 == 0) Inside(s, at, true, s.Pose.Hand.Share > 0.2f);
+                if (!s.Low && i % 6 == 0) Inside(s, at, true, s.Pose.Hand.Share > 0.2f, 1);
             }
         }
 

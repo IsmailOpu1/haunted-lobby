@@ -62,6 +62,9 @@ namespace Haunted.Game
             /// <summary>The free turns, kept from frame to frame so the arm never jumps: round the thing's axis, and the elbow's.</summary>
             public float Roll, Swivel;
             public bool Known;
+            /// <summary>How the forearm and the hand were bent last frame: they turn over no faster than an arm can.</summary>
+            public Quaternion LastFore, LastHand;
+            public bool Moved;
         }
 
         struct Solved { public Quaternion Upper, Fore, Hand; public float Cost, Flex, SideBend, Twist, Elbow; public Vector3 Wrist; }
@@ -306,7 +309,7 @@ namespace Haunted.Game
         }
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
-        const float ElbowAcross = 0.17f, SoftReach = 0.1f, SwingOutDeg = 29, HangStartDeg = 10, HangReachDeg = 5;
+        const float ArmDegPerSec = 850, ElbowAcross = 0.17f, SoftReach = 0.1f, SwingOutDeg = 29, HangStartDeg = 10, HangReachDeg = 5;
 
         static float Sq(float x) { return x * x; }
 
@@ -412,7 +415,7 @@ namespace Haunted.Game
             float all = Ease(up), working = Ease(work) * all;
             if (all <= 0)
             {
-                left.Known = right.Known = false;
+                left.Known = left.Moved = right.Known = false;
                 Beam = w.Facing * Quaternion.Euler(-w.PitchDeg, 0, 0);
                 return;
             }
@@ -497,7 +500,7 @@ namespace Haunted.Game
                     p = wrist;
                     h = HandFor(torch, beam * Quaternion.AngleAxis(roll, Vector3.forward));
                 });
-                Put(right, s, pointing, face * Vector3.forward);
+                Put(right, s, pointing, face * Vector3.forward, 0);
             }
             else { right.Known = false; Beam = face * Quaternion.Euler(-w.PitchDeg, 0, 0); }
 
@@ -532,9 +535,9 @@ namespace Haunted.Game
                     p = point - thing * heldTip - h * heldAt * unit;
                 });
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
-                Put(left, s, used, face * Vector3.forward);
+                Put(left, s, used, face * Vector3.forward, dt);
             }
-            else left.Known = false;
+            else left.Known = left.Moved = false;
         }
 
         // ------------------------------------------------------------ the left hand's things and movements
@@ -574,7 +577,7 @@ namespace Haunted.Game
                 case "eye":
                     fixedTurn = 1;
                     tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 16), 0, 0);
-                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.015f, 0.062f, 0.215f);
+                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.015f, 0.056f, 0.22f);
                     return;
                 case "pour":
                     float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);
@@ -628,7 +631,7 @@ namespace Haunted.Game
         /// <summary>The wick's top over the lighter's foot, at the size the grip was made for.</summary>
         const float WickM = 0.049f * Lighter.InHandScale;
 
-        static void Put(Arm a, Solved s, float share, Vector3 forward)
+        static void Put(Arm a, Solved s, float share, Vector3 forward, float dt)
         {
             var u = a.Upper.localRotation;
             var f = a.Fore.localRotation;
@@ -636,6 +639,14 @@ namespace Haunted.Game
             a.Upper.rotation = s.Upper;
             a.Fore.rotation = s.Fore;
             a.Hand.rotation = s.Hand;
+            if (a.Moved && dt > 0)
+            {
+                a.Fore.localRotation = Quaternion.RotateTowards(a.LastFore, a.Fore.localRotation, ArmDegPerSec * dt);
+                a.Hand.localRotation = Quaternion.RotateTowards(a.LastHand, a.Hand.localRotation, ArmDegPerSec * dt);
+            }
+            a.LastFore = a.Fore.localRotation;
+            a.LastHand = a.Hand.localRotation;
+            a.Moved = true;
             if (share >= 1) return;
             // Coming up from the side or going back, the arm swings out a little: past the hip, not through it.
             if (a.Side < 0) a.Upper.rotation = Quaternion.AngleAxis(a.Side * SwingOutDeg * Mathf.Sin(Mathf.PI * Mathf.Sqrt(Mathf.Max(0, share))), forward) * a.Upper.rotation;

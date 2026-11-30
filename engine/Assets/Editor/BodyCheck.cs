@@ -410,7 +410,8 @@ namespace Haunted.Editor
         const float HairNearM = 0.015f;
 
         /// <summary>The hands, forearms and what they hold, against the body's own skin as posed (its arms left out), by winding number.</summary>
-        static void Inside(Subject s, string where, bool torch, bool lighter)
+        /// <summary>graze: how many of the points looked at may touch (a fingertip that brushes a hem in a movement).</summary>
+        static void Inside(Subject s, string where, bool torch, bool lighter, int graze = 0)
         {
             var corners = new List<Vector3>();
             // Each piece by itself: where one ends.
@@ -486,7 +487,7 @@ namespace Haunted.Editor
                 }
             });
             foreach (var one in found) if (one != null) { inside += one.Count(ch => ch == ','); which += one; }
-            Limit("inside the body (points)", inside, 0, s.Who + ", " + where + ":" + which);
+            Limit("inside the body (points)", inside, graze, s.Who + ", " + where + ":" + which);
         }
 
         // ------------------------------------------------------------ moving
