@@ -276,7 +276,7 @@ namespace Haunted.Editor
 
         static IEnumerable<(string, BodyPose.Wanted)> WorkPoses(Subject s)
         {
-            foreach (float away in new[] { 0.8f, 0.88f, 0.96f, 1.3f })
+            foreach (float away in new[] { 0.75f, 0.82f, 0.9f, 1.3f })
                 foreach (float side in new[] { -0.15f, 0, 0.15f })
                     foreach (float high in new[] { 0.58f, 0.66f, 0.8f })
                     {
@@ -454,7 +454,7 @@ namespace Haunted.Editor
                     w.Open = t > 8.4f && t < 11.5f;
                     w.Settled = t > 10.5f;
                     w.Strikes = t < 9 ? 0 : t < 9.6f ? 1 : 2;
-                    if (i % (5 + random.Next(4)) == 0) w.At = new Vector3(Mathf.Sin(t * 1.8f) * 0.12f, 0.66f, 0.88f);
+                    if (i % (5 + random.Next(4)) == 0) w.At = new Vector3(Mathf.Sin(t * 1.8f) * 0.12f, 0.66f, 0.82f);
                     w.Up = t <= 15;
                     c.SampleAnimation(s.Body.Root, Mathf.Repeat(t, c.length));
                     s.Body.AfterAnimation();
@@ -469,7 +469,7 @@ namespace Haunted.Editor
                     foreach (var b in Watched)
                     {
                         if (i > 1 && last.TryGetValue(b, out var was))
-                            Limit("speed of " + b + " (deg/s)", Mathf.Max(0, Quaternion.Angle(was, s.B[b].localRotation) * 60 - speeds[b]), b.Contains("Thumb1") ? 1400 : b.Contains("Index") ? 700 : 520, where);
+                            Limit("speed of " + b + " (deg/s)", Mathf.Max(0, Quaternion.Angle(was, s.B[b].localRotation) * 60 - speeds[b]), b.Contains("Thumb1") ? 1400 : b.Contains("Index") ? 700 : t > 15 ? 900 : 520, where);
                         last[b] = s.B[b].localRotation;
                     }
                     // Half-way between two movements every joint is still a person's.

@@ -203,7 +203,10 @@ namespace Haunted.Game
             float d = to.magnitude;
             var dir = d > 1e-4f ? to / d : -root.up;
             float nearest = Mathf.Sqrt(Mathf.Max(0, a.UpperLen * a.UpperLen + a.ForeLen * a.ForeLen + 2 * a.UpperLen * a.ForeLen * Mathf.Cos(ElbowMax * Mathf.Deg2Rad)));
-            d = Mathf.Clamp(d, nearest, a.Reach);
+            // Near its end the arm straightens ever more slowly, or the elbow would snap.
+            float soft = a.Reach * (1 - SoftReach);
+            if (d > soft) d = soft + (a.Reach - soft) * (1 - Mathf.Exp(-(d - soft) / (a.Reach - soft)));
+            d = Mathf.Max(d, nearest);
             var s = new Solved { Wrist = shoulder + dir * d };
             float along = (a.UpperLen * a.UpperLen - a.ForeLen * a.ForeLen + d * d) / (2 * d);
             float off = Mathf.Sqrt(Mathf.Max(0, a.UpperLen * a.UpperLen - along * along));
@@ -244,6 +247,8 @@ namespace Haunted.Game
             s.Hand = foreTurn * (v.sqrMagnitude > 1e-6f ? Quaternion.AngleAxis(v.magnitude, v.normalized) : Quaternion.identity) * kept * a.HandRest;
             return s;
         }
+
+        const float SoftReach = 0.1f;
 
         static float Sq(float x) { return x * x; }
 
@@ -299,7 +304,7 @@ namespace Haunted.Game
 
         const float LeanMaxDeg = 34, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, NeckNodMax = 58, NeckTurnMax = 40;
         /// <summary>How long each movement takes to start and to stop (seconds).</summary>
-        const float UpSec = 0.5f, AimSec = 0.35f, CarrySec = 0.5f, WorkSec = 0.8f, GripSec = 0.2f;
+        const float UpSec = 0.6f, AimSec = 0.35f, CarrySec = 0.5f, WorkSec = 0.8f, GripSec = 0.2f;
         const float ToWheelSec = 0.2f, StrikePushSec = 0.07f, StrikeSec = 0.16f, StrikeDipM = 0.012f, OffSec = 0.45f;
 
         /// <summary>Straight to what is wanted, with no easing (a body just come into view).</summary>
@@ -385,7 +390,7 @@ namespace Haunted.Game
                 var beam = face * Quaternion.Euler(-lit, 0, 0);
                 // The upper arm hangs; the forearm slants as the torch lies in the hand. Looking down, the elbow
                 // comes forward and out, or the hand would be in the leg. Past TorchDownMax a wrist does not follow.
-                float slant = Mathf.Clamp(lit - 44, -78, 30) * Mathf.Deg2Rad;
+                float slant = Mathf.Clamp(lit - 46, -90, 30) * Mathf.Deg2Rad;
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
                 var upper = new Vector3(Mathf.Lerp(0.2f, 0.42f, down), -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
                 var wrist = upper.normalized * right.UpperLen + new Vector3(-0.1f, Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
@@ -417,7 +422,7 @@ namespace Haunted.Game
                     h = HandFor(hold, thing);
                     p = point - thing * wick - h * hold.At * unit;
                 });
-                Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach - 0.001f;
+                Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
                 Debugged = "elbow " + s.Elbow.ToString("0") + " twist " + s.Twist.ToString("0") + " flex " + s.Flex.ToString("0") + " side " + s.SideBend.ToString("0") + " roll " + left.Roll.ToString("0") + " swivel " + left.Swivel.ToString("0") + " lean " + lean.ToString("0");
                 Put(left, s, carrying);
             }
