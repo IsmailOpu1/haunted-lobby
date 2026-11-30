@@ -309,7 +309,7 @@ namespace Haunted.Game
         }
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
-        const float ArmDegPerSec = 850, ElbowAcross = 0.17f, SoftReach = 0.1f, SwingOutDeg = 29, HangStartDeg = 10, HangReachDeg = 5;
+        const float ArmDegPerSec = 850, ElbowAcross = 0.14f, SoftReach = 0.1f, SwingOutDeg = 29, HangStartDeg = 10, HangReachDeg = 5;
 
         static float Sq(float x) { return x * x; }
 
@@ -577,7 +577,7 @@ namespace Haunted.Game
                 case "eye":
                     fixedTurn = 1;
                     tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 16), 0, 0);
-                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * Vector3.Lerp(new Vector3(-0.015f, 0.056f, 0.235f), new Vector3(0.0f, 0.02f, 0.275f), Mathf.InverseLerp(0, -36, pitch));
+                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * Vector3.Lerp(new Vector3(-0.018f, 0.044f, 0.247f), new Vector3(0.0f, 0.02f, 0.275f), Mathf.InverseLerp(0, -36, pitch));
                     return;
                 case "pour":
                     float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);
