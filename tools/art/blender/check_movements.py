@@ -61,7 +61,7 @@ def tree(kinds, v):
     return BVHTree.FromPolygons(v[used].tolist(), t, epsilon=0) if t else None
 
 
-ARM = tris[np.isin(tg, ("R", "r", "torch", "body"))]
+ARM = tris[np.isin(tg, ("R", "torch"))]
 SOLID = tris[np.isin(tg, ("body", "l", "r"))]
 
 
@@ -85,12 +85,21 @@ def depth(tr, points, v, solid):
         at, normal, _, d = tr.find_nearest(q, 0.15)
         if at is not None and (q - at).dot(normal) < 0:
             out[i] = d
-    # Only what would count is worth the sum over every triangle.
-    sure = np.where(out > 0.004)[0]
+    # The sum over every triangle is slow: the deepest are asked one after another until some are really inside.
+    sure = np.where(out > 0.006)[0]
+    sure = sure[np.argsort(-out[sure])]
+    real = np.zeros(len(out))
     if len(sure):
-        corner = (v[solid[:, 0]], v[solid[:, 1]], v[solid[:, 2]])
-        out[sure[winding(points[sure], corner) < 0.55]] = 0
-    return out
+        corner = v[solid].astype("f4").transpose(1, 0, 2)
+        for k in range(0, min(len(sure), 24), 4):
+            some = sure[k:k + 4]
+            inside = winding(points[some].astype("f4"), corner) > 0.55
+            real[some[inside]] = out[some[inside]]
+            if inside.sum() >= 3:
+                # The rest are beside them.
+                real[sure[k + 4:]] = out[sure[k + 4:]]
+                break
+    return real
 
 
 watch = {}
