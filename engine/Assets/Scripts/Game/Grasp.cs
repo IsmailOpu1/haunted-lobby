@@ -60,7 +60,7 @@ namespace Haunted.Game
             var closed = new Dictionary<string, Quaternion>();
             foreach (var b in torch.bones) if (b.name != "RightHand") closed[b.name] = Turn(b.r);
             var rest = new Dictionary<string, Quaternion>();
-            foreach (var n in closed.Keys) rest[n] = bones[n].localRotation;
+            foreach (var name in closed.Keys) rest[name] = bones[name].localRotation;
             float perM = torch.perM;
             Vector3 P(string n) { return hand.InverseTransformPoint(bones[n].position) / perM; }
             Vector3 mid = P("RightHandMiddle1"), axis = (Turn(torch.turn) * Vector3.forward).normalized;

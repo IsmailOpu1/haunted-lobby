@@ -508,7 +508,7 @@ namespace Haunted.Game
                 heldAt = Vector3.Lerp(heldAt, hold.At, turnOver);
                 heldTurn = Quaternion.Slerp(heldTurn, hold.Turn, turnOver);
                 float unit = left.Hand.lossyScale.x, size = (left.UpperLen + left.ForeLen) / 0.5f;
-                var tip = kind == "lighter" ? new Vector3(0, WickM * unit * hold.PerM, 0) : Vector3.zero;
+                var topAt = kind == "lighter" ? new Vector3(0, WickM * unit * hold.PerM, 0) : Vector3.zero;
                 Goal(kind, w, face, size, out var point, out var tilt, out float fixedTurn);
                 Hand.Ease(dt, ref point, ref tilt, ref fixedTurn, left.Upper.position, face);
                 float dip = strikeAge < StrikeSec ? Mathf.Sin(strikeAge / StrikeSec * Mathf.PI) * StrikeDipM : 0;
@@ -520,7 +520,7 @@ namespace Haunted.Game
                 {
                     var thing = face * tilt * Quaternion.AngleAxis(Mathf.DeltaAngle(0, roll) * (1 - fixedTurn), Vector3.up);
                     h = thing * Quaternion.Inverse(heldTurn);
-                    p = point - thing * tip - h * heldAt * unit;
+                    p = point - thing * topAt - h * heldAt * unit;
                 });
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
                 Put(left, s, used);
