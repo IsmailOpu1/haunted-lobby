@@ -63,7 +63,7 @@ namespace Haunted.Game
             }
             // Round another thing: the fingers as Grasp closes them (from the rest the model comes in), the hand placed so the thing is at the middle.
             var body = kind != "lighter" ? Grasp.Load(character) : null;
-            var fit = body != null ? Grasp.Make(all, body[0], Grasp.Of(kind)) : null;
+            var fit = body != null ? Grasp.For(all, body, kind) : null;
             now = (Place[])grips["hold"].Clone();
             grip = "hold";
             Show();

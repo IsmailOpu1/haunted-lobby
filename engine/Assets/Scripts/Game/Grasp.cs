@@ -55,6 +55,19 @@ namespace Haunted.Game
 
         static readonly string[] Digits = { "Thumb", "Index", "Middle", "Ring", "Pinky" };
 
+        /// <summary>The grip made in Blender for this thing (tools/art/blender/build_thing_grips.py); closed on its shape if there is none.</summary>
+        public static Fit For(Dictionary<string, Transform> bones, Grip[] list, string kind)
+        {
+            foreach (var g in list)
+            {
+                if (g.name != kind) continue;
+                var made = new Fit { PerM = g.perM, At = At(g.at), Turn = Turn(g.turn) };
+                foreach (var b in g.bones) if (b.name != "RightHand") made.Fingers[b.name] = Turn(b.r);
+                return made;
+            }
+            return Make(bones, list[0], Of(kind));
+        }
+
         /// <summary>bones: the right hand's, by plain name (RightHandIndex1...), standing in their rest pose; left as they were.</summary>
         public static Fit Make(Dictionary<string, Transform> bones, Grip torch, Shape shape)
         {

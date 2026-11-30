@@ -161,7 +161,7 @@ namespace Haunted.Game
                 places[kind] = LighterAt;
                 grips[kind] = holds["hold"];
                 if (kind == "lighter") continue;
-                var fit = Grasp.Make(bones, list[0], Grasp.Of(kind));
+                var fit = Grasp.For(bones, list, kind);
                 var h = grips[kind] = new Hold { PerM = fit.PerM, At = Mirror(fit.At) + leftOff, Turn = Mirror(fit.Turn) };
                 foreach (var kv in fit.Fingers)
                 {
@@ -526,7 +526,7 @@ namespace Haunted.Game
                 float dip = strikeAge < StrikeSec ? Mathf.Sin(strikeAge / StrikeSec * Mathf.PI) * StrikeDipM : 0;
                 if (atKnown && kind == "lighter") point = Vector3.Lerp(point, at, working);
                 point -= Vector3.up * dip;
-                point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.07f, 0.33f), shield) + face * new Vector3(-0.03f, 0, 0.07f) * (4 * shield * (1 - shield));
+                point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.07f, 0.34f), shield) + face * new Vector3(-0.03f, 0, 0.07f) * (4 * shield * (1 - shield));
                 tilt = Quaternion.Slerp(tilt, Quaternion.Euler(0, 0, -35), shield);
                 var s = Best(left, (float roll, out Vector3 p, out Quaternion h) =>
                 {
@@ -577,7 +577,7 @@ namespace Haunted.Game
                 case "eye":
                     fixedTurn = 1;
                     tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 16), 0, 0);
-                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.015f, 0.056f, 0.22f);
+                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.015f, 0.056f, 0.235f);
                     return;
                 case "pour":
                     float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);
