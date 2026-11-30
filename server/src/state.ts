@@ -45,7 +45,7 @@ export const Player = schema({
   ready: t.boolean(),
   /** False while the player's connection is lost and their slot is held (GDD 18). */
   connected: t.boolean(),
-  /** What others see in this player's hand: an ItemKind, "salt", "camera", "relic" or "" (GDD 26.18). */
+  /** What others see in this player's hand: an ItemKind, "salt", "camera", "cameraUp" (at their eye), "relic" or "" (GDD 26.18). */
   holding: t.string(),
 }, "Player");
 export type Player = SchemaType<typeof Player>;

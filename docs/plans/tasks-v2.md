@@ -270,6 +270,16 @@ made on the right hand and mirrored, and the first-person hand sits where the sc
 - Checked by `engine/Assets/Editor/BodyCheck.cs` (joint limits, hands in the body or hair, jumps, reach): all characters, both qualities. It is first shown that the check fails on wrong bodies.
 - Left as they are: at a look straight up or down the torch model stops short by up to 37 degrees (the light does not); salt, camera and relic still float until M2.
 
+**M2, as decided (2026-11-30, the owner: "Yes, start M2")**
+
+- The server tells those within `bag.seeM` what a hand did: `handMove` (take, drop, give; a fetched item, salt, a relic). The thing changes hands at once, as before; what is seen comes after it. Nothing about roles is in it.
+- A camera at the eye is `holding: "cameraUp"` (new client message `raise`). Pouring salt and placing a relic were already in the state (`action`).
+- B1 and B5: the drawn hand goes to where the thing lay (the body leans, or kneels for the floor), takes it, and puts it in the bag at the hip; taking it out comes from there. An arm that cannot reach stops short, and someone who walks on lets go of the movement.
+- Everything is in the left hand: the torch stays in the right. B3 (heavy things in both hands) comes with T5 and T14.
+- The grips for camera, salt and relic are found by closing the fingers of the checked lighter grip onto the thing's own shape, so a new model later needs no new grip.
+- D2, the flinch: only from what everyone near is told (a hunt, a slammed door, a flash in the face, a botched noisy task), worked out by each viewer for every body alike. The possessed flinch the same.
+- A3: the feet stay and step round when a body turns on the spot.
+
 The tasks that stay old until their rework get a plain reach toward the station, so no one ever stands with
 idle arms.
 

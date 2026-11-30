@@ -414,7 +414,7 @@ namespace Haunted.Game
             if (job == null || !job.Lit) v.LitAt = Time.timeAsDouble;
             var w = new BodyPose.Wanted
             {
-                Up = alive, Torch = true, TorchOn = v.State.FlashlightOn, Lighter = alive && (v.State.Holding == "lighter" || job != null),
+                Up = alive, Torch = true, TorchOn = v.State.FlashlightOn, Thing = alive && (v.State.Holding == "lighter" || job != null) ? "lighter" : "", Pour = -1,
                 Facing = root.rotation, PitchDeg = (float)(v.Pitch * Mathf.Rad2Deg),
                 Work = v.Reaching, At = v.ReachAt, Open = job != null && job.Open,
                 Settled = job != null && job.Lit && Time.timeAsDouble - v.LitAt > HandsConfig.N("lighter", "settleSec"), Strikes = job != null ? job.Strikes : 0,

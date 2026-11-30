@@ -64,6 +64,8 @@ export const config = {
     placeAheadM: 1.0,
     triggerRadiusM: 0.35,
     jarRangeM: 1.5,
+    // How high a jar stands (on a sideboard): where a hand is seen to take it.
+    jarHeightM: 0.79,
   },
   // The bag (GDD 26.18). reserved slots are for salt, the camera and the relic; the rest hold items.
   bag: {

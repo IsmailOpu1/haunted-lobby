@@ -18,7 +18,14 @@ namespace Haunted.Game
         {
             /// <summary>Standing, crouching or walking: not down, dead or hiding.</summary>
             public bool Up;
-            public bool Torch, TorchOn, Lighter;
+            public bool Torch, TorchOn;
+            /// <summary>What the left hand holds: "lighter", "salt", "camera", "relic" or "" (nothing).</summary>
+            public string Thing;
+            public bool Lighter { get { return Thing == "lighter"; } }
+            /// <summary>The camera is at the eye; a relic goes where PlaceAt is; salt is poured, this far along (below 0: not).</summary>
+            public bool Aim, Place;
+            public float Pour;
+            public Vector3 PlaceAt;
             /// <summary>Where they look, from the server: the body's facing and the eye's pitch (up is positive).</summary>
             public Quaternion Facing;
             public float PitchDeg;
@@ -29,10 +36,6 @@ namespace Haunted.Game
             public bool Open, Settled;
             public int Strikes;
         }
-
-        [Serializable] class Bone { public string name = ""; public float[] r = null; }
-        [Serializable] class Grip { public string name = ""; public float perM = 100; public float[] at = null, turn = null; public Bone[] bones = null; }
-        [Serializable] class Grips { public Grip[] grips = null; }
 
         /// <summary>A grip on one hand: each finger's turn, and where the thing lies in the hand bone.</summary>
         class Hold
@@ -70,9 +73,12 @@ namespace Haunted.Game
         readonly float aside;
         /// <summary>How much further out the left hand carries: clear of what hangs on the chest (m).</summary>
         readonly float chest;
+        /// <summary>The left hand's grip of each thing it can hold.</summary>
+        readonly Dictionary<string, Hold> grips = new Dictionary<string, Hold>();
+        Vector3 leftOff;
         readonly Dictionary<string, Hold> holds = new Dictionary<string, Hold>();
 
-        float up, aim, carry, work, gripRight, gripLeft, thumb, struck, pitch, lean;
+        float up, aim, work, gripRight, gripLeft, thumb, struck, pitch, lean;
         int strikesSeen = -1;
         float strikeAge = 9;
         Vector3 at;
@@ -82,13 +88,16 @@ namespace Haunted.Game
         /// <summary>The way the torch's light goes: along the look, or at work onto the work.</summary>
         public Quaternion Beam;
 
-        /// <summary>The torch in the right hand and the lighter in the left hang from these.</summary>
+        /// <summary>The torch in the right hand and the things in the left hang from these.</summary>
         public readonly Transform TorchAt, LighterAt;
+        readonly Dictionary<string, Transform> places = new Dictionary<string, Transform>();
+        public Transform PlaceOf(string kind) { return places[kind]; }
+        public static readonly string[] Kinds = { "lighter", "salt", "camera", "relic" };
 
         /// <summary>The share of the working pose the body has taken: 0 carrying, 1 at it.</summary>
         public float Working { get { return Ease(work); } }
         public bool HoldsTorch { get { return gripRight > 0.01f; } }
-        public bool HoldsLighter { get { return gripLeft > 0.01f; } }
+        public bool HoldsLighter { get { return InHand == "lighter"; } }
         /// <summary>The arm is out straight and the hand is still short of where it should be.</summary>
         public bool Short;
         /// <summary>A strike was just shown: the lighter's wheel turns.</summary>
@@ -96,16 +105,16 @@ namespace Haunted.Game
 
         public static BodyPose Make(Transform root, string character)
         {
-            var text = Resources.Load<TextAsset>("Things/body_" + character);
-            if (text == null) { Debug.LogWarning("No body grips for " + character); return null; }
+            var grips = Grasp.Load(character);
+            if (grips == null) { Debug.LogWarning("No body grips for " + character); return null; }
             var bones = new Dictionary<string, Transform>();
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
                 if (t.name.StartsWith("mixamorig:")) bones[t.name.Substring(10)] = t;
-            return bones.ContainsKey("LeftHandThumb1") && bones.ContainsKey("RightHandThumb1") ? new BodyPose(root, character, bones, JsonUtility.FromJson<Grips>(text.text)) : null;
+            return bones.ContainsKey("LeftHandThumb1") && bones.ContainsKey("RightHandThumb1") ? new BodyPose(root, character, bones, grips) : null;
         }
 
         /// <summary>Made while the body still stands in its rest pose, arms out, before any clip.</summary>
-        BodyPose(Transform root, string character, Dictionary<string, Transform> bones, Grips list)
+        BodyPose(Transform root, string character, Dictionary<string, Transform> bones, Grasp.Grip[] list)
         {
             // Low's copies have these joined into the body: told by who it is.
             if (character == "journalist") aside = SatchelAside;
@@ -119,7 +128,7 @@ namespace Haunted.Game
             headRest = Quaternion.Inverse(root.rotation) * head.rotation;
             right = MakeArm(bones, "Right", 1);
             left = MakeArm(bones, "Left", -1);
-            foreach (var g in list.grips)
+            foreach (var g in list)
             {
                 bool mirrored = g.name != "torch";
                 // glTF's axes in Unity's (x turned round), and for the left hand mirrored: x turned round again.
@@ -144,13 +153,27 @@ namespace Haunted.Game
             FitLeft(bones, list);
             TorchAt = Place("Torch in hand", right.Hand, holds["torch"]);
             LighterAt = Place("Lighter in hand", left.Hand, holds["hold"]);
+            foreach (var kind in Kinds)
+            {
+                places[kind] = LighterAt;
+                grips[kind] = holds["hold"];
+                if (kind == "lighter") continue;
+                var fit = Grasp.Make(bones, list[0], Grasp.Of(kind));
+                var h = grips[kind] = new Hold { PerM = fit.PerM, At = Mirror(fit.At) + leftOff, Turn = Mirror(fit.Turn) };
+                foreach (var kv in fit.Fingers)
+                {
+                    var mine = bones[kv.Key.Replace("Right", "Left")];
+                    h.Fingers[mine] = mine.localRotation * Mirror(Quaternion.Inverse(bones[kv.Key].localRotation) * kv.Value);
+                }
+                places[kind] = Place("The " + kind + " in hand", left.Hand, h);
+            }
         }
 
-        void FitLeft(Dictionary<string, Transform> bones, Grips list)
+        void FitLeft(Dictionary<string, Transform> bones, Grasp.Grip[] list)
         {
             var was = new Dictionary<Transform, Quaternion>();
             foreach (var a in new[] { left, right }) foreach (var f in a.Fingers) was[f] = f.localRotation;
-            foreach (var g in list.grips)
+            foreach (var g in list)
             {
                 if (g.name != "hold") continue;
                 foreach (var b in g.bones) if (b.name != "RightHand") bones[b.name].localRotation = new Quaternion(b.r[0], -b.r[1], -b.r[2], b.r[3]);
@@ -163,6 +186,7 @@ namespace Haunted.Game
                     off += left.Hand.InverseTransformPoint(bones["LeftHand" + name + j].position) - Mirror(right.Hand.InverseTransformPoint(bones["RightHand" + name + j].position));
             foreach (var kv in was) kv.Key.localRotation = kv.Value;
             foreach (var h in new[] { "hold", "wheel", "struck" }) holds[h].At += off / n;
+            leftOff = off / n;
         }
 
         static Transform Place(string name, Transform hand, Hold h)
@@ -223,6 +247,9 @@ namespace Haunted.Game
 
         static float Over(float v, float max) { return Mathf.Max(0, Mathf.Abs(v) - max); }
 
+        /// <summary>The way the upper body faces, whatever way the feet stand.</summary>
+        Quaternion faces = Quaternion.identity;
+
         /// <summary>The arm's three bones for a wrist at `wrist` with the hand turned `hand`, the elbow swung out by `swivel` degrees.</summary>
         Solved Solve(Arm a, Vector3 wrist, Quaternion hand, float swivel)
         {
@@ -239,9 +266,9 @@ namespace Haunted.Game
             float along = (a.UpperLen * a.UpperLen - a.ForeLen * a.ForeLen + d * d) / (2 * d);
             float off = Mathf.Sqrt(Mathf.Max(0, a.UpperLen * a.UpperLen - along * along));
             // Down, or back when the arm itself hangs: where an elbow goes by itself.
-            var rest = (root.rotation * new Vector3(0, -1, -0.45f)).normalized;
+            var rest = (faces * new Vector3(0, -1, -0.45f)).normalized;
             var e1 = (rest - dir * Vector3.Dot(rest, dir)).normalized;
-            var outward = root.right * a.Side;
+            var outward = faces * Vector3.right * a.Side;
             var e2 = Vector3.Cross(dir, e1);
             if (Vector3.Dot(e2, outward) < 0) e2 = -e2;
             float r = swivel * Mathf.Deg2Rad;
@@ -250,7 +277,7 @@ namespace Haunted.Game
             var f = (s.Wrist - elbow).normalized;
             s.Elbow = Vector3.Angle(u, f);
             var n = Vector3.Cross(u, f);
-            n = n.sqrMagnitude > 1e-8f ? n.normalized : Vector3.Cross(u, root.forward).normalized;
+            n = n.sqrMagnitude > 1e-8f ? n.normalized : Vector3.Cross(u, faces * Vector3.forward).normalized;
             s.Upper = Frame(u, n) * Quaternion.Inverse(Frame(a.UpperDir, a.Hinge)) * a.UpperRest;
             var foreTurn = Frame(f, n) * Quaternion.Inverse(Frame(a.ForeDir, a.Hinge));
             // The hand's turn from straight on, as the rest pose has it: round the forearm, then bent.
@@ -333,7 +360,7 @@ namespace Haunted.Game
 
         const float LeanMaxDeg = 24, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, TorchWorkUp = 40, TorchTurnMax = 40, NeckNodMax = 58, NeckTurnMax = 40;
         /// <summary>How long each movement takes to start and to stop (seconds).</summary>
-        const float UpSec = 0.6f, AimSec = 0.35f, CarrySec = 0.5f, WorkSec = 0.8f, GripSec = 0.2f;
+        const float UpSec = 0.6f, AimSec = 0.35f, WorkSec = 0.8f, GripSec = 0.2f;
         const float ToWheelSec = 0.2f, StrikePushSec = 0.07f, StrikeSec = 0.16f, StrikeDipM = 0.012f, OffSec = 0.45f;
 
         /// <summary>Straight to what is wanted, with no easing (a body just come into view).</summary>
@@ -342,7 +369,10 @@ namespace Haunted.Game
             up = w.Up ? 1 : 0;
             aim = w.Torch && w.TorchOn ? 1 : 0;
             gripRight = w.Torch && w.Up ? 1 : 0;
-            carry = gripLeft = w.Lighter && w.Up ? 1 : 0;
+            Hand.Snap(w.Up ? w.Thing ?? "" : "");
+            shown = InHand;
+            gripLeft = shown != "" ? 1 : 0;
+            scare = 9;
             work = w.Lighter && w.Work && w.Up ? 1 : 0;
             thumb = w.Open && !w.Settled ? work : 0;
             pitch = w.PitchDeg;
@@ -357,9 +387,13 @@ namespace Haunted.Game
             up = Mathf.MoveTowards(up, w.Up ? 1 : 0, dt / UpSec);
             aim = Mathf.MoveTowards(aim, w.Torch && w.TorchOn ? 1 : 0, dt / AimSec);
             gripRight = Mathf.MoveTowards(gripRight, w.Torch && w.Up ? 1 : 0, dt / GripSec);
-            bool lighter = w.Lighter && w.Up;
-            gripLeft = Mathf.MoveTowards(gripLeft, lighter ? 1 : 0, dt / GripSec);
-            carry = Mathf.MoveTowards(carry, lighter ? 1 : 0, dt / CarrySec);
+            faces = w.Facing;
+            Hand.Tick(w.Up, w.Thing ?? "", dt);
+            bool lighter = w.Lighter && w.Up && InHand == "lighter";
+            // The fingers close round a thing as it comes into the hand, and open as it leaves it.
+            if (InHand != "" && gripLeft <= 0.01f) shown = InHand;
+            gripLeft = Mathf.MoveTowards(gripLeft, InHand != "" && shown == InHand ? 1 : 0, dt / GripSec);
+            scare += dt;
             work = Mathf.MoveTowards(work, lighter && w.Work ? 1 : 0, dt / WorkSec);
             pitch += (w.PitchDeg - pitch) * (1 - Mathf.Exp(-14 * dt));
             if (w.Work) { at = atKnown ? Vector3.Lerp(at, w.At, 1 - Mathf.Exp(-12 * dt)) : w.At; atKnown = true; }
@@ -384,8 +418,13 @@ namespace Haunted.Game
             var rightward = face * Vector3.right;
 
             // The back leans to what the hand works at, when the arm alone does not reach.
+            float twist = Mathf.Clamp(Mathf.DeltaAngle(root.eulerAngles.y, face.eulerAngles.y), -TwistMaxDeg, TwistMaxDeg) * all;
+            Bend(spine, Vector3.up, twist * 0.3f);
+            Bend(spine1, Vector3.up, twist * 0.35f);
+            Bend(spine2, Vector3.up, twist * 0.35f);
             float shortBy = working > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * 0.9f) : 0;
             float wantLean = Mathf.Min(LeanMaxDeg, shortBy * 130) * working;
+            if (Hand.Reaching) wantLean = Mathf.Max(wantLean, Mathf.Min(LeanMaxDeg, Mathf.Max(0, (Hand.At - left.Upper.position).magnitude - left.Reach * 0.85f) * 110) * all);
             lean = dt > 0 ? Mathf.Lerp(lean, wantLean, 1 - Mathf.Exp(-8 * dt)) : wantLean;
             Bend(spine, rightward, lean * 0.4f);
             Bend(spine1, rightward, lean * 0.35f);
@@ -394,13 +433,19 @@ namespace Haunted.Game
             Bend(spine1, Vector3.up, 8 * working);
             Bend(spine2, Vector3.up, 6 * working);
 
+            // A start: the back jerks away and the head ducks, sharply, and slowly comes up again.
+            float jump = Start() * all;
+            Bend(spine1, rightward, -StartBackDeg * 0.5f * jump);
+            Bend(spine2, rightward, StartBackDeg * 0.3f * jump);
+            Bend(spine2, Vector3.up, scareTurn * 6 * jump);
+
             // The head and back follow the look: a little of it the back, the rest the neck and head, from
             // wherever the clip had them.
-            float look = Mathf.Clamp(pitch, -LookDownMax, LookUpMax) * all;
+            float look = Mathf.Clamp(Mathf.Lerp(pitch, Mathf.Min(pitch, -StartDuckDeg), jump), -LookDownMax, LookUpMax) * all;
             Bend(spine1, rightward, -look * 0.08f);
             Bend(spine2, rightward, -look * 0.1f);
             var seen = Quaternion.Inverse(face) * (head.rotation * Quaternion.Inverse(headRest) * Vector3.forward);
-            float turn = Mathf.Clamp(-Mathf.Atan2(seen.x, seen.z) * Mathf.Rad2Deg, -NeckTurnMax, NeckTurnMax) * 0.8f * all;
+            float turn = Mathf.Clamp(-Mathf.Atan2(seen.x, seen.z) * Mathf.Rad2Deg, -NeckTurnMax, NeckTurnMax) * 0.8f * all + scareTurn * 14 * jump;
             float nod = Mathf.Clamp(look - Mathf.Asin(Mathf.Clamp(seen.y, -1, 1)) * Mathf.Rad2Deg, -NeckNodMax, NeckNodMax) * 0.9f * all;
             Bend(neck, Vector3.up, turn * 0.5f);
             Bend(head, Vector3.up, turn * 0.5f);
@@ -450,27 +495,118 @@ namespace Haunted.Game
             }
             else { right.Known = false; Beam = face * Quaternion.Euler(-w.PitchDeg, 0, 0); }
 
-            // The left hand carries the lighter in front, and takes it to what it works at.
-            float carrying = Ease(carry) * all;
-            if (gripLeft > 0) LeftFingers();
-            if (carrying > 0)
+            // The left hand carries its thing in front, and takes it to what it works at.
+            float shield = shielding ? Start() : 0;
+            float used = Mathf.Max(Hand.Share, shield) * all;
+            if (gripLeft > 0.01f) LeftFingers();
+            if (used > 0)
             {
-                var hold = holds["hold"];
-                float unit = left.Hand.lossyScale.x;
-                var wick = new Vector3(0, WickM * unit * hold.PerM, 0);
-                var carryAt = left.Upper.position + face * new Vector3(0.02f - chest, -0.27f, 0.33f) * ((left.UpperLen + left.ForeLen) / 0.5f);
+                string kind = Hand.Grips != "" ? Hand.Grips : shown != "" ? shown : "lighter";
+                var hold = grips[kind];
+                // From one thing's grip to another's the wrist turns over, it does not jump.
+                float turnOver = left.Known && dt > 0 ? 1 - Mathf.Exp(-14 * dt) : 1;
+                heldAt = Vector3.Lerp(heldAt, hold.At, turnOver);
+                heldTurn = Quaternion.Slerp(heldTurn, hold.Turn, turnOver);
+                float unit = left.Hand.lossyScale.x, size = (left.UpperLen + left.ForeLen) / 0.5f;
+                var tip = kind == "lighter" ? new Vector3(0, WickM * unit * hold.PerM, 0) : Vector3.zero;
+                Goal(kind, w, face, size, out var point, out var tilt, out float fixedTurn);
+                Hand.Ease(dt, ref point, ref tilt, ref fixedTurn, left.Upper.position, face);
                 float dip = strikeAge < StrikeSec ? Mathf.Sin(strikeAge / StrikeSec * Mathf.PI) * StrikeDipM : 0;
-                var point = Vector3.Lerp(carryAt, at, atKnown ? working : 0) - Vector3.up * dip;
+                if (atKnown && kind == "lighter") point = Vector3.Lerp(point, at, working);
+                point -= Vector3.up * dip;
+                point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.1f, 0.27f), shield);
+                tilt = Quaternion.Slerp(tilt, Quaternion.Euler(0, 0, -35), shield);
                 var s = Best(left, (float roll, out Vector3 p, out Quaternion h) =>
                 {
-                    var thing = face * Quaternion.AngleAxis(roll, Vector3.up);
-                    h = HandFor(hold, thing);
-                    p = point - thing * wick - h * hold.At * unit;
+                    var thing = face * tilt * Quaternion.AngleAxis(Mathf.DeltaAngle(0, roll) * (1 - fixedTurn), Vector3.up);
+                    h = thing * Quaternion.Inverse(heldTurn);
+                    p = point - thing * tip - h * heldAt * unit;
                 });
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
-                Put(left, s, carrying);
+                Put(left, s, used);
             }
             else left.Known = false;
+        }
+
+        // ------------------------------------------------------------ the left hand's things and movements
+
+        /// <summary>What is in the left hand now, as drawn.</summary>
+        public string InHand { get { return Hand.InHand; } }
+        public readonly LeftHand Hand = new LeftHand();
+        string shown = "";
+        Vector3 heldAt;
+        Quaternion heldTurn = Quaternion.identity;
+
+        const float TwistMaxDeg = 48, PourTiltDeg = 100, PourSwingM = 0.2f;
+        const float ReachOutDeg = 55, ReachAcrossDeg = 38, ReachNearM = 0.24f, ReachDownM = 0.6f, ReachUpM = 0.35f;
+
+        /// <summary>Where the hand should have its thing now, how the thing is tilted, and how much of its turn is given (a camera looks ahead).</summary>
+        void Goal(string kind, Wanted w, Quaternion face, float size, out Vector3 point, out Quaternion tilt, out float fixedTurn)
+        {
+            var shoulder = left.Upper.position;
+            tilt = Quaternion.identity;
+            fixedTurn = kind == "camera" ? 1 : 0;
+            var carry = kind == "lighter" ? new Vector3(0.02f - chest, -0.27f, 0.33f) : kind == "relic" ? new Vector3(0.04f - chest * 1.5f, -0.24f, 0.36f) : new Vector3(0.03f - chest, -0.28f, 0.34f);
+            switch (Hand.Where(w))
+            {
+                case "bag":
+                    carry = new Vector3(-0.1f, -0.36f, 0.16f);
+                    fixedTurn = 0;
+                    break;
+                case "reach":
+                    point = Within(Hand.At, shoulder, face);
+                    fixedTurn = 0;
+                    return;
+                case "fall":
+                    carry = new Vector3(-0.06f, -0.36f, 0.3f);
+                    break;
+                case "eye":
+                    point = head.position + face * new Vector3(0, 0.075f, 0.2f);
+                    tilt = Quaternion.Euler(-Mathf.Clamp(w.PitchDeg, -40, 40), 0, 0);
+                    return;
+                case "pour":
+                    float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);
+                    carry = new Vector3(Mathf.Lerp(-0.02f, PourSwingM, w.Pour), -0.2f, 0.4f);
+                    tilt = Quaternion.Euler(tip * 0.6f, 0, -tip * 0.7f);
+                    break;
+                case "place":
+                    point = Within(w.PlaceAt, shoulder, face);
+                    return;
+            }
+            point = shoulder + face * carry * size;
+        }
+
+        /// <summary>The nearest to there a hand would be held: in front, and not in the body.</summary>
+        static Vector3 Within(Vector3 at, Vector3 shoulder, Quaternion face)
+        {
+            var to = Quaternion.Inverse(face) * (at - shoulder);
+            float flat = Mathf.Max(ReachNearM, new Vector2(to.x, to.z).magnitude);
+            float turn = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -ReachOutDeg, ReachAcrossDeg) * Mathf.Deg2Rad;
+            return shoulder + face * new Vector3(Mathf.Sin(turn) * flat, Mathf.Clamp(to.y, -ReachDownM, ReachUpM), Mathf.Cos(turn) * flat);
+        }
+
+        // ------------------------------------------------------------ a start
+
+        const float StartSec = 0.09f, StartHoldSec = 0.25f, StartEndSec = 1.1f, StartBackDeg = 14, StartDuckDeg = 24;
+        float scare = 9, scareSize, scareTurn, scareFrom;
+        bool shielding;
+
+        /// <summary>They start at something. size: 0 to 1. from: which side it is on (-1 left, 1 right). shield: a hand goes before the eyes.</summary>
+        public void Scare(float size, float from, bool shield)
+        {
+            if (scare < StartHoldSec + StartSec) return;
+            scareFrom = Start();
+            scare = 0;
+            scareSize = size;
+            scareTurn = -Mathf.Clamp(from, -1, 1);
+            shielding = shield;
+        }
+
+        /// <summary>How far into it they are now, 0 to 1.</summary>
+        float Start()
+        {
+            if (scare < StartSec) return Mathf.Lerp(scareFrom, scareSize, Ease(scare / StartSec));
+            return scareSize * (1 - Ease(Mathf.Clamp01((scare - StartSec - StartHoldSec) / StartEndSec)));
         }
 
         /// <summary>The wick's top over the lighter's foot, at the size the grip was made for.</summary>
@@ -510,8 +646,9 @@ namespace Haunted.Game
         /// <summary>Round the lighter: held, the thumb gone to the wheel, and struck past it.</summary>
         void LeftFingers()
         {
-            Hold hold = holds["hold"], wheel = holds["wheel"], past = holds["struck"];
             float t = Ease(thumb), p = Ease(struck), share = Ease(gripLeft);
+            if (shown != "" && shown != "lighter") { Fingers(left, grips[shown], share); return; }
+            Hold hold = holds["hold"], wheel = holds["wheel"], past = holds["struck"];
             foreach (var f in left.Fingers)
             {
                 if (!hold.Fingers.TryGetValue(f, out var q)) continue;

@@ -34,13 +34,15 @@ interface Seat {
   bags: ServerMessages["bag"][];
   near: ServerMessages["itemsNear"][];
   refused: ServerMessages["bagRefused"][];
+  hands: ServerMessages["handMove"][];
 }
 
 function seat(room: Room): Seat {
-  const s: Seat = { room, id: room.sessionId, bags: [], near: [], refused: [] };
+  const s: Seat = { room, id: room.sessionId, bags: [], near: [], refused: [], hands: [] };
   room.onMessage("*", () => {});
   room.onMessage("bag", (m: ServerMessages["bag"]) => s.bags.push(m));
   room.onMessage("itemsNear", (m: ServerMessages["itemsNear"]) => s.near.push(m));
+  room.onMessage("handMove", (m: ServerMessages["handMove"]) => s.hands.push(m));
   room.onMessage("bagRefused", (m: ServerMessages["bagRefused"]) => s.refused.push(m));
   return s;
 }
@@ -331,6 +333,77 @@ describe("the bag (GDD 26.18)", () => {
     expect(back.bags.at(-1)).toEqual({ items: [{ id: item.id, kind: "lighter" }], held: item.id });
     expect(server.items).toHaveLength(1);
     await back.room.leave();
+    await leave();
+  }, 20000);
+
+  it("shows a take, a give and a drop to those near, and to nobody else", async () => {
+    const { seats, server, spawn, put, player, press, give, leave } = await party(3);
+    const [a, b, c] = seats as [Seat, Seat, Seat];
+    put(c, spawn.x + config.bag.seeM + 2, spawn.z);
+    const item = await give(a);
+    const about = { by: a.id, id: item.id, kind: "lighter" };
+    await waitFor(() => b.hands.length === 1);
+    expect(b.hands[0]).toEqual({ ...about, move: "take", x: spawn.x, z: spawn.z, heightM: 0, to: "" });
+    a.room.send("giveItem", { id: item.id, to: b.id });
+    await waitFor(() => b.hands.length === 2);
+    expect(b.hands[1]).toMatchObject({ ...about, move: "give", to: b.id });
+    b.room.send("dropItem", { id: item.id });
+    await waitFor(() => a.hands.length === 3);
+    expect(a.hands[2]).toMatchObject({ by: b.id, move: "drop", id: item.id });
+    // A relic and a jar of salt, the same way, whoever takes them (the possessed too: no role is in it).
+    const relic = server.relics[0];
+    Object.assign(relic, { status: "dropped", x: spawn.x, z: spawn.z });
+    server.sims.get(b.id).role = "possessed";
+    press(b);
+    await waitFor(() => player(b).relic === relic.id);
+    await waitFor(() => a.hands.length === 4);
+    expect(a.hands[3]).toEqual({ by: b.id, move: "take", id: relic.id, kind: "relic", x: spawn.x, z: spawn.z, heightM: 0, to: "" });
+    b.room.send("dropRelic");
+    await waitFor(() => a.hands.length === 5);
+    expect(a.hands[4]).toMatchObject({ by: b.id, move: "drop", kind: "relic" });
+    const jar = marrowHotelGreybox.saltJars[0]!;
+    server.items.length = 0;
+    put(a, jar.x, jar.z);
+    put(b, jar.x, jar.z);
+    press(b);
+    await waitFor(() => a.hands.length === 6);
+    expect(a.hands[5]).toMatchObject({ by: b.id, move: "take", kind: "salt", id: jar.id, heightM: config.salt.jarHeightM });
+    // A refused give shows nothing.
+    const again = await give(a);
+    await waitFor(() => b.hands.length === 7);
+    a.room.send("giveItem", { id: again.id, to: c.id });
+    await waitFor(() => a.refused.length === 1);
+    await pause(100);
+    expect(b.hands).toHaveLength(7);
+    // Out of sight, nothing was told (until everyone moved to the jar).
+    expect(c.hands.every((h) => h.x !== spawn.x || h.z !== spawn.z)).toBe(true);
+    await leave();
+  }, 20000);
+
+  it("shows a camera at the eye only while it is in the hand", async () => {
+    const { seats, server, player, leave } = await party(2);
+    const [a, b] = seats as [Seat, Seat];
+    b.room.send("raise", { up: true });
+    b.room.send("raise");
+    await pause(150);
+    expect(player(b).holding).toBe("");
+    b.room.send("hold", { what: "camera" });
+    await waitFor(() => player(b).holding === "camera");
+    b.room.send("raise", { up: true });
+    await waitFor(() => a.room.state.players.get(b.id).holding === "cameraUp");
+    b.room.send("raise", { up: false });
+    await waitFor(() => player(b).holding === "camera");
+    b.room.send("raise", { up: true });
+    await waitFor(() => player(b).holding === "cameraUp");
+    b.room.send("hold", { what: "salt" });
+    await waitFor(() => player(b).holding === "salt");
+    b.room.send("hold", { what: "camera" });
+    await waitFor(() => player(b).holding === "camera");
+    b.room.send("raise", { up: true });
+    await waitFor(() => player(b).holding === "cameraUp");
+    server.downPlayer(b.id);
+    await waitFor(() => player(b).holding === "");
+    expect(server.sims.get(b.id).raised).toBe(false);
     await leave();
   }, 20000);
 

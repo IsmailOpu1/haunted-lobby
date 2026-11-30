@@ -240,7 +240,7 @@ namespace Haunted.Editor
 
         static BodyPose.Wanted Want(Subject s, float pitch, bool on, bool lighter)
         {
-            return new BodyPose.Wanted { Up = true, Torch = true, TorchOn = on, Lighter = lighter, PitchDeg = pitch, Facing = s.Body.Root.transform.rotation };
+            return new BodyPose.Wanted { Up = true, Torch = true, TorchOn = on, Thing = lighter ? "lighter" : "", Pour = -1, PitchDeg = pitch, Facing = s.Body.Root.transform.rotation };
         }
 
         /// <summary>Puts a pose straight on: the eased parts run until they are still.</summary>
@@ -501,7 +501,7 @@ namespace Haunted.Editor
                     // Drawn between the server's states, as RemotePlayers does it.
                     w.PitchDeg = t < 3 ? 0 : t < 4 ? Mathf.Lerp(0, 55, t - 3) : t < 6 ? Mathf.Lerp(55, -60, (t - 4) / 2) : Mathf.Lerp(-60, -25, t - 6);
                     w.TorchOn = !(t > 1 && t < 2) && !(t > 12.5f && t < 13);
-                    w.Lighter = t > 6.5f && t < 14;
+                    w.Thing = t > 6.5f && t < 14 ? "lighter" : "";
                     w.Work = t > 8 && t < 11.5f || t > 11.7f && t < 12.2f;
                     w.Open = t > 8.4f && t < 11.5f;
                     w.Settled = t > 10.5f;

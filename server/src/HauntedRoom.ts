@@ -74,6 +74,7 @@ import {
   type MoveState,
   type PlayerAction,
   type ItemKind,
+  type HandMove,
   type ItemNear,
   type TaskLook,
   type RelicNear,
@@ -173,6 +174,8 @@ interface PlayerSim {
   cluesAltered: number;
   /** What is in their hand: an item id, "salt", "camera", "relic" or "" (GDD 26.18). Others see only its kind. */
   held: string;
+  /** The camera in their hand is at their eye (a look). */
+  raised: boolean;
   /** The minigame open right now (a task, or taking a relic from a spot), and for how long. */
   /**
    * The task or search open in the player's hands. stationId is the task station, or the place
@@ -433,6 +436,10 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       const what = field(msg, "what");
       if (what !== null) this.hold(client.sessionId, what);
     });
+    this.onMessage("raise", (client, msg: unknown) => {
+      const up = typeof msg === "object" && msg !== null && (msg as { up?: unknown }).up === true;
+      this.raise(client.sessionId, up);
+    });
     this.onMessage("dropItem", (client, msg: unknown) => {
       const id = field(msg, "id");
       if (id !== null) this.dropItem(client.sessionId, id);
@@ -454,7 +461,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     });
 
     if (DEBUG) {
-      this.onMessage("debug", (client, msg: { nightTime?: number; down?: boolean; bleedLeft?: number; huntIn?: number; teleport?: { x: number; z: number }; giveTask?: string; hideRelicAt?: string; toggleGhost?: boolean; possessed?: boolean; startNow?: boolean; developPhotos?: boolean; curse?: boolean; meeting?: boolean; skipStep?: boolean; freezeClock?: boolean; startRitual?: boolean; openBasement?: boolean; mystery?: boolean; spawnItem?: string; trialTasks?: boolean }) => {
+      this.onMessage("debug", (client, msg: { nightTime?: number; down?: boolean; bleedLeft?: number; huntIn?: number; teleport?: { x: number; z: number }; giveTask?: string; hideRelicAt?: string; toggleGhost?: boolean; possessed?: boolean; startNow?: boolean; developPhotos?: boolean; curse?: boolean; meeting?: boolean; skipStep?: boolean; freezeClock?: boolean; startRitual?: boolean; openBasement?: boolean; mystery?: boolean; spawnItem?: string; refill?: boolean; giveRelic?: boolean; trialTasks?: boolean }) => {
         // A room for trying new tasks (GDD 26.18), chosen before the night. Real rooms never are.
         if (msg?.trialTasks && this.state.stage === "waiting") {
           this.trialTasks = true;
@@ -515,6 +522,10 @@ export class HauntedRoom extends Room<{ state: GameState }> {
         // Put a fetched item at your feet (until tasks deal them).
         const spawner = this.state.players.get(client.sessionId);
         if (spawner && typeof msg?.spawnItem === "string" && Object.hasOwn(config.items, msg.spawnItem)) this.spawnItem(msg.spawnItem as ItemKind, spawner.x, spawner.z);
+        // Salt and shots again, or a relic in your bag (to show them over and over).
+        if (spawner && msg?.refill) Object.assign(spawner, { salt: config.salt.carryMax, cameraShots: Math.max(...config.camera.shotOptions) });
+        const spare = this.relics.find((r) => r.status !== "carried" && r.status !== "crumbled");
+        if (spawner && msg?.giveRelic && !spawner.relic && spare) this.carry(spawner, spare);
         if (msg?.developPhotos) this.developPhotos();
         // Call a meeting whatever the rules say, and skip to the end of a meeting's step.
         if (msg?.meeting && this.playing) this.startMeeting(client.sessionId, null);
@@ -880,6 +891,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       ouijaPushed: false,
       cluesAltered: 0,
       held: "",
+      raised: false,
     } satisfies Partial<PlayerSim>;
   }
 
@@ -2311,6 +2323,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const relic = this.relics.find((r) => r.status === "dropped" && Math.hypot(r.x - x, r.z - z) <= config.relics.useRangeM);
     if (!relic) return false;
     this.carry(player, relic);
+    this.showHand(this.idOf(player), { move: "take", id: relic.id, kind: "relic", x: relic.x, z: relic.z });
     return true;
   }
 
@@ -2356,6 +2369,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     relic.z = player.z;
     this.state.relics.get(relic.id)!.status = relic.status;
     if (!onPurpose) return;
+    this.showHand(sessionId, { move: "drop", id: relic.id, kind: "relic", x: relic.x, z: relic.z });
     const radiusM = config.relics.dropGhostHearM;
     this.noises.push({ x: relic.x, z: relic.z, radiusM });
     const msg: ServerMessages["relicDrop"] = { x: relic.x, z: relic.z };
@@ -2452,6 +2466,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (!sim || !player || !this.playing || player.health !== "alive") return;
     if (what !== "" && this.heldKind(sessionId, player, what) === null) return this.sendBag(sessionId);
     sim.held = what;
+    sim.raised = false;
     this.checkHeld(sessionId, sim, player);
     this.sendBag(sessionId);
   }
@@ -2459,10 +2474,31 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   /** The hand empties when its thing is gone, however it went: used up, dropped, given, placed, or its holder downed. */
   private checkHeld(sessionId: string, sim: PlayerSim, player: Player) {
     const kind = sim.held && player.health === "alive" ? this.heldKind(sessionId, player, sim.held) : null;
-    player.holding = kind ?? "";
+    player.holding = kind === "camera" && sim.raised ? "cameraUp" : kind ?? "";
     if (kind !== null || !sim.held) return;
     sim.held = "";
+    sim.raised = false;
     this.sendBag(sessionId);
+  }
+
+  /** The camera in their hand goes to their eye, or down. Only a look. */
+  private raise(sessionId: string, up: boolean) {
+    const sim = this.sims.get(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!sim || !player || !this.canUseBag(player)) return;
+    sim.raised = up && sim.held === "camera";
+    this.checkHeld(sessionId, sim, player);
+  }
+
+  /** Those near enough to see it are told what a hand just did. Only a look: it is already done. */
+  private showHand(by: string, m: { move: HandMove["move"]; id: string; kind: HandMove["kind"]; x: number; z: number; heightM?: number }, to = "") {
+    const at = this.state.players.get(by);
+    if (!at) return;
+    const msg: ServerMessages["handMove"] = { by, move: m.move, id: m.id, kind: m.kind, x: m.x, z: m.z, heightM: m.heightM ?? 0, to };
+    for (const client of this.clients) {
+      const p = this.state.players.get(client.sessionId);
+      if (p && this.hearingDistance(at, p) <= config.bag.seeM) client.send("handMove", msg);
+    }
   }
 
   private bagRefused(sessionId: string, reason: string) {
@@ -2485,6 +2521,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const item = this.items.filter(inReach).sort((a, c) => far(a) - far(c))[0];
     if (!item) return false;
     item.owner = sessionId;
+    this.showHand(sessionId, { move: "take", ...item });
     this.sendBag(sessionId);
     return true;
   }
@@ -2496,6 +2533,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (!sim || !item || !this.canUseBag(player) || sim.task) return;
     Object.assign(item, { owner: "", x: sim.move.x, z: sim.move.z, heightM: 0, lostSec: 0 });
     this.noises.push({ x: item.x, z: item.z, radiusM: config.bag.dropGhostHearM });
+    this.showHand(sessionId, { move: "drop", ...item });
     this.checkHeld(sessionId, sim, player);
     this.sendBag(sessionId);
   }
@@ -2510,6 +2548,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (!near || !this.physics.lineOfSight(player, friend, VOICE_SIGHT_HEIGHT_M)) return this.bagRefused(sessionId, "Nobody close enough to take it.");
     if (this.bagFull(to)) return this.bagRefused(sessionId, `${friend.name}'s bag is full.`);
     item.owner = to;
+    this.showHand(sessionId, { move: "give", ...item, x: friend.x, z: friend.z, heightM: 0 }, to);
     this.checkHeld(sessionId, sim, player);
     this.sendBag(sessionId);
     this.sendBag(to);
@@ -2605,6 +2644,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       if (!state || state.taken || Math.hypot(jar.x - x, jar.z - z) > config.salt.jarRangeM) continue;
       state.taken = true;
       player.salt += 1;
+      this.showHand(this.idOf(player), { move: "take", id: jar.id, kind: "salt", x: jar.x, z: jar.z, heightM: config.salt.jarHeightM });
       return true;
     }
     return false;

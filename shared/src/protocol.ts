@@ -150,6 +150,8 @@ export interface ServerMessages {
   itemsNear: { list: ItemNear[] };
   /** Tasks near you that are, or were, being worked on, as they look (GDD 26.18). Looks only. */
   taskLooks: { list: TaskLook[] };
+  /** A hand near you took, dropped or gave something (a fetched item, salt or a relic). Looks only: it is already done. */
+  handMove: HandMove;
   /** The server refused to give: why, for the player. */
   bagRefused: { reason: string };
 }
@@ -172,6 +174,18 @@ export interface TaskLook {
   heat: number;
   burned: number;
   sway: number;
+}
+
+/** id: the item's, the jar's or the relic's. x, z, heightM: where it lay or falls. to: who is given it. */
+export interface HandMove {
+  by: string;
+  move: "take" | "drop" | "give";
+  id: string;
+  kind: ItemKind | "salt" | "relic";
+  x: number;
+  z: number;
+  heightM: number;
+  to: string;
 }
 
 export interface ItemNear extends BagItem {
@@ -237,6 +251,8 @@ export interface ClientMessages {
   dropRelic: undefined;
   /** Choose what is in my hand: an item's id, "salt", "camera", "relic", or "" for nothing. */
   hold: { what: string };
+  /** I raise the camera in my hand to my eye, or lower it: others see it. */
+  raise: { up: boolean };
   /** Drop this item from my bag (G). */
   dropItem: { id: string };
   /** Give this item to a friend beside me (their session id). */
