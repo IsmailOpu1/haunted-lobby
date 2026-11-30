@@ -227,6 +227,10 @@ protocol would update the live server and could break the copies people already 
 **Rough size:** steps 0 to 3 are the risky part and come first. Steps 5 and 7 are the long part: 15
 tasks, each its own modelling, motion, sound and tests. No date is promised.
 
+**Two rules for every rework (owner, 2026-11-30):** stopping a task, by accident or not, keeps its progress;
+and whatever a hand holds gets grips from `tools/art/blender/build_rigged_hand.py`: no finger in the thing,
+the little finger against the ring finger, a straight wrist, the sleeve's end off the screen.
+
 ## 9. The owner's answers (2026-11-29)
 
 1. **E1 and E4:** in, as solo tasks, which makes 16. E5 is out.
