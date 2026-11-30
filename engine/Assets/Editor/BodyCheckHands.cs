@@ -12,7 +12,7 @@ namespace Haunted.Editor
 
         static void MakeThings(Subject s)
         {
-            Shapes.Load();
+            Shapes.Load(Resources.Load<Material>("Materials/GreyBox"));
             s.Things["lighter"] = s.Lighter.Root.gameObject;
             foreach (var kind in Others)
             {

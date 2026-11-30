@@ -37,7 +37,7 @@ namespace Haunted.Game
         {
             var go = GameObject.CreatePrimitive(type);
             var mesh = go.GetComponent<MeshFilter>().sharedMesh;
-            Object.Destroy(go);
+            if (Application.isPlaying) Object.Destroy(go); else Object.DestroyImmediate(go);
             return mesh;
         }
 
