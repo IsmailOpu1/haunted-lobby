@@ -547,7 +547,7 @@ namespace Haunted.Game
         Vector3 heldAt, heldTip;
         Quaternion heldTurn = Quaternion.identity;
 
-        const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 8, PourSwingM = 0.2f;
+        const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 20, PourSwingM = 0.2f;
         const float ReachOutDeg = 55, ReachAcrossDeg = 30, ReachNearM = 0.24f, ReachDownM = 0.6f, ReachUpM = 0.35f;
 
         /// <summary>Where the hand should have its thing now, how the thing is tilted, and how much of its turn is given (a camera looks ahead).</summary>
@@ -574,7 +574,7 @@ namespace Haunted.Game
                 case "eye":
                     fixedTurn = 1;
                     tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 16), 0, 0);
-                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.015f, 0.065f, 0.2f);
+                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.015f, 0.062f, 0.215f);
                     return;
                 case "pour":
                     float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);
