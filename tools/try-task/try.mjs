@@ -23,7 +23,7 @@ console.log("the Ballroom refreshments table, or the Service Room workbench. The
 }
 console.log("Starting the game. Press Alt+F4 in the game to finish; this window then closes by itself.");
 rmSync(codeFile, { force: true });
-const game = spawn(join(here, "game", "Haunted Lobby.exe"), ["-monitor", "1", "-screen-fullscreen", "1", "-screen-width", "1920", "-screen-height", "1080", "-server", `ws://localhost:${port}`, "-nightUi", "-create", "-name", "Player", "-tryTask", "task-letter", "-startWith", friend ? "2" : "1", "-logFile", join(here, "game.log"), ...(friend ? ["-codeFile", codeFile, "-debugAtNight", "0.5", JSON.stringify({ teleport: { x: -18.7, z: -2.5 } }), "-sendAtNight", "1", "_face", JSON.stringify({ yaw: 2.36, pitch: -0.25 })] : []), ...process.argv.slice(2).filter(a => a !== "--friend")], { stdio: "ignore" });
+const game = spawn(join(here, "game", "Haunted Lobby.exe"), ["-monitor", "1", "-screen-fullscreen", "1", "-screen-width", "1920", "-screen-height", "1080", "-server", `ws://localhost:${port}`, "-nightUi", "-create", "-name", "Player", "-tryTask", "task-letter", "-startWith", friend ? "2" : "1", "-logFile", join(here, "game.log"), ...(friend ? ["-codeFile", codeFile, "-debugAtNight", "0.5", JSON.stringify({ teleport: { x: -18.7, z: -2.5 } }), "-sendAtNight", "1", "_face", JSON.stringify({ yaw: 2.3, pitch: -0.25 })] : []), ...process.argv.slice(2).filter(a => a !== "--friend")], { stdio: "ignore" });
 let helper;
 if (friend) {
   const wait = setInterval(() => {

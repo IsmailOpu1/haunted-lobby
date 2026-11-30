@@ -197,7 +197,7 @@ made on the right hand and mirrored, and the first-person hand sits where the sc
 - The reach is limited to what the arm can do. A hand that cannot reach makes the body lean, then kneel.
 - Downed, dead, hiding, hit or in a meeting: the arms let go, smoothly.
 
-**The kit** (each made once; numbers in config)
+**The kit** (each made once; M1's joint limits, step-in and kneel are look only and are named constants in `BodyPose.cs` and `RemotePlayers.cs`, not gameplay numbers)
 
 | # | Movement | Used by |
 |---|---|---|
