@@ -61,45 +61,33 @@ def tree(kinds, v):
     return BVHTree.FromPolygons(v[used].tolist(), t, epsilon=0) if t else None
 
 
-ARM = tris[np.isin(tg, ("R", "torch"))]
-SOLID = tris[np.isin(tg, ("body", "l", "r"))]
+WAYS = [Vector(w).normalized() for w in ((1, 0.2, 0.1), (-1, 0.1, 0.2), (0.1, -0.3, 1), (0.2, 0.1, -1), (1, -0.4, 1), (-1, -0.4, 1), (1, -0.3, -1), (-1, -0.3, -1), (0.1, -1, 0.1))]
 
 
-def winding(points, t):
-    """How many times the skin goes round each point: clothes are open at the neck, hem and sleeves, so no single ray tells."""
-    out = np.zeros(len(points))
-    for i, p in enumerate(points):
-        a, b, c = t[0] - p, t[1] - p, t[2] - p
-        la, lb, lc = np.sqrt((a * a).sum(1)), np.sqrt((b * b).sum(1)), np.sqrt((c * c).sum(1))
-        num = (a * np.cross(b, c)).sum(1)
-        den = la * lb * lc + (a * b).sum(1) * lc + (b * c).sum(1) * la + (c * a).sum(1) * lb
-        out[i] = 2 * np.arctan2(num, den).sum() / (4 * np.pi)
-    return np.abs(out)
+def inside(tr, q):
+    """Clothes are open at the neck, hem and sleeves, so no single way out tells: on most of them more skins must be left than entered."""
+    yes = 0
+    for way in WAYS:
+        at, out = q, 0
+        for _ in range(12):
+            a, m, _, _ = tr.ray_cast(at, way, 2.0)
+            if a is None:
+                break
+            out += 1 if m.dot(way) > 0 else -1
+            at = a + way * 0.0005
+        yes += out > 0
+    return yes >= 6
 
 
-def depth(tr, points, v, solid):
+def depth(near, all_of_it, points):
     """How deep each point is under the nearest skin (0: outside)."""
     out = np.zeros(len(points))
     for i, p in enumerate(points):
         q = Vector(p)
-        at, normal, _, d = tr.find_nearest(q, 0.15)
-        if at is not None and (q - at).dot(normal) < 0:
+        at, normal, _, d = near.find_nearest(q, 0.15)
+        if at is not None and d > 0.003 and (q - at).dot(normal) < 0 and inside(all_of_it, q):
             out[i] = d
-    # The sum over every triangle is slow: the deepest are asked one after another until some are really inside.
-    sure = np.where(out > 0.006)[0]
-    sure = sure[np.argsort(-out[sure])]
-    real = np.zeros(len(out))
-    if len(sure):
-        corner = v[solid].astype("f4").transpose(1, 0, 2)
-        for k in range(0, min(len(sure), 24), 4):
-            some = sure[k:k + 4]
-            inside = winding(points[some].astype("f4"), corner) > 0.55
-            real[some[inside]] = out[some[inside]]
-            if inside.sum() >= 3:
-                # The rest are beside them.
-                real[sure[k + 4:]] = out[sure[k + 4:]]
-                break
-    return real
+    return out
 
 
 watch = {}
@@ -114,7 +102,7 @@ first = np.array(data[1])
 first[:, 0] *= -1
 hand = watch["L"]
 moved = first[hand] - first[hand].mean(0) + first[bones == "Spine2"].mean(0)
-if depth(tree(("body", "r"), first), moved, first, SOLID).max() < 0.03:
+if depth(tree(("body", "r"), first), tree(("body", "l", "r"), first), moved).max() < 0.03:
     raise SystemExit("MOVES %s: the check does not find a hand in the chest" % WHO)
 
 # Every other frame written down (15 a second) is enough: a hand is in the body for longer than that.
@@ -137,10 +125,13 @@ for f, shown in enumerate(info["frames"]):
             continue
         if into not in trees:
             trees[into] = tree(into, v)
+        whole_of = into if "torch" in into else ("body", "l", "r")
+        if whole_of not in trees:
+            trees[whole_of] = tree(whole_of, v)
         if trees[into] is None:
             continue
         d = np.zeros(len(ids))
-        d[live] = depth(trees[into], pts[live], v, ARM if "torch" in into else SOLID)
+        d[live] = depth(trees[into], trees[whole_of], pts[live])
         if f == 0:
             plain[(who, into)] = d > 0.002
             continue
