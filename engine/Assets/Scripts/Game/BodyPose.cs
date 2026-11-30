@@ -132,8 +132,29 @@ namespace Haunted.Game
                 }
                 holds[g.name] = h;
             }
+            // A left hand's bones are not just its right's: the lighter goes where, on the whole, its fingers are.
+            FitLeft(bones, list);
             TorchAt = Place("Torch in hand", right.Hand, holds["torch"]);
             LighterAt = Place("Lighter in hand", left.Hand, holds["hold"]);
+        }
+
+        void FitLeft(Dictionary<string, Transform> bones, Grips list)
+        {
+            var was = new Dictionary<Transform, Quaternion>();
+            foreach (var a in new[] { left, right }) foreach (var f in a.Fingers) was[f] = f.localRotation;
+            foreach (var g in list.grips)
+            {
+                if (g.name != "hold") continue;
+                foreach (var b in g.bones) if (b.name != "RightHand") bones[b.name].localRotation = new Quaternion(b.r[0], -b.r[1], -b.r[2], b.r[3]);
+            }
+            foreach (var kv in holds["hold"].Fingers) kv.Key.localRotation = kv.Value;
+            var off = Vector3.zero;
+            int n = 0;
+            foreach (var name in new[] { "Thumb", "Index", "Middle", "Ring" })
+                for (int j = 2; j <= 4; j++, n++)
+                    off += left.Hand.InverseTransformPoint(bones["LeftHand" + name + j].position) - Mirror(right.Hand.InverseTransformPoint(bones["RightHand" + name + j].position));
+            foreach (var kv in was) kv.Key.localRotation = kv.Value;
+            foreach (var h in new[] { "hold", "wheel", "struck" }) holds[h].At += off / n;
         }
 
         static Transform Place(string name, Transform hand, Hold h)
@@ -302,7 +323,7 @@ namespace Haunted.Game
             if (deg != 0) bone.rotation = Quaternion.AngleAxis(deg, axis) * bone.rotation;
         }
 
-        const float LeanMaxDeg = 34, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, NeckNodMax = 58, NeckTurnMax = 40;
+        const float LeanMaxDeg = 24, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, NeckNodMax = 58, NeckTurnMax = 40;
         /// <summary>How long each movement takes to start and to stop (seconds).</summary>
         const float UpSec = 0.6f, AimSec = 0.35f, CarrySec = 0.5f, WorkSec = 0.8f, GripSec = 0.2f;
         const float ToWheelSec = 0.2f, StrikePushSec = 0.07f, StrikeSec = 0.16f, StrikeDipM = 0.012f, OffSec = 0.45f;
@@ -378,6 +399,11 @@ namespace Haunted.Game
             Bend(head, Vector3.up, turn * 0.5f);
             Bend(neck, rightward, -nod * 0.5f);
             Bend(head, rightward, -nod * 0.5f);
+            // Level: a back bent one way and turned another would tip the head to the side.
+            var eyes = Quaternion.Inverse(face) * (head.rotation * Quaternion.Inverse(headRest) * Vector3.right);
+            float tip = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(eyes.y, -1, 1)) * Mathf.Rad2Deg, -30, 30) * 0.8f * all;
+            Bend(neck, face * Vector3.forward, -tip * 0.5f);
+            Bend(head, face * Vector3.forward, -tip * 0.5f);
 
             // The right hand points the torch where they look; switched off, it hangs lower.
             float pointing = Ease(gripRight) * all;

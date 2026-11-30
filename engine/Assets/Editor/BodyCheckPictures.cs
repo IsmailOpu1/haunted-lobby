@@ -15,7 +15,7 @@ namespace Haunted.Editor
 
         static void Pictures(Subject s)
         {
-            var work = WorkPoses(s).First(p => p.Item2.At == new Vector3(0, 0.66f, 0.82f)).Item2;
+            var work = WorkPoses(s).First(p => p.Item2.At == new Vector3(0, 0.66f, 0.75f)).Item2;
             var rows = new List<(string clip, float share, BodyPose.Wanted w)>
             {
                 ("idle", 0.1f, Want(s, 0, true, false)), ("idle", 0.1f, Want(s, 0, true, true)), ("idle", 0.1f, Want(s, 50, true, true)), ("idle", 0.1f, Want(s, -50, true, true)),

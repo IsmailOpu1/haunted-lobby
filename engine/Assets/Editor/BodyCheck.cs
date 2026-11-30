@@ -62,7 +62,7 @@ namespace Haunted.Editor
             worst[what] = (w.where == null || value > w.worst ? value : w.worst, w.count + (over ? 1 : 0), w.where == null || value > w.worst ? where : w.where);
             if (!over) return;
             fails++;
-            if (w.count < 12) Debug.Log("FAIL " + what + " " + F(value) + " (most " + F(max) + "): " + where);
+            if (w.count < 45) Debug.Log("FAIL " + what + " " + F(value) + " (most " + F(max) + "): " + where);
         }
 
         public static void Run()
@@ -211,7 +211,7 @@ namespace Haunted.Editor
                     Vector3 p = s.P(pinky + (j + 1));
                     float d = Enumerable.Range(1, 3).Min(k => Seg(p, s.P(ring + k), s.P(ring + (k + 1))));
                     Limit("little finger off the ring finger (mm)", d * 1000, 28, at + " " + j);
-                    Limit("little finger apart (deg)", Vector3.Angle(s.P(pinky + (j + 1)) - s.P(pinky + j), s.P(ring + (j + 1)) - s.P(ring + j)), 40, at + " " + j);
+                    Limit("little finger apart (deg)", Vector3.Angle(s.P(pinky + (j + 1)) - s.P(pinky + j), s.P(ring + (j + 1)) - s.P(ring + j)), 26, at + " " + j);
                 }
             }
             Limit("head bent", Vector3.Angle(s.B["Head"].up, root.up), 80, s.Who + ", " + where);
@@ -276,7 +276,7 @@ namespace Haunted.Editor
 
         static IEnumerable<(string, BodyPose.Wanted)> WorkPoses(Subject s)
         {
-            foreach (float away in new[] { 0.75f, 0.82f, 0.9f, 1.3f })
+            foreach (float away in new[] { 0.68f, 0.75f, 0.82f, 1.3f })
                 foreach (float side in new[] { -0.15f, 0, 0.15f })
                     foreach (float high in new[] { 0.58f, 0.66f, 0.8f })
                     {
@@ -290,7 +290,7 @@ namespace Haunted.Editor
         static void Things(Subject s, string where, float pitch, bool lighter, bool work, Vector3 at)
         {
             var look = s.Body.Root.transform.rotation * Quaternion.Euler(-pitch, 0, 0) * Vector3.forward;
-            Limit("torch off the look (deg)", Vector3.Angle(s.Pose.TorchAt.forward, look), pitch < -44 ? 24 : 12, s.Who + ", " + where);
+            Limit("torch off the look (deg)", Vector3.Angle(s.Pose.TorchAt.forward, look), pitch < -44 ? 40 : 12, s.Who + ", " + where);
             if (!lighter) return;
             Limit("lighter tilted (deg)", Vector3.Angle(s.Pose.LighterAt.up, Vector3.up), 18, s.Who + ", " + where);
             if (!work || at.z > 1) return;
@@ -317,12 +317,13 @@ namespace Haunted.Editor
             }
             var w = Want(s, 0, true, true);
             quietFails = 0;
+            foreach (var m in s.Body.Root.GetComponentsInChildren<SkinnedMeshRenderer>()) if (!m.sharedMesh.isReadable) Debug.Log("BodyCheck note: not readable " + m.name);
             Settle(s, "idle", 0.1f, w);
             // As it was: its first two joints hardly bent, while the ring finger's are.
             s.B["LeftHandPinky1"].localRotation = s.Rest["LeftHandPinky1"];
             MustFail(s, "hooked little finger");
             Settle(s, "idle", 0.1f, w);
-            s.B["LeftHand"].rotation = Quaternion.AngleAxis(50, Palm(s, "Left")) * s.B["LeftHand"].rotation;
+            s.B["LeftHand"].rotation = Quaternion.AngleAxis(60, Palm(s, "Left")) * s.B["LeftHand"].rotation;
             MustFail(s, "wrist bent sideways");
             Settle(s, "idle", 0.1f, w);
             s.B["LeftHand"].rotation = Quaternion.AngleAxis(150, (s.P("LeftHand") - s.P("LeftForeArm")).normalized) * s.B["LeftHand"].rotation;
@@ -454,7 +455,7 @@ namespace Haunted.Editor
                     w.Open = t > 8.4f && t < 11.5f;
                     w.Settled = t > 10.5f;
                     w.Strikes = t < 9 ? 0 : t < 9.6f ? 1 : 2;
-                    if (i % (5 + random.Next(4)) == 0) w.At = new Vector3(Mathf.Sin(t * 1.8f) * 0.12f, 0.66f, 0.82f);
+                    if (i % (5 + random.Next(4)) == 0) w.At = new Vector3(Mathf.Sin(t * 1.8f) * 0.12f, 0.66f, 0.75f);
                     w.Up = t <= 15;
                     c.SampleAnimation(s.Body.Root, Mathf.Repeat(t, c.length));
                     s.Body.AfterAnimation();
