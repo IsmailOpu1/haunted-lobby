@@ -70,6 +70,8 @@ namespace Haunted.Game
         readonly Dictionary<Mesh, (Vector3[] v, int[] t)> meshes = new Dictionary<Mesh, (Vector3[], int[])>();
         readonly List<MeshFilter> others = new List<MeshFilter>();
         float othersAge = float.MaxValue;
+        /// <summary>How far off someone stands in the beam (their bodies are skinned: not among the meshes), or infinity.</summary>
+        public System.Func<Ray, float> Bodies = ray => float.PositiveInfinity;
         int frame;
         float target = 1, level = 1;
 
@@ -111,6 +113,7 @@ namespace Haunted.Game
                     if (box.Contains(ray.origin) || !box.IntersectRay(ray, out float d)) continue;
                     nearest = Mathf.Min(nearest, d);
                 }
+                nearest = Mathf.Min(nearest, Bodies(ray));
                 // Lit in proportion to distance^-decay, so this keeps it at what NearM would give.
                 target = nearest < NearM ? Mathf.Max(Min, Mathf.Pow(nearest / NearM, Torch.Decay)) : 1;
             }

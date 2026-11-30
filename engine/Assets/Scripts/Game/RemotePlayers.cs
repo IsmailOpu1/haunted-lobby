@@ -772,6 +772,30 @@ namespace Haunted.Game
             }
         }
 
+        /// <summary>How wide of a body the middle of your beam may be and still light mostly them.</summary>
+        const float InBeamM = 0.45f;
+
+        /// <summary>How far along a ray the nearest body drawn stands, or infinity.</summary>
+        public float NearestBody(Ray ray)
+        {
+            float nearest = float.PositiveInfinity;
+            foreach (var v in views.Values)
+            {
+                if (!v.Root.activeSelf || v.Snapshots.Count == 0) continue;
+                // Their height's middle, nearer the ray where it can be.
+                var feet = v.Root.transform.position;
+                float tall = v.State.Health != "alive" ? radius * 2 : v.Kneeling || v.Crouching ? crouchEyeHeight : height;
+                var flat = new Vector2(ray.direction.x, ray.direction.z);
+                var to = new Vector2(feet.x - ray.origin.x, feet.z - ray.origin.z);
+                float along = flat.sqrMagnitude > 1e-4f ? Mathf.Max(0, Vector2.Dot(to, flat) / flat.sqrMagnitude) : 0;
+                var body = new Vector3(feet.x, Mathf.Clamp(ray.GetPoint(along).y, feet.y, feet.y + tall), feet.z);
+                float ahead = Vector3.Dot(body - ray.origin, ray.direction);
+                if (ahead <= 0 || (ray.GetPoint(ahead) - body).magnitude > InBeamM) continue;
+                nearest = Mathf.Min(nearest, Mathf.Max(0.1f, ahead - radius * 0.5f));
+            }
+            return nearest;
+        }
+
         /// <summary>Eases the name and colour toward what you can see (remotePlayers.ts fade).</summary>
         void Fade(View v, float dt)
         {

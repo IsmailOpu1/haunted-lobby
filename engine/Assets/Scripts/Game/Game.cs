@@ -1551,6 +1551,7 @@ namespace Haunted.Game
                 if (night.End != null && hands.Active) StopHands();
                 var feet = me.Camera.transform.position - Vector3.up * (float)Json.Num(Json.Obj(config, "movement"), "eyeHeightM");
                 if (beam == null) beam = new BeamAdaptation(dressed?.Root);
+ beam.Bodies = ray => others != null ? others.NearestBody(ray) : float.PositiveInfinity;
                 float flicker = haunting.Update(now, Time.deltaTime, feet, me.Camera);
                 PlaySounds(now, Time.deltaTime);
                 me.Brightness = flicker * beam.Update(Time.deltaTime, me.Camera);
