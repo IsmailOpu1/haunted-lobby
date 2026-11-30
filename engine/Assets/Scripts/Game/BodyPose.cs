@@ -304,7 +304,7 @@ namespace Haunted.Game
         }
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
-        const float SoftReach = 0.1f, SwingOutDeg = 18;
+        const float SoftReach = 0.1f, SwingOutDeg = 25;
 
         static float Sq(float x) { return x * x; }
 
@@ -567,7 +567,7 @@ namespace Haunted.Game
                     carry = new Vector3(-0.06f, -0.36f, 0.3f);
                     break;
                 case "eye":
-                    tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 18), 0, 0);
+                    tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 16), 0, 0);
                     point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.05f, 0.08f, 0.25f);
                     return;
                 case "pour":
@@ -632,11 +632,11 @@ namespace Haunted.Game
             a.Hand.rotation = s.Hand;
             if (share >= 1) return;
             // Coming up from the side or going back, the arm swings out a little: past the hip, not through it.
-            a.Upper.rotation = Quaternion.AngleAxis(a.Side * SwingOutDeg * Mathf.Sin(Mathf.PI * Mathf.Sqrt(Mathf.Max(0, share))), forward) * a.Upper.rotation;
+            if (a.Side < 0) a.Upper.rotation = Quaternion.AngleAxis(a.Side * SwingOutDeg * Mathf.Sin(Mathf.PI * Mathf.Sqrt(Mathf.Max(0, share))), forward) * a.Upper.rotation;
             a.Upper.localRotation = Quaternion.Slerp(u, a.Upper.localRotation, share);
             a.Fore.localRotation = Quaternion.Slerp(f, a.Fore.localRotation, share);
             // The hand turns over last: beside the leg there is no room to.
-            a.Hand.localRotation = Quaternion.Slerp(h, a.Hand.localRotation, share * share);
+            a.Hand.localRotation = Quaternion.Slerp(h, a.Hand.localRotation, a.Side < 0 ? share * share : share);
         }
 
         Vector3 eyes;
