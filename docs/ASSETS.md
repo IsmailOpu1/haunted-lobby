@@ -153,7 +153,7 @@ Downloaded from mixamo.com (Adobe account, free) on 2026-11-13 and 2026-11-14 in
 
 Downloaded but not used (replaced, GDD 26.15): `anim-crawl.fbx`, `anim-downed-idle.fbx`, `anim-knocked-down.fbx`.
 
-The props on each character (stole, crosses, satchel, notebook, cap, bags, backpack, fedora, magnifier, box camera, toolbox, apron, lantern) are made for this project by the same script.
+The props on each character (stole, crosses, satchel, notebook, cap, bags, backpack, fedora, magnifier, box camera, toolbox, apron, lantern) are made for this project by the same script. The Unity version takes off those in a hand (HandProps.cs).
 
 ## Made for this project
 

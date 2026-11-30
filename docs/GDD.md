@@ -579,13 +579,13 @@ Each player is dealt one of 8 characters at random, a new one each night (26.14)
 | Character | Recognized by |
 |---|---|
 | The Priest | Dark suit, purple stole, gold cross on the chest (was "long robe, holds a cross"; the model's looks, 26.15) |
-| The Journalist | Striped jumper, satchel, notebook in hand (was "long coat, notebook", 26.15) |
-| The Nurse | White top, nurse's cap with a red cross, doctor's bag (was "cap, medicine bag", 26.15) |
+| The Journalist | Striped jumper, satchel (was "long coat, notebook", 26.15) |
+| The Nurse | White top, nurse's cap with a red cross (was "cap, medicine bag", 26.15) |
 | The Student | Red T-shirt, shorts, backpack (was "backpack, school uniform", 26.15) |
-| The Detective | Fedora, magnifying glass (was "hat, trench coat", 26.15) |
+| The Detective | Fedora (was "hat, trench coat", 26.15) |
 | The Photographer | Big old box camera on the chest |
-| The Mechanic | Hard hat, hi-vis vest, toolbox (was "overalls, toolbox", 26.15) |
-| The Caretaker | Work apron, lantern (a young caretaker; changed from "hunched back" by the owner, 26.15) |
+| The Mechanic | Hard hat, hi-vis vest (was "overalls, toolbox", 26.15) |
+| The Caretaker | Work apron (a young caretaker; changed from "hunched back" by the owner, 26.15) |
 
 Cosmetics (outfits, hats, flashlight styles) can come later.
 
@@ -1037,6 +1037,7 @@ Plan: `docs/plans/tasks-v2.md`, which also lists Claude's defaults; those are no
 | T3 seen by friends | They see your lighter burn and the paper char and burn as you work, the possessed's fake work too | Claude's choice, 2026-11-30 |
 | A lost lighter (default) | Dropped and left alone for 90 s with nobody in sight of it, it goes back to where it first lay | Claude's choice, 2026-11-30 |
 | Bodies move (owner; the how is proposed) | Friends see your whole body do every task and fetch, not only your own hands. The list of movements and the order are in docs/plans/tasks-v2.md section 5.1 | Owner, 2026-11-30: "we need every movement", "other players can see like I am doing this task" |
-| Bodies move, the torch and the letter (default) | The torch is in the right hand and points where you look, the lighter in the left. A body at a low task kneels, and is drawn stepping to the right distance from it: only drawn, the player stays where they are. While working, the torch is held on the work. Things a character carries in a hand are put away while that hand holds something. Your own beam dims on a person close up, as on a wall | Claude's choice, 2026-11-30, to be judged by the owner |
+| Bodies move, the torch and the letter (default) | The torch is in the right hand and points where you look, the lighter in the left. A body at a low task kneels, and is drawn stepping to the right distance from it: only drawn, the player stays where they are. While working, the torch is held on the work. Your own beam dims on a person close up, as on a wall | Claude's choice, 2026-11-30, to be judged by the owner |
+| Empty hands | Nobody carries a thing of their own in the hand: no toolbox, doctor's bag, notebook, magnifier or lantern (22.1 updated). What is worn stays: hats, cap, satchel, backpack, apron, the camera on the chest. The hands are for the torch and what the game gives | Owner, 2026-11-30: "we don't need boxes here", "we don't need the extra something in our hand" |
 | First-person hand | Has a finger skeleton; each thing held has its own grips, worked out by tools/art/blender/build_rigged_hand.py, so no finger goes into it the little finger lies against the ring finger and the wrist is straight | Owner, 2026-11-30: "Changing the skeleton would fix everything"; "fix also the small finger" |
 | Environment | Rain and storm; the breathing bed and moving or watching pictures as jumpscares; a scary doll in the cradle; wood cracks only when walking; nearby players' footsteps heard; sometimes a shadow watching | Owner's PDF |

@@ -8,13 +8,13 @@
   {
     "id": "journalist",
     "name": "The Journalist",
-    "look": "Striped jumper, satchel, notebook",
+    "look": "Striped jumper, satchel",
     "colour": "#8fa7c9"
   },
   {
     "id": "nurse",
     "name": "The Nurse",
-    "look": "Nurse's cap, doctor's bag",
+    "look": "Nurse's cap",
     "colour": "#e06b6b"
   },
   {
@@ -26,7 +26,7 @@
   {
     "id": "detective",
     "name": "The Detective",
-    "look": "Fedora, magnifying glass",
+    "look": "Fedora",
     "colour": "#c9a45a"
   },
   {
@@ -38,13 +38,13 @@
   {
     "id": "mechanic",
     "name": "The Mechanic",
-    "look": "Hard hat, hi-vis vest, toolbox",
+    "look": "Hard hat, hi-vis vest",
     "colour": "#e0913f"
   },
   {
     "id": "caretaker",
     "name": "The Caretaker",
-    "look": "Work apron, lantern",
+    "look": "Work apron",
     "colour": "#7fc47a"
   }
 ]
