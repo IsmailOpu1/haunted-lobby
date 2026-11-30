@@ -280,7 +280,7 @@ namespace Haunted.Editor
 
         static IEnumerable<(string, BodyPose.Wanted)> WorkPoses(Subject s)
         {
-            foreach (float away in new[] { 0.74f, 0.79f, 0.84f, 1.3f })
+            foreach (float away in new[] { 0.76f, 0.79f, 0.84f, 1.3f })
                 foreach (float side in new[] { -0.15f, 0, 0.15f })
                     foreach (float high in new[] { 0.56f, 0.63f, 0.7f })
                     {
