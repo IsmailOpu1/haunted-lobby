@@ -15,7 +15,7 @@ else {
   while (!(await up()) && tries--) await new Promise(r => setTimeout(r, 500));
   if (tries < 0) { console.log("The test server did not start. See server.log in this folder."); server.kill(); process.exit(1); }
 }
-console.log("The lighter is in one of five places: the Reception office desk, the Front Corridor side table, the West Corridor bench,");
+console.log("The lighter is in one of five places: the desk in the back office behind the Reception, the Front Corridor side table, the West Corridor bench,");
 console.log("the Ballroom refreshments table, or the Service Room workbench. The letter hangs in the Library fireplace.");
 console.log("Starting the game. Press Alt+F4 in the game to finish; this window then closes by itself.");
 const game = spawn(join(here, "game", "Haunted Lobby.exe"), ["-monitor", "1", "-screen-fullscreen", "1", "-screen-width", "1920", "-screen-height", "1080", "-server", `ws://localhost:${port}`, "-nightUi", "-create", "-name", "Player", "-tryTask", "task-letter", "-startWith", "1", "-logFile", join(here, "game.log"), ...process.argv.slice(2)], { stdio: "ignore" });

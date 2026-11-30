@@ -141,6 +141,7 @@ RAD = math.pi / 180
 # The wrist (tilt, bend); each finger's knuckle, middle and end joints and spread; the thumb's root (3), middle, end.
 LOW = np.array([-25, -35] + [0, 0, 0, -10] * 4 + [-50, -50, -50, -15, -10]) * RAD
 HIGH = np.array([25, 35] + [85, 105, 70, 10] * 4 + [50, 50, 50, 60, 70]) * RAD
+LOW[17], HIGH[17] = -22 * RAD, 22 * RAD  # the little finger spreads the most
 
 
 def joints(q):
@@ -276,6 +277,23 @@ def tidy(q):
     return c + ((q[18:21] / RAD / 22) ** 2).sum() + ((q[21:23] / RAD - 22) ** 2).sum() / 25 ** 2
 
 
+# The little finger has nothing of the lighter's to lie on: it lies against the ring finger and bends
+# with it, or it hangs below in a hook, as if broken (owner, 2026-11-30).
+LITTLE_GAP = 0.0155
+
+
+def little_cost(G):
+    ring = np.concatenate([line(G, i) for i in CHAINS["Ring"]])
+    c = 0
+    for i in CHAINS["Pinky"]:
+        d = np.linalg.norm(at(G, i, tails[i]) - ring, axis=1).min()
+        c += ((d - LITTLE_GAP) * 1000) ** 2 * 0.6
+    for a, b in zip(CHAINS["Ring"], CHAINS["Pinky"]):
+        u, v = (unit(at(G, i, tails[i]) - at(G, i, heads[i])) for i in (a, b))
+        c += (math.degrees(math.acos(np.clip(u @ v, -1, 1))) / 9) ** 2
+    return c
+
+
 def outside(q):
     return (((np.maximum(0, LOW - q) + np.maximum(0, q - HIGH)) / RAD) ** 2).sum()
 
@@ -286,7 +304,7 @@ def hold_cost(x):
     q = np.clip(q, LOW, HIGH)
     G = pose(root, q)
     v = skin(G, near)
-    c = depth_cost(np.minimum(shut(v), open_lid(v))) + over + self_cost(G) + tidy(q) * 1.2
+    c = depth_cost(np.minimum(shut(v), open_lid(v))) + over + self_cost(G) + little_cost(G) + tidy(q) * 1.2
     for f, (spot, k) in SPOTS.items():
         p = at(G, IDX[f"RightHand{f}3"], PAD[f])
         c += k * ((p - spot) ** 2).sum() * 1e6 * 0.35
