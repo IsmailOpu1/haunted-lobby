@@ -1,6 +1,6 @@
-// One player, no ghost, only the new letter task: its own server on its own port, then the game. Closes the server when the game closes.
+// One player (or --friend: and a friend who shows it to you), no ghost, only the new letter task: its own server on its own port, then the game. Closes the server when the game closes.
 import { spawn } from "node:child_process";
-import { openSync } from "node:fs";
+import { existsSync, openSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url)), port = 2577;
@@ -15,11 +15,26 @@ else {
   while (!(await up()) && tries--) await new Promise(r => setTimeout(r, 500));
   if (tries < 0) { console.log("The test server did not start. See server.log in this folder."); server.kill(); process.exit(1); }
 }
+const friend = process.argv.includes("--friend"), codeFile = join(here, "code.txt");
+if (friend) console.log("A friend shows you the letter in the Library, again and again. Walk round them and watch. The first time starts in a few seconds.");
+else {
 console.log("The lighter is in one of five places: the desk in the back office behind the Reception, the Front Corridor side table, the West Corridor bench,");
 console.log("the Ballroom refreshments table, or the Service Room workbench. The letter hangs in the Library fireplace.");
+}
 console.log("Starting the game. Press Alt+F4 in the game to finish; this window then closes by itself.");
-const game = spawn(join(here, "game", "Haunted Lobby.exe"), ["-monitor", "1", "-screen-fullscreen", "1", "-screen-width", "1920", "-screen-height", "1080", "-server", `ws://localhost:${port}`, "-nightUi", "-create", "-name", "Player", "-tryTask", "task-letter", "-startWith", "1", "-logFile", join(here, "game.log"), ...process.argv.slice(2)], { stdio: "ignore" });
-const stop = code => { server?.kill(); process.exit(code); };
+rmSync(codeFile, { force: true });
+const game = spawn(join(here, "game", "Haunted Lobby.exe"), ["-monitor", "1", "-screen-fullscreen", "1", "-screen-width", "1920", "-screen-height", "1080", "-server", `ws://localhost:${port}`, "-nightUi", "-create", "-name", "Player", "-tryTask", "task-letter", "-startWith", friend ? "2" : "1", "-logFile", join(here, "game.log"), ...(friend ? ["-codeFile", codeFile, "-debugAtNight", "0.5", JSON.stringify({ teleport: { x: -19.2, z: -3.6 } }), "-sendAtNight", "1", "_face", JSON.stringify({ yaw: -2.6, pitch: -0.05 })] : []), ...process.argv.slice(2).filter(a => a !== "--friend")], { stdio: "ignore" });
+let helper;
+if (friend) {
+  const wait = setInterval(() => {
+    const code = existsSync(codeFile) ? readFileSync(codeFile, "utf8").trim() : "";
+    if (!code) return;
+    clearInterval(wait);
+    const log = openSync(join(here, "friend.log"), "w");
+    helper = spawn(process.execPath, [join(here, "friend.mjs")], { cwd: here, env: { ...process.env, FRIEND_SERVER: `ws://localhost:${port}`, FRIEND_ROOM: code }, stdio: ["ignore", log, log] });
+  }, 500);
+}
+const stop = code => { helper?.kill(); server?.kill(); process.exit(code); };
 game.on("exit", () => stop(0));
 game.on("error", e => { console.log("The game did not start: " + e.message); stop(1); });
 process.on("SIGINT", () => stop(0));

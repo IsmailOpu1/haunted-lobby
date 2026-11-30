@@ -1,2 +1,5 @@
 cd /c/Users/User/OneDrive/Documents/haunted-lobby
 npx esbuild server/src/index.ts --bundle --platform=node --format=esm --alias:@livekit/rtc-node=E:/HauntedLobby/try/novoice.mjs --external:uWebSockets.js "--banner:js=import { createRequire as cr } from 'module'; import { dirname as dn } from 'path'; import { fileURLToPath as fu } from 'url'; const require = cr(import.meta.url); const __filename = fu(import.meta.url); const __dirname = dn(__filename);" --outfile=E:/HauntedLobby/try/server.mjs 2>&1 | grep -E "ERROR|Done"
+cp tools/try-task/friend.ts server/friend.tmp.ts
+npx esbuild server/friend.tmp.ts --bundle --platform=node --format=esm --alias:@livekit/rtc-node=E:/HauntedLobby/try/novoice.mjs "--banner:js=import { createRequire as cr } from 'module'; import { dirname as dn } from 'path'; import { fileURLToPath as fu } from 'url'; const require = cr(import.meta.url); const __filename = fu(import.meta.url); const __dirname = dn(__filename);" --outfile=E:/HauntedLobby/try/friend.mjs 2>&1 | grep -E "ERROR|Done"
+rm -f server/friend.tmp.ts

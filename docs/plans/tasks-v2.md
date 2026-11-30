@@ -180,14 +180,14 @@ animation is out of reach. The owner's rating decides when a task is good enough
 
 ## 5.1 The movements: one system for every task (owner, 2026-11-30: "we need every movement")
 
-**Status: proposed, not started.** The owner wants every fetch, hold and work movement smooth, and
+**Status: M1 is built (2026-11-30) and waits for the owner's eye; M2 and M3 not started.** The owner wants every fetch, hold and work movement smooth, and
 friends to see which task you are doing. Rule 6 of section 5 already asked for it; T3 missed it.
 
 **How it works** (default). Both views come from one description of the work: the grip, the point in
 the room the hand works at, how far the movement has come, and what is held. First person draws it close up. Friends' bodies
 play the walking clips for the legs; after them the spine, head, shoulders, elbows, wrists and fingers
 are moved to the same hands (inverse kinematics; the hook is `CharacterBody.AfterAnimation`, and all
-characters have the bones). The aim is that a movement is made once for both views. **M1 proves or disproves that:** the grips were
+characters have the bones). The aim is that a movement is made once for both views. **M1 was to prove or disprove that:** the grips were
 made on the right hand and mirrored, and the first-person hand sits where the screen needs it, not where an arm reaches.
 
 - The game sends its hands a few times a second (as `taskLook` does now), only to players near enough to
@@ -260,6 +260,15 @@ made on the right hand and mirrored, and the first-person hand sits where the sc
 | **M1** | the system itself, with A1, A2, A4, B2, C3, C4, D1: the torch and the letter | the owner sees a friend burn the letter with their own arm, and likes it |
 | **M2** | the rest of A and B for what exists: the lighter fetched, given and dropped, the camera, salt, the relic placed; D2 | the owner sees each one |
 | **M3** | the work movements C, each made with the first task that needs it (section 8, steps 5 and 7) | that task is rated |
+
+**M1, what was found** (try it: `E:/HauntedLobby/try/Watch a friend.cmd`)
+
+- One movement for both views was **disproved for the arm, kept for the work**: the friend's hand has its own grips and its own arm, but follows the same work (where the worker looks, the sway, the lid, each strike, the heat). So a friend's flame is where the worker's is.
+- Joint limits come before the target: an arm that cannot reach stops short, it never bends wrong. The body is drawn stepping to the right distance and kneels at low work. Only the look: nobody is moved by it.
+- At work the torch and its light are held on the work, and the beam is dimmed as your own beam is close up.
+- Things that belong to a character and sit in a hand (glass, toolbox, notebook, bag, lantern) are put away while that hand holds something.
+- Checked by `engine/Assets/Editor/BodyCheck.cs` (joint limits, hands in the body or hair, jumps, reach): all characters, both qualities. It is first shown that the check fails on wrong bodies.
+- Left as they are: at a look straight up or down the torch model stops short by up to 37 degrees (the light does not); salt, camera and relic still float until M2.
 
 The tasks that stay old until their rework get a plain reach toward the station, so no one ever stands with
 idle arms.
