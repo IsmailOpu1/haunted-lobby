@@ -481,8 +481,11 @@ export class HauntedRoom extends Room<{ state: GameState }> {
         // Swap your first task for this station's (to try a particular task).
         const mine = this.sims.get(client.sessionId);
         if (mine && typeof msg?.giveTask === "string" && this.map.tasks.some((t) => t.id === msg.giveTask)) {
-          // The same one again: off the bar, or shown over and over it would fill.
-          if (mine.role === "investigator" && mine.tasks[0]?.done && mine.tasks[0].stationId === msg.giveTask) this.state.tasksDone = Math.max(0, this.state.tasksDone - 1);
+          // The same one again: whole, and off the bar, or shown over and over it would fill.
+          if (mine.tasks[0]?.done && mine.tasks[0].stationId === msg.giveTask) {
+            if (mine.role === "investigator") this.state.tasksDone = Math.max(0, this.state.tasksDone - 1);
+            this.state.stations.get(msg.giveTask)!.done = false;
+          }
           mine.tasks[0] = { stationId: msg.giveTask, done: false };
           // Trying a new task: only that one.
           if (this.trialTasks) mine.tasks.length = 1;
