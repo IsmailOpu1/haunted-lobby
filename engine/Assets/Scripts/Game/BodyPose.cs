@@ -137,8 +137,8 @@ namespace Haunted.Game
             right = MakeArm(bones, "Right", 1);
             left = MakeArm(bones, "Left", -1);
             shape = new BodyShape(root, bones);
-            left.Thick = shape.LeftArm;
-            right.Thick = shape.RightArm;
+            left.Thick = shape.LeftArm + ClearM;
+            right.Thick = shape.RightArm + ClearM;
             foreach (var g in list)
             {
                 bool mirrored = g.name != "torch";
@@ -320,7 +320,7 @@ namespace Haunted.Game
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
         const float ArmDegPerSec = 850, ElbowAcross = 0.14f, SoftReach = 0.1f, SwingOutDeg = 29, StartAside = 0.16f, HangStartDeg = 15, HangReachDeg = 5;
-        const float IntoBodyM = 0.008f, ForeAt = 0.35f, KeepOutMaxDeg = 25, WristThick = 0.03f, KnucklesThick = 0.03f, KnucklesAt = 0.35f, ThumbThick = 0.02f, KeepOutPerSec = 16;
+        const float ClearM = 0.006f, IntoBodyM = 0.008f, ForeAt = 0.35f, KeepOutMaxDeg = 34, WristThick = 0.03f, KnucklesThick = 0.03f, KnucklesAt = 0.35f, ThumbThick = 0.02f, KeepOutPerSec = 26;
 
         static float Sq(float x) { return x * x; }
 
