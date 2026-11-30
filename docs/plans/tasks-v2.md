@@ -178,6 +178,98 @@ A task passes only when all are true:
 (springs, inverse kinematics) and free Mixamo clips can look polished; a big studio's hand-made
 animation is out of reach. The owner's rating decides when a task is good enough.
 
+## 5.1 The movements: one system for every task (owner, 2026-11-30: "we need every movement")
+
+**Status: proposed, not started.** The owner wants every fetch, hold and work movement smooth, and
+friends to see which task you are doing. Rule 6 of section 5 already asked for it; T3 missed it.
+
+**How it works** (default). Both views come from one description of the hands: where each hand is,
+how its fingers close (the grips), and what it holds. First person draws it close up. Friends' bodies
+play the walking clips for the legs; after them the spine, head, shoulders, elbows, wrists and fingers
+are moved to the same hands (inverse kinematics; the hook is `CharacterBody.AfterAnimation`, and all
+characters have the bones). So a movement is made once, and friends see it without a second version.
+
+- The game sends its hands a few times a second (as `taskLook` does now), only to players near enough to
+  see; the server checks every value's range. It is a look: it decides nothing.
+- The possessed send the same thing the same way, so a fake task cannot be told from a real one.
+- Anything fast (a hammer blow, a strike) is sent as "a blow now", not as points, or it would look jerky.
+- The reach is limited to what the arm can do. A hand that cannot reach makes the body lean, then kneel.
+- Downed, dead, hiding, hit or in a meeting: the arms let go, smoothly.
+
+**The kit** (each made once; numbers in config)
+
+| # | Movement | Used by |
+|---|---|---|
+| **A. Always** | | |
+| A1 | torch in the right hand, pointing where you look | everyone, all night |
+| A2 | head and back follow where you look | everyone |
+| A3 | blend with stand, walk, run, crouch; feet step when turning on the spot | everyone |
+| A4 | start, stop and let go smoothly, from any movement to any other | everyone |
+| **B. Fetch and carry** | | |
+| B1 | reach and take: from a table, from the floor, from a high place | every fetched thing |
+| B2 | hold a small thing in one hand (its own grip) | key, notes, lighter, hammer, wire, pages, bottle, fuse |
+| B3 | carry a heavy thing in both hands, body leaning back, slower steps | water bucket, coal buckets, relic |
+| B4 | put down, drop, hand to a friend (the friend's hand comes out too) | every fetched thing |
+| B5 | put in the bag, take out of the bag | every bag thing |
+| B6 | raise the camera and shoot; pour salt | camera, salt, N7 |
+| **C. Work** | | |
+| C1 | turn a small thing with the fingers | clock key, radio knobs, safe dial, wire joints, tuning pin |
+| C2 | turn a wheel or crank round and round, hand over hand | laundry valve, pump, aerial |
+| C3 | hold a flame or tool steady at a spot | letter |
+| C4 | strike, flick | lighter, knock on the radio |
+| C5 | swing and hit | hammer and nails |
+| C6 | wipe in strokes and circles | mirror |
+| C7 | push and hold with the body's weight | trunk lid |
+| C8 | pull: a lever, a cord, a wire, a door | power, bells, furnace door, safe door |
+| C9 | plug in and pull out | switchboard, fuse |
+| C10 | press with single fingers | piano, phone dial |
+| C11 | pour and throw | roses, coal |
+| C12 | hold to the ear | phone |
+| C13 | lay and slide flat things | register pages |
+| C14 | hold open and close on something | bottle |
+| **D. Body** | | |
+| D1 | lean in, reach up, kneel at something low | fireplace, trunk, furnace, safe, roses |
+| D2 | flinch, recoil, shield the eyes | every task going wrong, every scare |
+
+**What each task is made of**
+
+| Task | Movements |
+|---|---|
+| T1 clock | B1 B2 C1 D1 |
+| T2 switchboard | B1 B2 C9 C8 |
+| T3 letter | B1 B2 C4 C3 D1 |
+| T4 piano | C10 C1 |
+| T5 roses | B3 C2 C11 D1 |
+| T10 mirror | C6 D2 |
+| T13 trunk | B1 B2 C7 C5 D1 |
+| T14 furnace | B3 C8 C11 C2 D1 D2 |
+| N7 guest | B6 D2 |
+| N3 phone | B1 C12 C10 |
+| W2 bells | B1 B2 C8 C1 |
+| W5 radio | C1 C4 C2 D1 |
+| W6 register | B1 B2 C13 |
+| W7 soul | B1 B2 C14 D2 |
+| E1 power | B1 B2 C9 C8 |
+| E4 safe | C1 C8 D1 |
+
+**Order** (these are movements, not new tasks, so T3's rating gate is kept)
+
+| Step | What | Done when |
+|---|---|---|
+| **M1** | the system itself, with A1, A2, A4, B2, C3, C4, D1: the torch and the letter | the owner sees a friend burn the letter with their own arm, and likes it |
+| **M2** | the rest of A and B, D2: fetching, carrying, giving, camera, salt, relic | the owner sees each one |
+| **M3** | the work movements C, each made with the first task that needs it (section 8, steps 5 and 7) | that task is rated |
+
+The tasks that stay old until their rework get a plain reach toward the station, so no one ever stands with
+idle arms.
+
+**Checks for each movement:** all 8 characters, High and Low; from the front, side and back; standing,
+walking and crouching; two copies with 150 ms of lag; every joint within human limits (measured); no hand
+or tool inside the body; 8 players at once, measured for speed.
+
+**How the owner sees it:** a try-it copy with a **friend who does the movement in front of you**, so one person can judge
+what friends see without a second player.
+
 ## 6. The environment (the owner's six)
 
 | # | Wanted | How (default) | Care |
