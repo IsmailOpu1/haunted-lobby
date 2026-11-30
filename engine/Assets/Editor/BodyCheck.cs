@@ -42,6 +42,9 @@ namespace Haunted.Editor
             public Dictionary<string, float> RestAngle = new Dictionary<string, float>();
             public Lighter Lighter;
             public GameObject Torch;
+            public Dictionary<string, GameObject> Things = new Dictionary<string, GameObject>();
+            /// <summary>The way they face, whatever way the feet stand.</summary>
+            public Quaternion Faces = Quaternion.identity;
             public string Who { get { return Id + (Low ? " low" : ""); } }
             public Vector3 P(string bone) { return B[bone].position; }
         }
@@ -99,6 +102,8 @@ namespace Haunted.Editor
                     Transfer(s);
                     Still(s);
                     Moving(s);
+                    TrustHands(s);
+                    Hands(s);
                     if (pictures && !low) Pictures(s);
                     Object.DestroyImmediate(s.Body.Root);
                     done++;
@@ -133,6 +138,7 @@ namespace Haunted.Editor
             Object.DestroyImmediate(full.Root);
             s.Lighter = new Lighter(s.Pose.LighterAt);
             s.Lighter.InHand();
+            MakeThings(s);
             return s;
         }
 
@@ -201,7 +207,7 @@ namespace Haunted.Editor
                     Limit("wrist sideways", Mathf.Abs(bend - s.RestAngle[side + "bend"]), 29, at);
                     Limit("forearm twist", Twist(s, side), 88, at);
                     // The elbow: not up by the ear, not across the body, not wrenched behind.
-                    Vector3 o = Quaternion.Inverse(root.rotation) * u.normalized;
+                    Vector3 o = Quaternion.Inverse(s.Faces) * u.normalized;
                     Limit("elbow raised", Asin(o.y), 15, at);
                     Limit("elbow across", Asin(-o.x * (side == "Right" ? 1 : -1)), 25, at);
                     Limit("elbow behind", Asin(-o.z), 50, at);
@@ -240,7 +246,7 @@ namespace Haunted.Editor
 
         static BodyPose.Wanted Want(Subject s, float pitch, bool on, bool lighter)
         {
-            return new BodyPose.Wanted { Up = true, Torch = true, TorchOn = on, Thing = lighter ? "lighter" : "", Pour = -1, PitchDeg = pitch, Facing = s.Body.Root.transform.rotation };
+            return new BodyPose.Wanted { Up = true, Torch = true, TorchOn = on, Thing = lighter ? "lighter" : "", Pour = -1, PitchDeg = pitch, Facing = s.Faces };
         }
 
         /// <summary>Puts a pose straight on: the eased parts run until they are still.</summary>
@@ -249,7 +255,7 @@ namespace Haunted.Editor
             s.Pose.Snap(w);
             for (int i = 0; i < 40; i++) { Clip(s, clip, share); s.Pose.Apply(w, 0.05f); }
             s.Torch.SetActive(w.Torch);
-            s.Lighter.Root.gameObject.SetActive(w.Lighter);
+            ShowThing(s);
         }
 
         static readonly (string clip, float share)[] Phases =
@@ -299,7 +305,7 @@ namespace Haunted.Editor
 
         static void Things(Subject s, string where, float pitch, bool lighter, bool work, Vector3 at)
         {
-            var look = s.Body.Root.transform.rotation * Quaternion.Euler(-pitch, 0, 0) * Vector3.forward;
+            var look = s.Faces * Quaternion.Euler(-pitch, 0, 0) * Vector3.forward;
             if (work) Limit("torch off the work (deg)", Vector3.Angle(s.Pose.TorchAt.forward, at - s.Pose.TorchAt.position), at.z > 1 ? 30 : 28, s.Who + ", " + where);
             else Limit("torch off the look (deg)", Vector3.Angle(s.Pose.TorchAt.forward, look), pitch < -44 ? 40 : 12, s.Who + ", " + where);
             if (!lighter) return;
@@ -453,6 +459,7 @@ namespace Haunted.Editor
                 points.Add((side + " forearm", (s.P(side + "Hand") + s.P(side + "ForeArm")) / 2));
             }
             if (torch) foreach (float z in new[] { -0.12f, -0.06f, 0, 0.06f, 0.12f }) points.Add(("torch " + F(z * 100), s.Pose.TorchAt.TransformPoint(0, 0, z)));
+            if (lighter) ThingPoints(s, points);
             int inside = 0;
             string which = "";
             foreach (var (name, p) in points)

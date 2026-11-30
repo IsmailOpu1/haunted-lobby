@@ -123,6 +123,7 @@ namespace Haunted.Game
             else if (bag.Held != (heldSent ?? night.ServerHeld)) { heldSent = bag.Held; room.Send("hold", new Dictionary<string, object> { { "what", heldSent } }); }
             else if (heldSent == null) heldSent = bag.Held;
             if (bag.Held != "camera") hud.CameraRaised = false;
+            if (hud.CameraRaised != raiseSent) { raiseSent = hud.CameraRaised; room.Send("raise", new Dictionary<string, object> { { "up", raiseSent } }); }
             string kind = !usable || hands.Active || hud.CameraRaised ? "" : night.KindOf(bag.Held) ?? bag.Held;
             if (kind != heldThingKind)
             {
@@ -136,6 +137,9 @@ namespace Haunted.Game
             hud.ThingName = ThingName;
             hud.BagHint = BagHint();
         }
+
+        /// <summary>What friends were last told of your camera: at your eye or not.</summary>
+        bool raiseSent;
 
         KeyValuePair<string, int> ThingName(string thing)
         {
@@ -1314,7 +1318,11 @@ namespace Haunted.Game
             };
             room.OnError += (code, message) => Debug.LogError("Room error " + code + ": " + message);
             night = new Night(room, map, config) { MyName = playerName };
-            night.Flashed += (by, x, z) => items.Flash(by == room.SessionId, x, z);
+            night.Flashed += (by, x, z) =>
+            {
+                items.Flash(by == room.SessionId, x, z);
+                others.Startle(Coords.Place(world, x, z), FlashStartM, 1, true, by);
+            };
             ListenForTasks();
             hud = new Hud(night, () => room.State, () => room.SessionId, (type, msg) => { if (msg == null) room.Send(type); else room.Send(type, msg); }, config);
             meetingScreen = new MeetingScreen(night, config, (type, msg) => room.Send(type, msg));
@@ -1470,7 +1478,7 @@ namespace Haunted.Game
                 {
                     Name = p.name ?? "", Health = p.health ?? "alive", Character = Cast(p.name, p.character) ?? "",
                     Colour = Characters.ColourOf(Cast(p.name, p.character)), FlashlightOn = p.flashlightOn && p.health == "alive",
-                    Visible = visible, X = x, Z = z, Holding = p.holding ?? "", Relic = !string.IsNullOrEmpty(p.relic),
+                    Visible = visible, X = x, Z = z, Holding = p.holding ?? "", Relic = !string.IsNullOrEmpty(p.relic), Action = p.action ?? "", Progress = p.actionProgress,
                 });
             }
             others.Keep(ids);
@@ -1781,11 +1789,16 @@ namespace Haunted.Game
             others.Clear = (x, z, toX, toZ) => hotel.Collision.LineOfSight(x, z, toX, toZ, Json.Num(Json.Obj(config, "movement"), "eyeHeightM"));
             night.Clear = (x, z) => hotel.Collision.LineOfSight(me.State.X, me.State.Z, x, z, Json.Num(Json.Obj(config, "movement"), "eyeHeightM"));
             me.WheelMove = (dx, dy) => wheelMouse += new Vector2((float)dx, (float)dy);
+            others.Items = items;
+            others.MyHands = () => me.Camera.transform.position - Vector3.up * (float)Json.Num(Json.Obj(config, "movement"), "eyeHeightM") + Coords.Facing(me.Yaw) * Vector3.forward * MyHandsM;
+            var slots = map.RelicDoor != null ? map.Doors.Find(d => d.Id == map.RelicDoor) : null;
+            if (slots != null) others.RelicSlot = Coords.Place(world, slots.At.X, slots.At.Z) + Vector3.up * SlotHighM;
+            night.HandMoved += m => others.HandMoved(m, room.SessionId);
             night.GhostMoved += m => haunting.Push(m, Time.realtimeSinceStartupAsDouble);
             night.Hunted += phase =>
             {
                 haunting.Hunt(phase, Time.realtimeSinceStartupAsDouble);
-                if (phase == "start") me.Shake(HuntShakeSec, HuntShakeRad);
+                if (phase == "start") { me.Shake(HuntShakeSec, HuntShakeRad); others.StartleAll(HuntStart); }
             };
             night.EyesGlow += id => others.GlowEyes(id, Time.realtimeSinceStartupAsDouble + Json.Num(Json.Obj(Json.Obj(config, "powers"), "summon"), "eyeGlowSec"));
             night.SoundAt += (kind, x, z) =>
@@ -1794,7 +1807,7 @@ namespace Haunted.Game
                 // audio.ts: where each is heard from, and how far it carries.
                 double t = Time.realtimeSinceStartupAsDouble;
                 if (kind == "bellRing") { TaskSounds.PlayAt("bell", at, 4, 1); bellCueAt = at; bellCueUntil = t + BellCueSec; }
-                else if (kind == "doorSlam") { TaskSounds.PlayAt("slam", at, 6, 1); slamCueAt = at; slamCueUntil = t + SlamCueSec; }
+                else if (kind == "doorSlam") { others.Startle(at, SlamStartM, 1, false); TaskSounds.PlayAt("slam", at, 6, 1); slamCueAt = at; slamCueUntil = t + SlamCueSec; }
                 else if (kind == "powerWhisper") TaskSounds.PlayAt("whisper", at, 1, 1.5f);
                 else TaskSounds.PlayAt("thud", at);
                 Debug.Log("Heard " + kind + " at " + x.ToString("0.0", CultureInfo.InvariantCulture) + ", " + z.ToString("0.0", CultureInfo.InvariantCulture));
@@ -1910,6 +1923,7 @@ namespace Haunted.Game
                 else if (taskState == "finished") night.ShowBanner(what + " not accepted. Try it again.", 3);
                 taskState = "none";
             };
+            night.TaskNoise += (x, z, kind) => others.StartleAt(x, z, NoiseStartM, NoiseStart);
             night.TaskNoise += (x, z, kind) => TaskSounds.PlayAt(TaskSounds.NoiseOf(kind), Coords.Place(world, x, z));
         }
 
@@ -1972,6 +1986,8 @@ namespace Haunted.Game
             hud.WorkHint = workHint + "  (E or a step to stop)";
         }
 
+        /// <summary>How near and how much friends start at things, where your hands are, how high the relic door's slots (looks only).</summary>
+        const float SlamStartM = 9, FlashStartM = 6, NoiseStartM = 2.2f, NoiseStart = 0.6f, HuntStart = 0.8f, MyHandsM = 0.35f, SlotHighM = 1.3f;
         double lookSentAt;
         /// <summary>How friends' tasks look here, smoothed between the server's words (GDD 26.18).</summary>
         readonly Dictionary<string, Night.TaskLook> looksShown = new Dictionary<string, Night.TaskLook>();

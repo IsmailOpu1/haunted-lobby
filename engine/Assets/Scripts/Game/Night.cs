@@ -183,6 +183,9 @@ namespace Haunted.Game
         public event Action<string, string> TaskClosed;
         public event Action<string> SearchFound;
         public event Action<double, double, string> TaskNoise;
+        /// <summary>What someone's hand near you just did: "take", "drop" or "give" (GDD 26.18).</summary>
+        public class HandMove { public string By, Move, Id, Kind, To; public double X, Z, HeightM; }
+        public event Action<HandMove> HandMoved;
         string partShown = "";
         bool blackoutShown;
         double taintShown;
@@ -267,6 +270,10 @@ namespace Haunted.Game
                     list.Add(new ItemNear { Id = (string)i["id"], Kind = (string)i["kind"], X = Num(i["x"]), Z = Num(i["z"]), HeightM = i.Contains("heightM") ? Num(i["heightM"]) : 0 });
                 }
                 ItemsNear = list;
+            });
+            room.OnMessage<Dictionary<string, object>>("handMove", m =>
+            {
+                if (HandMoved != null) HandMoved(new HandMove { By = Str(m, "by"), Move = Str(m, "move"), Id = Str(m, "id"), Kind = Str(m, "kind"), To = Str(m, "to") ?? "", X = Num(m["x"]), Z = Num(m["z"]), HeightM = Num(m["heightM"]) });
             });
             room.OnMessage<Dictionary<string, object>>("taskLooks", m =>
             {

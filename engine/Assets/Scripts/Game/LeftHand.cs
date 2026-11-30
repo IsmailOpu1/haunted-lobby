@@ -32,6 +32,9 @@ namespace Haunted.Game
         /// <summary>Whose grip the hand takes: what it holds, or is about to.</summary>
         public string Grips { get { return InHand != "" ? InHand : does == Does.Reach || does == Does.Open ? kind : does == Does.FromBag ? next : ""; } }
 
+        /// <summary>The thing that leaves the hand now goes into the bag.</summary>
+        public bool Bagging { get { return does == Does.ToBag; } }
+
         public LeftHand() { InHand = ""; }
 
         public bool Reaching { get { return does == Does.Reach || does == Does.Grab || does == Does.Offer || does == Does.Open; } }
@@ -80,7 +83,7 @@ namespace Haunted.Game
         /// <summary>They walk on, or something else comes: whatever was to change hands does so now.</summary>
         public void Hurry()
         {
-            var d = nextDoes != Does.Nothing ? nextDoes : does;
+            var d = nextDoes != Does.Nothing ? nextDoes : does; does = d;
             nextDoes = Does.Nothing;
             if (d == Does.Reach || d == Does.Open)
             {

@@ -17,14 +17,23 @@ namespace Haunted.Game
         public static GameObject Make(string kind)
         {
             var thing = new GameObject("Thing " + kind);
-            if (kind == "salt") Box(thing, 0xc9bc9c, 0.6f, Vector3.zero, new Vector3(0.1f, 0.13f, 0.1f));
-            else if (kind == "camera")
+            var half = Grasp.Of(kind).Half;
+            if (kind == "salt")
             {
-                Box(thing, 0x1c1a18, 0.5f, Vector3.zero, new Vector3(0.15f, 0.1f, 0.08f));
-                Box(thing, 0x8a7a50, 0.3f, new Vector3(0, 0, 0.05f), new Vector3(0.06f, 0.06f, 0.04f));
+                // The crock from the sideboard, as big as a hand holds.
+                foreach (var p in Items.SaltCrockParts())
+                {
+                    var part = new GameObject(p.Key.name);
+                    part.transform.SetParent(thing.transform, false);
+                    part.transform.localScale = new Vector3(half.x / Items.CrockRadiusM, half.y / Items.CrockMidM, half.z / Items.CrockRadiusM);
+                    part.transform.localPosition = Vector3.down * half.y;
+                    part.AddComponent<MeshFilter>().sharedMesh = p.Key;
+                    part.AddComponent<MeshRenderer>().sharedMaterial = p.Value;
+                }
             }
+            else if (kind == "camera") Camera(thing, half);
             else if (kind == "lighter") new Lighter(thing.transform);
-            else if (kind == "relic") Box(thing, 0xe0b24a, 0.3f, Vector3.zero, Vector3.one * 0.14f);
+            else if (kind == "relic") Box(thing, 0xe0b24a, 0.3f, Vector3.zero, half * 2);
             else
             {
                 Box(thing, 0xb08a3c, 0.3f, Vector3.zero, new Vector3(0.05f, 0.07f, 0.025f));
@@ -33,10 +42,44 @@ namespace Haunted.Game
             return thing;
         }
 
+        /// <summary>An old folding camera: black leather, nickel edges, a lens on its bellows, a finder and a flash on top. It looks along z.</summary>
+        static void Camera(GameObject thing, Vector3 half)
+        {
+            float w = half.x * 2, h = half.y * 2, d = half.z * 2, x = w * 0.08f, y = -h * 0.02f;
+            Box(thing, 0x17130f, 0.75f, Vector3.zero, new Vector3(w, h * 0.8f, d));
+            foreach (int side in new[] { -1, 1 }) Box(thing, 0x9a9488, 0.35f, new Vector3(0, side * h * 0.43f, 0), new Vector3(w * 0.98f, h * 0.12f, d * 0.96f));
+            Box(thing, 0x2a1c14, 0.8f, new Vector3(x, y, half.z + 0.006f), new Vector3(h * 0.62f, h * 0.62f, 0.014f));
+            Round(thing, 0x8a7a50, 0.3f, new Vector3(x, y, half.z + 0.016f), 0.021f, 0.008f);
+            Round(thing, 0x1c1a19, 0.4f, new Vector3(x, y, half.z + 0.023f), 0.017f, 0.008f);
+            Round(thing, 0x24303a, 0.05f, new Vector3(x, y, half.z + 0.0275f), 0.012f, 0.001f);
+            Box(thing, 0x1c1a18, 0.5f, new Vector3(x, half.y + 0.008f, 0), new Vector3(0.026f, 0.016f, d * 0.7f));
+            Box(thing, 0x9a9489, 0.25f, new Vector3(w * 0.36f, half.y + 0.012f, half.z * 0.3f), new Vector3(0.03f, 0.024f, 0.02f));
+            Round(thing, 0xd8d4c8, 0.1f, new Vector3(w * 0.36f, half.y + 0.012f, half.z * 0.3f + 0.011f), 0.01f, 0.002f);
+        }
+
+        /// <summary>A short cylinder along z.</summary>
+        static void Round(GameObject parent, int colour, float roughness, Vector3 at, float radius, float deep)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Remove(part.GetComponent<Collider>());
+            part.transform.SetParent(parent.transform, false);
+            part.transform.localPosition = at;
+            part.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            part.transform.localScale = new Vector3(radius * 2, deep / 2, radius * 2);
+            part.GetComponent<Renderer>().sharedMaterial = Mat(colour, roughness);
+        }
+
+        /// <summary>At once in the editor, where BodyCheck makes these too.</summary>
+        static void Remove(UnityEngine.Object o)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(o);
+            else UnityEngine.Object.DestroyImmediate(o);
+        }
+
         static void Box(GameObject parent, int colour, float roughness, Vector3 at, Vector3 size)
         {
             var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            UnityEngine.Object.Destroy(part.GetComponent<Collider>());
+            Remove(part.GetComponent<Collider>());
             part.transform.SetParent(parent.transform, false);
             part.transform.localPosition = at;
             part.transform.localScale = size;
@@ -73,6 +116,9 @@ namespace Haunted.Game
         // Photosensitivity mode (items.ts): someone's flash is a soft glow that swells and fades over
         // this long, at this share of the flash's brightness (GDD 23).
         const float GentleFlashSec = 1.2f, GentleFlashShare = 0.3f;
+        /// <summary>Half the crock's height (its middle, over its foot), and how far its belly goes out.</summary>
+        public const float CrockMidM = 0.12f, CrockRadiusM = 0.0955f;
+        static List<KeyValuePair<Mesh, Material>> crock;
         static readonly Color SaltColor = new Color32(0xf2, 0xef, 0xe6, 0xff);
         static readonly Color RelicColor = new Color32(0xe0, 0xb2, 0x4a, 0xff);
 
@@ -84,6 +130,35 @@ namespace Haunted.Game
         readonly Dictionary<string, GameObject> lines = new Dictionary<string, GameObject>();
         readonly Dictionary<string, GameObject> relics = new Dictionary<string, GameObject>();
         readonly Dictionary<string, GameObject> fetched = new Dictionary<string, GameObject>();
+        /// <summary>Things in the air or in someone's hand, as drawn: not lying where the server has them (yet), until this time.</summary>
+        readonly Dictionary<string, double> away = new Dictionary<string, double>();
+
+        /// <summary>Not drawn where it lies, for this long or until Back.</summary>
+        public void Away(string id, double seconds)
+        {
+            away[id] = Time.realtimeSinceStartupAsDouble + seconds;
+            foreach (var d in new[] { fetched, relics }) if (d.TryGetValue(id, out var thing)) thing.SetActive(false);
+        }
+        public void Back(string id) { away.Remove(id); }
+        bool IsAway(string id) { return away.TryGetValue(id, out double until) && Time.realtimeSinceStartupAsDouble < until; }
+
+        /// <summary>Where a thing lies, as drawn, which way round, and how much bigger than in a hand.</summary>
+        public void Lying(string kind, string id, double x, double z, double heightM, out Vector3 at, out Quaternion turn, out Vector3 scale)
+        {
+            bool flat = kind == "lighter";
+            turn = flat ? Quaternion.Euler(0, (float)(x * 137 + z * 71) % 360, 0) * Quaternion.Euler(90, 0, 0) : Quaternion.identity;
+            scale = Vector3.one;
+            float up = flat ? Lighter.DepthM / 2 + 0.001f : Things.FloorM;
+            if (kind == "relic") { up = RelicHeightM; scale *= RelicSizeM / 2 / Grasp.Of(kind).Half.y; }
+            if (kind == "salt")
+            {
+                var half = Grasp.Of(kind).Half;
+                up = CrockMidM;
+                scale = new Vector3(CrockRadiusM / half.x, CrockMidM / half.y, CrockRadiusM / half.z);
+                if (jars.TryGetValue(id, out var jar)) turn = jar.transform.rotation;
+            }
+            at = Coords.Place(world, x, z) + Vector3.up * ((float)heightM + up);
+        }
 
         /// <summary>Fetched items on the floor: exactly the ones in the latest itemsNear message (GDD 26.18).</summary>
         public void SetFetched(List<Night.ItemNear> list)
@@ -101,9 +176,9 @@ namespace Haunted.Game
                     fetched[i.Id] = thing;
                 }
                 // A lighter lies flat on what it was left on; each its own way round.
-                bool flat = i.Kind == "lighter";
-                if (flat) thing.transform.rotation = Quaternion.Euler(0, (float)(i.X * 137 + i.Z * 71) % 360, 0) * Quaternion.Euler(90, 0, 0);
-                thing.transform.position = Coords.Place(world, i.X, i.Z) + Vector3.up * ((float)i.HeightM + (flat ? Lighter.DepthM / 2 + 0.001f : Things.FloorM));
+                Lying(i.Kind, i.Id, i.X, i.Z, i.HeightM, out var at, out var turn, out _);
+                thing.transform.SetPositionAndRotation(at, turn);
+                thing.SetActive(!IsAway(i.Id));
             }
             foreach (var id in new List<string>(fetched.Keys))
             {
@@ -152,8 +227,9 @@ namespace Haunted.Game
         /// items.ts saltCrockParts: cream stoneware with its top dipped in brown glaze, a turned wooden
         /// lid, and a paper label lettered SALT. 0.22 m tall, its foot at the origin. Shared by every jar.
         /// </summary>
-        static List<KeyValuePair<Mesh, Material>> SaltCrockParts()
+        public static List<KeyValuePair<Mesh, Material>> SaltCrockParts()
         {
+            if (crock != null && crock[0].Key != null && crock[0].Value != null) return crock;
             Func<double[], Vector2[]> pts = a => { var v = new Vector2[a.Length / 2]; for (int i = 0; i < v.Length; i++) v[i] = new Vector2((float)a[2 * i], (float)a[2 * i + 1]); return v; };
             Func<int, double, Material> std = (hex, roughness) =>
             {
@@ -180,7 +256,7 @@ namespace Haunted.Game
             top.name = "Glaze";
             lid.name = "Lid";
             label.name = "Label";
-            return new List<KeyValuePair<Mesh, Material>>
+            return crock = new List<KeyValuePair<Mesh, Material>>
             {
                 new KeyValuePair<Mesh, Material>(body, stoneware),
                 new KeyValuePair<Mesh, Material>(top, glaze),
@@ -276,6 +352,7 @@ namespace Haunted.Game
                     relics[r.Id] = relic;
                 }
                 relic.transform.position = Coords.Place(world, r.X, r.Z);
+                relic.SetActive(!IsAway(r.Id));
             }
             foreach (var id in new List<string>(relics.Keys))
             {

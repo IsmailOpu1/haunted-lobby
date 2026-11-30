@@ -591,12 +591,13 @@ namespace Haunted.Game
         float scare = 9, scareSize, scareTurn, scareFrom;
         bool shielding;
 
-        /// <summary>They start at something. size: 0 to 1. from: which side it is on (-1 left, 1 right). shield: a hand goes before the eyes.</summary>
-        public void Scare(float size, float from, bool shield)
+        /// <summary>They start at something. size: 0 to 1. from: which side it is on (-1 left, 1 right). shield: a hand goes before the eyes.
+        /// late: seconds before it begins (no two people start at once).</summary>
+        public void Scare(float size, float from, bool shield, float late)
         {
             if (scare < StartHoldSec + StartSec) return;
             scareFrom = Start();
-            scare = 0;
+            scare = -late;
             scareSize = size;
             scareTurn = -Mathf.Clamp(from, -1, 1);
             shielding = shield;
@@ -605,7 +606,7 @@ namespace Haunted.Game
         /// <summary>How far into it they are now, 0 to 1.</summary>
         float Start()
         {
-            if (scare < StartSec) return Mathf.Lerp(scareFrom, scareSize, Ease(scare / StartSec));
+            if (scare < StartSec) return Mathf.Lerp(scareFrom, scareSize, Ease(Mathf.Clamp01(scare / StartSec)));
             return scareSize * (1 - Ease(Mathf.Clamp01((scare - StartSec - StartHoldSec) / StartEndSec)));
         }
 

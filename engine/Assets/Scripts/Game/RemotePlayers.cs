@@ -160,6 +160,9 @@ namespace Haunted.Game
             /// <summary>What is in their hand ("": nothing), and whether a relic glows through their bag (GDD 26.18).</summary>
             public string Holding = "";
             public bool Relic;
+            /// <summary>The timed action they are at, and how far (0 to 1).</summary>
+            public string Action = "";
+            public double Progress;
             /// <summary>Where they are in the simulation (the dead: where their body lies).</summary>
             public double X, Z;
         }
@@ -183,6 +186,27 @@ namespace Haunted.Game
             public BodyPose Pose;
             public BodyTorch Beam;
             public Lighter Lighter;
+            /// <summary>The things the left hand can hold, made once each and hung in it.</summary>
+            public readonly Dictionary<string, GameObject> Things = new Dictionary<string, GameObject>();
+            /// <summary>What was lying where the hand takes it from, drawn until it does.</summary>
+            public GameObject Lies;
+            /// <summary>The thing that just came into the hand, from where it was drawn before.</summary>
+            public string Coming = "";
+            public float ComingLeft;
+            public Vector3 ComingAt, ComingScale;
+            public Quaternion ComingTurn;
+            /// <summary>What the hand is sent to, and where they stood when it began.</summary>
+            public bool Fetching;
+            public Vector3 FetchAt;
+            public double FetchX, FetchZ;
+            public Action<Transform> OnLeft;
+            public string ActionWas = "";
+            public double ProgressWas;
+            public float Poured;
+            public Stream Salt;
+            /// <summary>The way the feet stand (degrees): they follow the look in steps.</summary>
+            public float FeetDeg;
+            public bool FeetKnown, Stepping, GettingUp;
             public bool PoseKnown;
             public double SimX, SimZ, Pitch, Yaw;
             public bool Crouching;
@@ -223,6 +247,7 @@ namespace Haunted.Game
         readonly double delaySec;
         readonly float height, radius, eyeHeight, crouchEyeHeight;
         readonly Material baseMaterial;
+        readonly object config;
         readonly double coneM, coneHalfAngleDeg;
         /// <summary>remotePlayers.ts: the torch's lens on the head (Unity's z forward), and its colour.</summary>
         static readonly Vector3 RemoteTorchAt = new Vector3(0.2f, -0.25f, 0.2f);
@@ -256,6 +281,7 @@ namespace Haunted.Game
         {
             this.world = world;
             this.baseMaterial = baseMaterial;
+            this.config = config;
             delaySec = Json.Num(Json.Obj(config, "net"), "interpolationMs") / 1000;
             var body = Json.Obj(config, "body");
             height = (float)Json.Num(body, "heightM");
@@ -322,8 +348,9 @@ namespace Haunted.Game
         void ShowHeld(View v)
         {
             string kind = v.State.Health == "alive" ? v.State.Holding ?? "" : "";
-            // The body's own hand holds the lighter; the rest still hang in front (tasks-v2, M2).
-            if (kind == "lighter" && v.Pose != null) kind = "";
+            if (kind == "cameraUp") kind = "camera";
+            // The body's own hand holds it.
+            if (v.Pose != null && Array.IndexOf(BodyPose.Kinds, kind) >= 0) kind = "";
             if (kind != v.HeldKind)
             {
                 v.HeldKind = kind;
@@ -365,6 +392,8 @@ namespace Haunted.Game
         }
 
         const float StandOffM = 0.79f, StandSlackM = 0.03f, StepMps = 1.2f, StepBackMaxM = 0.35f, StepInMaxM = 1.4f, NearlyThereM = 0.12f, LowWorkM = 0.95f, KneelSec = 0.5f;
+        /// <summary>How near the drawn body comes to a thing it takes or gives, how fast, and how low it must be to kneel for it.</summary>
+        const float FetchOffM = 0.52f, FetchMps = 1.7f, LowFetchM = 0.5f, WalksOnM = 0.4f, ReachSec = 0.42f, LowReachSec = 0.62f, ComeSec = 0.16f, FallG = 9.8f, GiveHighM = 1.06f, AwaySec = 3;
         /// <summary>As far from the thing as every character's arm was checked to reach (BodyCheck), and how far off it they may look.</summary>
         const float ReachSideM = 0.15f, ReachUpM = 0.07f, LookAtM = 0.4f, LookAwayM = 0.5f;
 
@@ -376,6 +405,16 @@ namespace Haunted.Game
         {
             var job = v.State.Health == "alive" && v.Pose != null ? v.Job : null;
             var goal = Vector3.zero;
+            if (v.Fetching && (v.Pose == null || !v.Pose.Hand.Busy)) v.Fetching = false;
+            bool placing = job == null && v.Pose != null && v.State.Health == "alive" && v.State.Action == "placeRelic";
+            if (job == null && (v.Fetching || placing))
+            {
+                var away = pos - (v.Fetching ? v.FetchAt : RelicSlot);
+                away.y = 0;
+                float d = away.magnitude;
+                if (d > FetchOffM) goal = away / d * Mathf.Max(FetchOffM - d, -StepInMaxM);
+                if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
+            }
             if (job != null)
             {
                 var away = pos - job.At.position;
@@ -384,11 +423,11 @@ namespace Haunted.Game
                 if (d > 0.05f && Mathf.Abs(d - StandOffM) > StandSlackM) goal = away / d * Mathf.Clamp(StandOffM - d, -StepInMaxM, StepBackMaxM);
                 if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
             }
-            v.Step = v.PoseKnown ? Vector3.MoveTowards(v.Step, goal, StepMps * dt) : goal;
+            v.Step = v.PoseKnown ? Vector3.MoveTowards(v.Step, goal, (v.Fetching ? FetchMps : StepMps) * dt) : goal;
             bool there = (v.Step - goal).magnitude < NearlyThereM;
             v.Reaching = job != null && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
             // Down on their haunches until they are done with it, and not while still walking.
-            v.Kneeling = job != null && there && job.At.position.y - pos.y < LowWorkM;
+            v.Kneeling = job != null && there && job.At.position.y - pos.y < LowWorkM || job == null && v.Fetching && v.FetchAt.y - pos.y < LowFetchM;
             return v.Step;
         }
 
@@ -412,17 +451,32 @@ namespace Haunted.Game
             bool alive = v.State.Health == "alive";
             var job = alive ? v.Job : null;
             if (job == null || !job.Lit) v.LitAt = Time.timeAsDouble;
+            string act = alive ? v.State.Action ?? "" : "", holds = alive ? v.State.Holding ?? "" : "";
+            v.Poured = act == "salt" ? Mathf.MoveTowards(v.Poured, 1, dt / PourSec) : 0;
+            string thing = job != null ? "lighter" : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" ? "camera" : holds;
+            if (!alive || Array.IndexOf(BodyPose.Kinds, thing) < 0) thing = "";
             var w = new BodyPose.Wanted
             {
-                Up = alive, Torch = true, TorchOn = v.State.FlashlightOn, Thing = alive && (v.State.Holding == "lighter" || job != null) ? "lighter" : "", Pour = -1,
+                Up = alive, Torch = true, TorchOn = v.State.FlashlightOn, Thing = thing,
+                Aim = holds == "cameraUp", Pour = act == "salt" ? v.Poured : -1, Place = act == "placeRelic", PlaceAt = RelicSlot,
+               
                 Facing = root.rotation, PitchDeg = (float)(v.Pitch * Mathf.Rad2Deg),
                 Work = v.Reaching, At = v.ReachAt, Open = job != null && job.Open,
                 Settled = job != null && job.Lit && Time.timeAsDouble - v.LitAt > HandsConfig.N("lighter", "settleSec"), Strikes = job != null ? job.Strikes : 0,
             };
-            if (!v.PoseKnown) { v.Pose.Snap(w); v.PoseKnown = true; }
+            if (!v.PoseKnown) { v.Pose.Snap(w); v.PoseKnown = true; v.Coming = ""; v.OnLeft = null; v.Fetching = false; DropLies(v); }
+            // In its slot: the hand is empty, there is nothing to put in the bag.
+            if (v.ActionWas == "placeRelic" && act != "placeRelic" && v.ProgressWas > DoneShare && !v.State.Relic && v.Pose.InHand == "relic") v.Pose.Hand.PutDown();
+            v.ActionWas = act;
+            if (act != "") v.ProgressWas = v.State.Progress;
+            // They walk on from what they were to take.
+            if (v.Pose.Hand.Busy && Math.Abs(v.SimX - v.FetchX) + Math.Abs(v.SimZ - v.FetchZ) > WalksOnM) { v.Pose.Hand.Hurry(); v.Fetching = false; }
             v.Pose.Apply(w, dt);
             if (v.Pose.StruckNow) v.Lighter.Strike();
-            v.Lighter.Root.gameObject.SetActive(v.Pose.HoldsLighter);
+            foreach (var kv in v.Things) kv.Value.SetActive(v.Pose.InHand == kv.Key);
+            Come(v, dt);
+            PourSalt(v, act, dt);
+            if (v.Lies != null && !v.Pose.Hand.Busy) DropLies(v);
             v.Lighter.Update(dt, job != null && job.Open);
             if (v.Beam != null)
             {
@@ -444,6 +498,288 @@ namespace Haunted.Game
             v.Torch.intensity = Torch.Intensity * Mathf.Lerp(1, BeamAdaptation.Min, v.Pose.Working);
             v.Pose.PlaceEyes(v.Eyes.transform);
             Burn(v, job, camera, dt);
+        }
+
+        const float DoneShare = 0.6f;
+        float PourSec { get { return (float)Json.Num(Json.Obj(config, "salt"), "placeSec"); } }
+
+        static Vector3 InHand(string kind) { return kind == "lighter" ? new Vector3(Lighter.InHandScale, Lighter.InHandScale, -Lighter.InHandScale) : Vector3.one; }
+
+        /// <summary>The thing on its last bit of way into the hand.</summary>
+        static void Come(View v, float dt)
+        {
+            if (v.Coming == "") return;
+            var t = v.Things[v.Coming].transform;
+            var place = v.Pose.PlaceOf(v.Coming);
+            v.ComingLeft -= dt;
+            float e = Mathf.Clamp01(v.ComingLeft / ComeSec);
+            e = e * e * (3 - 2 * e);
+            t.localScale = Vector3.Lerp(InHand(v.Coming), v.ComingScale, e);
+            t.position = Vector3.Lerp(place.position, v.ComingAt, e);
+            t.rotation = Quaternion.Slerp(place.rotation, v.ComingTurn, e);
+            if (v.ComingLeft > 0 && v.Pose.InHand == v.Coming) return;
+            t.localPosition = Vector3.zero;
+            t.localRotation = Quaternion.identity;
+            t.localScale = InHand(v.Coming);
+            v.Coming = "";
+        }
+
+        /// <summary>The thing in the hand comes into it from there.</summary>
+        static void ComesFrom(View v, string kind, Vector3 at, Quaternion turn, Vector3 scale)
+        {
+            v.Coming = kind;
+            v.ComingLeft = ComeSec;
+            v.ComingAt = at;
+            v.ComingTurn = turn;
+            v.ComingScale = kind == "lighter" ? new Vector3(scale.x, scale.y, -scale.z) : scale;
+        }
+
+        void PourSalt(View v, string act, float dt)
+        {
+            bool on = act == "salt" && v.Pose.InHand == "salt" && v.Poured > 0.25f && v.Poured < 1;
+            if (v.Salt == null && !on) return;
+            if (v.Salt == null) v.Salt = new Stream(v.Root.transform);
+            v.Salt.Update(on, v.Things["salt"].transform.TransformPoint(0, Grasp.Of("salt").Half.y, 0), v.Root.transform.position.y, dt);
+        }
+
+        /// <summary>Salt running out of a jar: grains that fall to the floor.</summary>
+        class Stream
+        {
+            const int Grains = 26;
+            const float ApartSec = 0.018f, SizeM = 0.009f, WideM = 0.012f;
+            readonly Transform[] grains = new Transform[Grains];
+            readonly float[] age = new float[Grains], from = new float[Grains];
+            static Material salt;
+            float due;
+            int next;
+
+            public Stream(Transform parent)
+            {
+                if (salt == null) salt = Shapes.Mat(Shapes.Hex(0xf2efe6), Shapes.Look.Lit);
+                for (int i = 0; i < Grains; i++)
+                {
+                    grains[i] = Primitive(PrimitiveType.Cube, parent, salt).transform;
+                    grains[i].GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    grains[i].gameObject.SetActive(false);
+                }
+            }
+
+            public void Update(bool on, Vector3 mouth, float floor, float dt)
+            {
+                due = on ? due - dt : 0;
+                for (; on && due <= 0; due += ApartSec)
+                {
+                    var g = grains[next];
+                    age[next] = Mathf.Min(0.05f, -due);
+                    from[next] = mouth.y;
+                    g.position = mouth + new Vector3(Mathf.Sin(next * 12.9f), 0, Mathf.Sin(next * 78.2f)) * WideM;
+                    g.rotation = Quaternion.Euler(next * 47, next * 91, 0);
+                    g.localScale = new Vector3(0.6f, 1.6f, 0.6f) * SizeM;
+                    g.gameObject.SetActive(true);
+                    next = (next + 1) % Grains;
+                }
+                for (int i = 0; i < Grains; i++)
+                {
+                    if (!grains[i].gameObject.activeSelf) continue;
+                    age[i] += dt;
+                    float y = from[i] - 0.5f * FallG * age[i] * age[i];
+                    var p = grains[i].position;
+                    grains[i].position = new Vector3(p.x, y, p.z);
+                    if (y < floor) grains[i].gameObject.SetActive(false);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------ taking, dropping, giving (GDD 26.18)
+
+        /// <summary>The relic door's slots: where a hand puts a relic.</summary>
+        public Vector3 RelicSlot;
+        /// <summary>The things lying about: not drawn lying while a hand has them.</summary>
+        public Items Items;
+        /// <summary>You: the floor under your hands, for what you give a friend or are given.</summary>
+        public Func<Vector3> MyHands = () => Vector3.zero;
+
+        class Falling { public GameObject Thing; public Vector3 From, To, Scale, ToScale; public Quaternion Turn, ToTurn; public float Age, Sec; public string Id; }
+        readonly List<Falling> falling = new List<Falling>();
+
+        /// <summary>A player whose hands are seen, or null.</summary>
+        View Hands(string id) { return id != "" && views.TryGetValue(id, out var v) && v.Pose != null && v.Root.activeSelf && v.PoseKnown && v.State.Health == "alive" ? v : null; }
+
+        /// <summary>What someone's hand just did. me: your own id (your body is not drawn).</summary>
+        public void HandMoved(Night.HandMove m, string me)
+        {
+            if (Array.IndexOf(BodyPose.Kinds, m.Kind) < 0) return;
+            var v = Hands(m.By);
+            Items.Lying(m.Kind, m.Id, m.X, m.Z, m.HeightM, out var at, out var turn, out var scale);
+            if (m.Move == "take")
+            {
+                if (v == null) return;
+                bool low = at.y - v.Root.transform.position.y < LowFetchM;
+                Fetch(v, at);
+                v.Pose.Hand.Take(m.Kind, at + Vector3.up * (m.Kind == "relic" ? 0 : 0.03f), (low ? LowReachSec : ReachSec) + Far(v, at));
+                DropLies(v);
+                v.Lies = Things.Make(m.Kind);
+                v.Lies.transform.SetPositionAndRotation(at, turn);
+                v.Lies.transform.localScale = scale;
+                Items.Away(m.Id, AwaySec);
+            }
+            else if (m.Move == "drop")
+            {
+                if (v == null) return;
+                v.Pose.Hand.Hurry();
+                Items.Away(m.Id, AwaySec);
+                v.OnLeft = t =>
+                {
+                    var thing = Things.Make(m.Kind);
+                    falling.Add(new Falling
+                    {
+                        Thing = thing, From = t.position, Turn = t.rotation, To = at, ToTurn = turn, ToScale = scale, Id = m.Id,
+                        Scale = m.Kind == "lighter" ? Vector3.one * Lighter.InHandScale : Vector3.one,
+                        Sec = Mathf.Sqrt(2 * Mathf.Max(0.05f, t.position.y - at.y) / FallG),
+                    });
+                    thing.transform.SetPositionAndRotation(t.position, t.rotation);
+                };
+                Stay(v);
+                v.Pose.Hand.Drop(m.Kind);
+            }
+            else if (m.Move == "give")
+            {
+                var to = Hands(m.To);
+                if (v == null && to == null) return;
+                // Between the two of them, at the height of the hands.
+                Vector3 a = v != null ? Feet(v) : m.By == me ? MyHands() : Ahead(to), b = to != null ? Feet(to) : m.To == me ? MyHands() : Ahead(v);
+                var middle = v == null ? a : to == null ? b : Vector3.Lerp(a, b, 0.5f);
+                middle.y = (v ?? to).Root.transform.position.y + GiveHighM;
+                float sec = ReachSec + 0.12f + Mathf.Max(v != null ? Far(v, middle) : 0, to != null ? Far(to, middle) : 0);
+                if (v != null && v.Pose.InHand != m.Kind) sec += 0.3f;
+                var apart = b - a;
+                apart.y = 0;
+                if (v != null)
+                {
+                    Fetch(v, middle);
+                    v.Pose.Hand.Hurry();
+                    v.OnLeft = t => { if (to != null) { to.ComingAt = t.position; to.ComingTurn = t.rotation; } };
+                    v.Pose.Hand.Give(m.Kind, middle, sec - (v.Pose.InHand != m.Kind ? 0.3f : 0));
+                }
+                if (to == null) return;
+                Fetch(to, middle);
+                to.Pose.Hand.Hurry();
+                DropLies(to);
+                to.ComingAt = middle;
+                to.ComingTurn = to.Root.transform.rotation;
+                to.Pose.Hand.Receive(m.Kind, middle + apart.normalized * 0.02f, sec + 0.03f);
+            }
+        }
+
+        static Vector3 Ahead(View v) { return Feet(v) + v.Root.transform.forward * 0.5f; }
+
+        static Vector3 Feet(View v) { return v.Root.transform.position - v.Step; }
+
+        static float Far(View v, Vector3 at)
+        {
+            var to = at - Feet(v);
+            to.y = 0;
+            return Mathf.Min(0.6f, Mathf.Max(0, to.magnitude - FetchOffM) / FetchMps);
+        }
+
+        static void Fetch(View v, Vector3 at)
+        {
+            Stay(v);
+            v.Fetching = true;
+            v.FetchAt = at;
+        }
+
+        static void Stay(View v)
+        {
+            v.Fetching = false;
+            v.FetchX = v.SimX;
+            v.FetchZ = v.SimZ;
+        }
+
+        static void DropLies(View v)
+        {
+            if (v.Lies != null) Object.Destroy(v.Lies);
+            v.Lies = null;
+        }
+
+        /// <summary>The hand has it: what lay there lies there no more.</summary>
+        static void Took(View v, string kind)
+        {
+            if (kind == "") return;
+            if (v.Lies != null) ComesFrom(v, kind, v.Lies.transform.position, v.Lies.transform.rotation, v.Lies.transform.localScale);
+            else ComesFrom(v, kind, v.ComingAt, v.ComingTurn, Vector3.one);
+            DropLies(v);
+        }
+
+        static void Gone(View v, string kind)
+        {
+            // Into the bag: it was neither given nor dropped yet.
+            if (v.Pose.Hand.Bagging) return;
+            var left = v.OnLeft;
+            v.OnLeft = null;
+            left?.Invoke(v.Things[kind].transform);
+        }
+
+        void Fall(float dt)
+        {
+            for (int i = falling.Count - 1; i >= 0; i--)
+            {
+                var f = falling[i];
+                f.Age += dt;
+                float t = Mathf.Min(1, f.Age / f.Sec);
+                f.Thing.transform.position = new Vector3(Mathf.Lerp(f.From.x, f.To.x, t), Mathf.Lerp(f.From.y, f.To.y, t * t), Mathf.Lerp(f.From.z, f.To.z, t));
+                f.Thing.transform.rotation = Quaternion.Slerp(f.Turn, f.ToTurn, t);
+                f.Thing.transform.localScale = Vector3.Lerp(f.Scale, f.ToScale, t);
+                if (t < 1) continue;
+                Object.Destroy(f.Thing);
+                Items.Back(f.Id);
+                falling.RemoveAt(i);
+            }
+        }
+
+        // ------------------------------------------------------------ starting at things (D2)
+
+        /// <summary>No two start at once: up to this long after it, each their own.</summary>
+        const float StartLateSec = 0.12f;
+        static float Late(string id) { return (uint)id.GetHashCode() % 100 / 100f * StartLateSec; }
+
+        /// <summary>
+        /// Everyone who could hear or see something starts at it: nearer, more. shield: only those who face it,
+        /// with a hand before the eyes. From what all near are told, and for every body alike: nothing in it is a role.
+        /// </summary>
+        public void Startle(Vector3 at, float withinM, float size, bool shield, string but = "")
+        {
+            foreach (var id in views.Keys)
+            {
+                var v = Hands(id);
+                if (v == null || id == but) continue;
+                var to = Quaternion.Inverse(Coords.Facing(v.Yaw)) * (at - v.Root.transform.position);
+                float far = new Vector2(to.x, to.z).magnitude;
+                if (Mathf.Abs(to.y) > 2 || far > withinM) continue;
+                if (shield && (to.z <= 0 || Mathf.Abs(to.x) > to.z * 1.4f)) continue;
+                v.Pose.Scare(size * Mathf.Lerp(1, 0.45f, far / withinM), to.x / Mathf.Max(1, far), shield, Late(id));
+            }
+        }
+
+        /// <summary>Everyone (the hunt begins).</summary>
+        public void StartleAll(float size)
+        {
+            foreach (var id in views.Keys) Hands(id)?.Pose.Scare(size, 0, false, Late(id));
+        }
+
+        /// <summary>The one who works there starts at what went wrong.</summary>
+        public void StartleAt(double x, double z, float withinM, float size)
+        {
+            View nearest = null;
+            double best = withinM;
+            foreach (var kv in views)
+            {
+                double d = Math.Sqrt((kv.Value.SimX - x) * (kv.Value.SimX - x) + (kv.Value.SimZ - z) * (kv.Value.SimZ - z));
+                if (kv.Value.State.Action != "task" || Hands(kv.Key) == null || d > best) continue;
+                best = d;
+                nearest = kv.Value;
+            }
+            nearest?.Pose.Scare(size, 0, false, 0);
         }
 
         void Burn(View v, Work job, Camera camera, float dt)
@@ -478,6 +814,7 @@ namespace Haunted.Game
             View v;
             if (!views.TryGetValue(id, out v)) return;
             v.Model?.Destroy();
+            DropLies(v);
             Object.Destroy(v.PlainMaterial);
             Object.Destroy(v.LabelMaterial);
             Object.Destroy(v.LabelPicture);
@@ -597,6 +934,11 @@ namespace Haunted.Game
             v.Pose = null;
             v.Beam = null;
             v.Lighter = null;
+            v.Things.Clear();
+            DropLies(v);
+            v.Coming = "";
+            v.OnLeft = null;
+            v.Fetching = v.FeetKnown = false;
             v.PoseKnown = false;
             v.Clip = null;
             v.ModelCharacter = character;
@@ -619,9 +961,17 @@ namespace Haunted.Game
                 v.Beam = BodyTorch.Make(character, v.Pose.TorchAt);
                 v.Lighter = new Lighter(v.Pose.LighterAt);
                 v.Lighter.InHand();
-                BodyTorch.LikeABody(v.Lighter.Root.gameObject);
+                v.Things["lighter"] = v.Lighter.Root.gameObject;
+                foreach (var kind in BodyPose.Kinds)
+                {
+                    if (kind == "lighter") continue;
+                    v.Things[kind] = Things.Make(kind);
+                    v.Things[kind].transform.SetParent(v.Pose.PlaceOf(kind), false);
+                }
+                foreach (var thing in v.Things.Values) { BodyTorch.LikeABody(thing); v.Model.Adopt(thing); thing.SetActive(false); }
                 if (v.Beam != null) v.Model.Adopt(v.Beam.Root);
-                v.Model.Adopt(v.Lighter.Root.gameObject);
+                v.Pose.Hand.Took = kind => Took(v, kind);
+                v.Pose.Hand.Left = (kind, fell) => Gone(v, kind);
                 v.Pose.KeepEyes(new Vector3(0, eyeHeight, radius + 0.01f - ModelEyesForwardM));
             }
             ShowHeld(v);
@@ -756,6 +1106,7 @@ namespace Haunted.Game
                 ? current != null && current.time >= current.length - ClipBlendSec
                 : v.Clip == "downed-idle" || v.Clip == "crawl";
             string want = v.Kneeling ? "crouch-idle" : ChooseClip(v.State.Health, crouching, v.Speed, knockedDownDone);
+            TurnFeet(v, ref want, dt);
             Play(v, want, false, v.Kneeling != v.WasKneeling ? KneelSec : ClipBlendSec);
             v.WasKneeling = v.Kneeling;
             var state = animation[want];
@@ -767,7 +1118,36 @@ namespace Haunted.Game
             var body = v.Model.Root.transform;
             float turn = body.localEulerAngles.y;
             if (turn > 180) turn -= 360;
-            body.localRotation = Quaternion.Euler(0, turn + (v.BodyTurn - turn) * (1 - Mathf.Exp(-CrawlTurnPerSec * dt)), 0);
+            if (v.State.Health != "alive") v.GettingUp = true;
+            else if (Mathf.Abs(turn) < FeetMostDeg) v.GettingUp = false;
+            if (v.State.Health == "alive" && !v.GettingUp) turn = Mathf.DeltaAngle(Facing(v), v.FeetDeg);
+            else turn += (v.BodyTurn - turn) * (1 - Mathf.Exp(-CrawlTurnPerSec * dt));
+            body.localRotation = Quaternion.Euler(0, turn, 0);
+            if (v.GettingUp) v.FeetDeg = Facing(v) + Mathf.Clamp(turn, -FeetMostDeg, FeetMostDeg);
+        }
+
+        static float Facing(View v) { return Coords.Facing(v.Yaw).eulerAngles.y; }
+
+        /// <summary>Turning on the spot: how far the look goes before the feet step after it, and how fast they do.</summary>
+        const float FeetStepDeg = 38, FeetMostDeg = 46, FeetThereDeg = 3, FeetTurnDegPerSec = 110, FeetMoveDegPerSec = 420;
+
+        /// <summary>On the spot the feet stay where they are, until the look has gone too far round for them: then they step after it.</summary>
+        static void TurnFeet(View v, ref string want, float dt)
+        {
+            float facing = Facing(v), off = Mathf.DeltaAngle(v.FeetDeg, facing);
+            bool standing = want == "idle" || want == "crouch-idle" && !v.Kneeling;
+            if (!v.FeetKnown || v.Pose == null || v.State.Health != "alive") { v.FeetDeg = facing; v.FeetKnown = true; v.Stepping = false; }
+            else if (!standing) { v.FeetDeg = Mathf.MoveTowardsAngle(v.FeetDeg, facing, dt * FeetMoveDegPerSec); v.Stepping = false; }
+            else
+            {
+                if (Mathf.Abs(off) > FeetStepDeg) v.Stepping = true;
+                if (v.Stepping) v.FeetDeg = Mathf.MoveTowardsAngle(v.FeetDeg, facing, dt * Mathf.Max(FeetTurnDegPerSec, Mathf.Abs(off) * 5));
+                if (Mathf.Abs(Mathf.DeltaAngle(v.FeetDeg, facing)) < FeetThereDeg) v.Stepping = false;
+            }
+            // Never further round than a back can twist.
+            off = Mathf.DeltaAngle(v.FeetDeg, facing);
+            if (Mathf.Abs(off) > FeetMostDeg) v.FeetDeg = facing - Mathf.Sign(off) * FeetMostDeg;
+            if (v.Stepping) want = want == "idle" ? "walk" : "crouch-walk";
         }
 
         /// <summary>Called after Unity's animations have run this frame.</summary>
@@ -778,6 +1158,7 @@ namespace Haunted.Game
                 v.Model?.AfterAnimation();
                 if (v.Pose != null && v.Root.activeSelf && v.Snapshots.Count > 0) Pose(v, camera, Time.deltaTime);
             }
+            Fall(Time.deltaTime);
         }
 
         /// <summary>How wide of a body the middle of your beam may be and still light mostly them.</summary>

@@ -128,7 +128,7 @@ namespace Haunted.Game
         }
 
         /// <summary>How far a point is off the thing's surface (metres; inside below 0).</summary>
-        static float Off(Shape s, Vector3 p)
+        public static float Off(Shape s, Vector3 p)
         {
             if (s.Round)
             {

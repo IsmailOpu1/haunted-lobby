@@ -106,7 +106,8 @@
     "jarsPerPlayerSlot": 1,
     "placeAheadM": 1,
     "triggerRadiusM": 0.35,
-    "jarRangeM": 1.5
+    "jarRangeM": 1.5,
+    "jarHeightM": 0.79
   },
   "bag": {
     "slots": 15,
