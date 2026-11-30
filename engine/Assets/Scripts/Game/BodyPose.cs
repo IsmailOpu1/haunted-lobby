@@ -69,7 +69,7 @@ namespace Haunted.Game
 
         struct Solved { public Quaternion Upper, Fore, Hand; public float Cost, Flex, SideBend, Twist, Elbow; public Vector3 Wrist; }
 
-        readonly Transform root, spine, spine1, spine2, neck, head, leftShoulder;
+        readonly Transform root, spine, spine1, spine2, neck, head;
         readonly Quaternion headRest;
         readonly Arm left, right;
         /// <summary>How much further out the right arm hangs: past a bag on that hip.</summary>
@@ -128,7 +128,6 @@ namespace Haunted.Game
             spine2 = bones["Spine2"];
             neck = bones["Neck"];
             head = bones["Head"];
-            leftShoulder = bones["LeftShoulder"];
             headRest = Quaternion.Inverse(root.rotation) * head.rotation;
             right = MakeArm(bones, "Right", 1);
             left = MakeArm(bones, "Left", -1);
@@ -529,9 +528,6 @@ namespace Haunted.Game
                 point -= Vector3.up * dip;
                 point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.07f, 0.34f), shield) + face * new Vector3(-0.03f, 0, 0.07f) * (4 * shield * (1 - shield));
                 tilt = Quaternion.Slerp(tilt, Quaternion.Euler(0, 0, -35), shield);
-                // The shoulder goes a little after a hand at work in front, so the shirt does not fold through the back.
-                var out0 = left.Upper.position - leftShoulder.position;
-                leftShoulder.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(out0, point - leftShoulder.position), ShoulderDeg), working * used) * leftShoulder.rotation;
                 var s = Best(left, (float roll, out Vector3 p, out Quaternion h) =>
                 {
                     var thing = face * tilt * Quaternion.AngleAxis(Mathf.DeltaAngle(0, roll) * (1 - fixedTurn), Vector3.up);
@@ -554,7 +550,6 @@ namespace Haunted.Game
         Vector3 heldAt, heldTip;
         Quaternion heldTurn = Quaternion.identity;
 
-        const float ShoulderDeg = 18;
         const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 20, PourSwingM = 0.2f;
         const float ReachOutDeg = 55, ReachAcrossDeg = 30, ReachNearM = 0.24f, ReachDownM = 0.6f, ReachUpM = 0.35f;
 
