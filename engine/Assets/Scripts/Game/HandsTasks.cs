@@ -56,7 +56,7 @@ namespace Haunted.Game
         /// <summary>You stopped, done or not: what is kept is put by here.</summary>
         public virtual void Leave() { }
         /// <summary>How it looks to friends (the server's taskLook), or null.</summary>
-        public virtual Dictionary<string, object> Look { get { return null; } }
+        public virtual Dictionary<string, object> Shown { get { return null; } }
 
         protected static readonly System.Random Dice = new System.Random();
         protected static double Random() { return Dice.NextDouble(); }
@@ -302,7 +302,7 @@ namespace Haunted.Game
 
         public override bool Done { get { return logic.Done; } }
         public override bool HandsShown { get { return true; } }
-        public override Dictionary<string, object> Look
+        public override Dictionary<string, object> Shown
         {
             get { return new Dictionary<string, object> { { "lit", logic.Lit }, { "heat", logic.HeatShare }, { "burned", logic.BurnedShare }, { "sway", logic.Sway } }; }
         }
@@ -711,7 +711,7 @@ namespace Haunted.Game
         /// <summary>The mouse button is down: the hands get the mouse, not the view.</summary>
         public bool Grabbing { get { return task != null && holding; } }
         public bool LetsGo { get { return task != null && task.LetsGo; } }
-        public Dictionary<string, object> Look { get { return task != null ? task.Look : null; } }
+        public Dictionary<string, object> Shown { get { return task != null ? task.Shown : null; } }
         public string Hint { get { return task != null ? task.Hint : null; } }
         /// <summary>You work with a tool in your hand: the hands stay drawn.</summary>
         public bool HandsShown { get { return task != null && task.HandsShown; } }

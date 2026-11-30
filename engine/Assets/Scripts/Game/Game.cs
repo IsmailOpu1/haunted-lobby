@@ -1959,7 +1959,7 @@ namespace Haunted.Game
             var task = hands.Task;
             StopHands();
             // Friends see it as you leave it.
-            if (task != null && task.Look != null) room.Send("taskLook", task.Look);
+            if (task != null && task.Shown != null) room.Send("taskLook", task.Shown);
             room.Send("taskCancel");
         }
 
@@ -2023,10 +2023,10 @@ namespace Haunted.Game
 
         void UpdateHands(float dt)
         {
-            if (hands.Active && taskState == "open" && hands.Look != null && Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N("lighter", "lookHz"))
+            if (hands.Active && taskState == "open" && hands.Shown != null && Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N("lighter", "lookHz"))
             {
                 lookSentAt = Time.realtimeSinceStartupAsDouble;
-                room.Send("taskLook", hands.Look);
+                room.Send("taskLook", hands.Shown);
             }
             if (hands.Active && hands.Frame(dt, me.Yaw, me.Pitch, me.Camera) && taskState == "open")
             {
