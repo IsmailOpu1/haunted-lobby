@@ -304,7 +304,7 @@ namespace Haunted.Game
         }
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
-        const float SoftReach = 0.1f, SwingOutDeg = 29;
+        const float SoftReach = 0.1f, SwingOutDeg = 29, HangStartDeg = 10, HangReachDeg = 5;
 
         static float Sq(float x) { return x * x; }
 
@@ -460,6 +460,9 @@ namespace Haunted.Game
 
             // The right hand points the torch where they look; switched off, it hangs lower.
             float pointing = Ease(gripRight) * all;
+            // An empty hand hangs a little further out while the back jerks or turns: clear of an apron or a wide trouser leg.
+            right.Upper.rotation = Quaternion.AngleAxis(right.Side * (HangStartDeg * jump + HangReachDeg * Hand.Share * all) * (1 - pointing), face * Vector3.forward) * right.Upper.rotation;
+            left.Upper.rotation = Quaternion.AngleAxis(left.Side * HangStartDeg * jump * (1 - Hand.Share), face * Vector3.forward) * left.Upper.rotation;
             if (gripRight > 0) Fingers(right, holds["torch"], Ease(gripRight));
             if (pointing > 0)
             {
