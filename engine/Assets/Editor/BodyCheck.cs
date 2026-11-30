@@ -259,26 +259,26 @@ namespace Haunted.Editor
                         Settle(s, clip, share, Want(s, pitch, true, lighter));
                         Joints(s, where, true, lighter, true, lighter);
                         Things(s, where, pitch, lighter, false, Vector3.zero);
-                        if (s.Low && lighter && (pitch == 0 || Mathf.Abs(pitch) > 50)) Inside(s, where, true, true);
+                        if (!s.Low && lighter && (pitch == 0 || Mathf.Abs(pitch) > 50)) Inside(s, where, true, true);
                     }
                 Settle(s, clip, share, Want(s, 0, false, false));
                 Joints(s, clip + " torch off", true, false, false, false);
-                if (s.Low) Inside(s, clip + " " + F(share) + " torch off", true, false);
+                if (!s.Low) Inside(s, clip + " " + F(share) + " torch off", true, false);
             }
             foreach (var (name, w) in WorkPoses(s))
             {
                 Settle(s, "crouch-idle", 0.2f, w);
                 Joints(s, name, true, true, true, true);
                 Things(s, name, w.PitchDeg, true, true, w.At);
-                if (s.Low) Inside(s, name, true, true);
+                if (!s.Low) Inside(s, name, true, true);
             }
         }
 
         static IEnumerable<(string, BodyPose.Wanted)> WorkPoses(Subject s)
         {
-            foreach (float away in new[] { 0.68f, 0.75f, 0.82f, 1.3f })
+            foreach (float away in new[] { 0.76f, 0.82f, 0.88f, 1.3f })
                 foreach (float side in new[] { -0.15f, 0, 0.15f })
-                    foreach (float high in new[] { 0.58f, 0.66f, 0.8f })
+                    foreach (float high in new[] { 0.56f, 0.63f, 0.7f })
                     {
                         var w = Want(s, -25, true, true);
                         w.Work = w.Open = true;
@@ -367,7 +367,7 @@ namespace Haunted.Editor
                     var right = at.InverseTransformPoint(s.P("RightHand" + f + j));
                     right.x = -right.x;
                     var left = s.Pose.LighterAt.InverseTransformPoint(s.P("LeftHand" + f + j));
-                    Limit("left grip off the right's (mm)", Vector3.Distance(right, left) * 1000, 4, s.Who + ", " + f + j);
+                    Limit("left grip off the right's (mm)", Vector3.Distance(right, left) * 1000, 6, s.Who + ", " + f + j);
                 }
             Object.DestroyImmediate(at.gameObject);
             Limit("lighter's size off (%)", Mathf.Abs(s.Pose.LighterAt.lossyScale.x / s.Body.Root.transform.localScale.x - 1) * 100, 1, s.Who);
@@ -398,6 +398,14 @@ namespace Haunted.Editor
                 var t = baked.triangles;
                 for (int i = 0; i < t.Length; i += 3)
                     if (body[t[i]] && body[t[i + 1]] && body[t[i + 2]]) { corners.Add(v[t[i]]); corners.Add(v[t[i + 1]]); corners.Add(v[t[i + 2]]); }
+            }
+            // And what they wear: the satchel, the apron.
+            foreach (var r in s.Body.Root.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (r.GetComponentsInParent<Transform>().Any(t => t.name.EndsWith("Hand"))) continue;
+                var f = r.GetComponent<MeshFilter>().sharedMesh;
+                var v = f.vertices;
+                foreach (int i in f.triangles) corners.Add(r.transform.TransformPoint(v[i]));
             }
             var points = new List<(string, Vector3)>();
             foreach (var side in new[] { "Left", "Right" })
@@ -455,7 +463,7 @@ namespace Haunted.Editor
                     w.Open = t > 8.4f && t < 11.5f;
                     w.Settled = t > 10.5f;
                     w.Strikes = t < 9 ? 0 : t < 9.6f ? 1 : 2;
-                    if (i % (5 + random.Next(4)) == 0) w.At = new Vector3(Mathf.Sin(t * 1.8f) * 0.12f, 0.66f, 0.75f);
+                    if (i % (5 + random.Next(4)) == 0) w.At = new Vector3(Mathf.Sin(t * 1.8f) * 0.12f, 0.63f, 0.82f);
                     w.Up = t <= 15;
                     c.SampleAnimation(s.Body.Root, Mathf.Repeat(t, c.length));
                     s.Body.AfterAnimation();

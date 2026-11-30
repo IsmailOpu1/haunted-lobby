@@ -68,6 +68,8 @@ namespace Haunted.Game
         readonly Transform root, spine, spine1, spine2, neck, head;
         readonly Quaternion headRest;
         readonly Arm left, right;
+        /// <summary>How much further out the right arm hangs: past a bag on that hip.</summary>
+        readonly float aside;
         readonly Dictionary<string, Hold> holds = new Dictionary<string, Hold>();
 
         float up, aim, carry, work, gripRight, gripLeft, thumb, struck, pitch, lean;
@@ -102,6 +104,7 @@ namespace Haunted.Game
         /// <summary>Made while the body still stands in its rest pose, arms out, before any clip.</summary>
         BodyPose(Transform root, Dictionary<string, Transform> bones, Grips list)
         {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name.EndsWith("_satchel")) aside = SatchelAside;
             this.root = root;
             spine = bones["Spine"];
             spine1 = bones["Spine1"];
@@ -269,6 +272,7 @@ namespace Haunted.Game
             return s;
         }
 
+        const float SatchelAside = 0.22f;
         const float SoftReach = 0.1f;
 
         static float Sq(float x) { return x * x; }
@@ -377,7 +381,7 @@ namespace Haunted.Game
             var rightward = face * Vector3.right;
 
             // The back leans to what the hand works at, when the arm alone does not reach.
-            float shortBy = working > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * 0.86f) : 0;
+            float shortBy = working > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * 0.93f) : 0;
             float wantLean = Mathf.Min(LeanMaxDeg, shortBy * 130) * working;
             lean = dt > 0 ? Mathf.Lerp(lean, wantLean, 1 - Mathf.Exp(-8 * dt)) : wantLean;
             Bend(spine, rightward, lean * 0.4f);
@@ -418,7 +422,7 @@ namespace Haunted.Game
                 // comes forward and out, or the hand would be in the leg. Past TorchDownMax a wrist does not follow.
                 float slant = Mathf.Clamp(lit - 46, -90, 30) * Mathf.Deg2Rad;
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
-                var upper = new Vector3(Mathf.Lerp(0.2f, 0.42f, down), -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
+                var upper = new Vector3(Mathf.Lerp(0.2f, 0.42f, down) + aside, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
                 var wrist = upper.normalized * right.UpperLen + new Vector3(-0.1f, Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
                 wrist = right.Upper.position + face * wrist;
                 var s = Best(right, (float roll, out Vector3 p, out Quaternion h) =>
