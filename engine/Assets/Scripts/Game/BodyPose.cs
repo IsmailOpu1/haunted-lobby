@@ -340,7 +340,7 @@ namespace Haunted.Game
             if (deg != 0) bone.rotation = Quaternion.AngleAxis(deg, axis) * bone.rotation;
         }
 
-        const float LeanMaxDeg = 24, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, TorchWorkUp = 40, TorchTurnMax = 25, NeckNodMax = 58, NeckTurnMax = 40;
+        const float LeanMaxDeg = 24, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, TorchWorkUp = 40, TorchTurnMax = 40, NeckNodMax = 58, NeckTurnMax = 40;
         /// <summary>How long each movement takes to start and to stop (seconds).</summary>
         const float UpSec = 0.6f, AimSec = 0.35f, CarrySec = 0.5f, WorkSec = 0.8f, GripSec = 0.2f;
         const float ToWheelSec = 0.2f, StrikePushSec = 0.07f, StrikeSec = 0.16f, StrikeDipM = 0.012f, OffSec = 0.45f;
@@ -448,6 +448,8 @@ namespace Haunted.Game
                 float slant = Mathf.Clamp(lit - 46, -90, 30) * Mathf.Deg2Rad;
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
                 var upper = new Vector3(Mathf.Lerp(0.22f, 0.5f, down) + aside, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
+                // At work the elbow goes back: the hand must be well behind what it lights.
+                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside, -0.95f, -0.55f), share);
                 var wrist = upper.normalized * right.UpperLen + new Vector3(Mathf.Lerp(-0.1f, 0.16f, down) + aside * 0.5f, Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
                 wrist = right.Upper.position + face * wrist;
                 var s = Best(right, (float roll, out Vector3 p, out Quaternion h) =>
