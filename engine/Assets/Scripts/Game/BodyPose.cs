@@ -87,6 +87,7 @@ namespace Haunted.Game
         public bool Short;
         /// <summary>A strike was just shown: the lighter's wheel turns.</summary>
         public bool StruckNow;
+        public string Debugged = "";
 
         public static BodyPose Make(Transform root, string character)
         {
@@ -296,9 +297,9 @@ namespace Haunted.Game
             if (deg != 0) bone.rotation = Quaternion.AngleAxis(deg, axis) * bone.rotation;
         }
 
-        const float LeanMaxDeg = 34, LookUpMax = 60, LookDownMax = 55, NeckNodMax = 58, NeckTurnMax = 40;
+        const float LeanMaxDeg = 34, LookUpMax = 60, LookDownMax = 55, TorchDownMax = 44, NeckNodMax = 58, NeckTurnMax = 40;
         /// <summary>How long each movement takes to start and to stop (seconds).</summary>
-        const float UpSec = 0.3f, AimSec = 0.35f, CarrySec = 0.5f, WorkSec = 0.8f, GripSec = 0.2f;
+        const float UpSec = 0.5f, AimSec = 0.35f, CarrySec = 0.5f, WorkSec = 0.8f, GripSec = 0.2f;
         const float ToWheelSec = 0.2f, StrikePushSec = 0.07f, StrikeSec = 0.16f, StrikeDipM = 0.012f, OffSec = 0.45f;
 
         /// <summary>Straight to what is wanted, with no easing (a body just come into view).</summary>
@@ -380,15 +381,14 @@ namespace Haunted.Game
             if (pointing > 0)
             {
                 var torch = holds["torch"];
-                float lit = Mathf.Lerp(Mathf.Clamp(pitch * 0.3f - 34, -55, -15), Mathf.Clamp(pitch, -70, 75), Ease(aim));
+                float lit = Mathf.Lerp(Mathf.Clamp(pitch * 0.3f - 34, -55, -15), Mathf.Clamp(pitch, -TorchDownMax, 75), Ease(aim));
                 var beam = face * Quaternion.Euler(-lit, 0, 0);
-                // The upper arm hangs; the forearm slants as the torch lies in the hand. Looking down, the hand
-                // comes up and forward instead, or it would be in the leg.
+                // The upper arm hangs; the forearm slants as the torch lies in the hand. Looking down, the elbow
+                // comes forward and out, or the hand would be in the leg. Past TorchDownMax a wrist does not follow.
                 float slant = Mathf.Clamp(lit - 44, -78, 30) * Mathf.Deg2Rad;
-                float back = Mathf.Lerp(0.12f, -0.16f, Mathf.InverseLerp(-40, 50, lit));
-                var wrist = new Vector3(0.2f, -0.95f, back).normalized * right.UpperLen + new Vector3(-0.1f, Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
-                float down = Mathf.InverseLerp(-5, -60, lit);
-                wrist = Vector3.Lerp(wrist, new Vector3(0.02f, -0.6f, 0.62f) * (right.UpperLen + right.ForeLen), Ease(down) * 0.9f);
+                float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
+                var upper = new Vector3(Mathf.Lerp(0.2f, 0.42f, down), -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
+                var wrist = upper.normalized * right.UpperLen + new Vector3(-0.1f, Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
                 wrist = right.Upper.position + face * wrist;
                 var s = Best(right, (float roll, out Vector3 p, out Quaternion h) =>
                 {
@@ -418,6 +418,7 @@ namespace Haunted.Game
                     p = point - thing * wick - h * hold.At * unit;
                 });
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach - 0.001f;
+                Debugged = "elbow " + s.Elbow.ToString("0") + " twist " + s.Twist.ToString("0") + " flex " + s.Flex.ToString("0") + " side " + s.SideBend.ToString("0") + " roll " + left.Roll.ToString("0") + " swivel " + left.Swivel.ToString("0") + " lean " + lean.ToString("0");
                 Put(left, s, carrying);
             }
             else left.Known = false;

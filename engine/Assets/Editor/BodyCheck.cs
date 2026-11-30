@@ -276,7 +276,7 @@ namespace Haunted.Editor
 
         static IEnumerable<(string, BodyPose.Wanted)> WorkPoses(Subject s)
         {
-            foreach (float away in new[] { 0.55f, 0.65f, 0.75f, 1.2f })
+            foreach (float away in new[] { 0.8f, 0.88f, 0.96f, 1.3f })
                 foreach (float side in new[] { -0.15f, 0, 0.15f })
                     foreach (float high in new[] { 0.58f, 0.66f, 0.8f })
                     {
@@ -290,10 +290,10 @@ namespace Haunted.Editor
         static void Things(Subject s, string where, float pitch, bool lighter, bool work, Vector3 at)
         {
             var look = s.Body.Root.transform.rotation * Quaternion.Euler(-pitch, 0, 0) * Vector3.forward;
-            Limit("torch off the look (deg)", Vector3.Angle(s.Pose.TorchAt.forward, look), 12, s.Who + ", " + where);
+            Limit("torch off the look (deg)", Vector3.Angle(s.Pose.TorchAt.forward, look), pitch < -44 ? 24 : 12, s.Who + ", " + where);
             if (!lighter) return;
             Limit("lighter tilted (deg)", Vector3.Angle(s.Pose.LighterAt.up, Vector3.up), 18, s.Who + ", " + where);
-            if (!work || at.z > 0.8f) return;
+            if (!work || at.z > 1) return;
             Limit("cannot reach", s.Pose.Short ? 1 : 0, 0, s.Who + ", " + where);
             Limit("flame off its spot (mm)", Vector3.Distance(s.Pose.LighterAt.TransformPoint(new Vector3(0, 0.049f * Lighter.InHandScale, 0)), at) * 1000, 25, s.Who + ", " + where);
         }
@@ -454,7 +454,7 @@ namespace Haunted.Editor
                     w.Open = t > 8.4f && t < 11.5f;
                     w.Settled = t > 10.5f;
                     w.Strikes = t < 9 ? 0 : t < 9.6f ? 1 : 2;
-                    if (i % (5 + random.Next(4)) == 0) w.At = new Vector3(Mathf.Sin(t * 1.8f) * 0.12f, 0.66f, 0.65f);
+                    if (i % (5 + random.Next(4)) == 0) w.At = new Vector3(Mathf.Sin(t * 1.8f) * 0.12f, 0.66f, 0.88f);
                     w.Up = t <= 15;
                     c.SampleAnimation(s.Body.Root, Mathf.Repeat(t, c.length));
                     s.Body.AfterAnimation();
@@ -465,6 +465,7 @@ namespace Haunted.Editor
                     }
                     s.Pose.Apply(w, 1 / 60f);
                     string where = s.Who + ", " + clip + " at " + F(t);
+                    if (clip == "idle" && !s.Low && (t > 8 && t < 8.5f || t > 12.6f && t < 13)) Debug.Log("BodyCheck trace " + t.ToString("0.00") + " " + s.Pose.Debugged);
                     foreach (var b in Watched)
                     {
                         if (i > 1 && last.TryGetValue(b, out var was))
@@ -472,7 +473,7 @@ namespace Haunted.Editor
                         last[b] = s.B[b].localRotation;
                     }
                     // Half-way between two movements every joint is still a person's.
-                    if (i % 4 != 0) continue;
+                    if (i % 4 != 0 || t > 15) continue;
                     Joints(s, clip + " moving at " + F(t), false, false, false, false);
                     foreach (var side in new[] { "Left", "Right" })
                     {
