@@ -29,7 +29,7 @@ namespace Haunted.Game
         public static Shape Of(string kind)
         {
             if (kind == "salt") return new Shape { Half = new Vector3(0.034f, 0.045f, 0.034f), Round = true };
-            if (kind == "camera") return new Shape { Half = new Vector3(0.062f, 0.04f, 0.026f), Lower = 0, Outward = 36 };
+            if (kind == "camera") return new Shape { Half = new Vector3(0.062f, 0.04f, 0.026f), Lower = 40, Outward = 8 };
             return new Shape { Half = Vector3.one * 0.045f, Tray = true };
         }
 
@@ -90,7 +90,7 @@ namespace Haunted.Game
                 var toward = Quaternion.Inverse(f.Turn) * n;
                 float deep = shape.Round ? shape.Half.x : Mathf.Abs(toward.x) * shape.Half.x + Mathf.Abs(toward.y) * shape.Half.y + Mathf.Abs(toward.z) * shape.Half.z;
                 at = touch + n * (deep + PalmM);
-                if (!shape.Round) at += along * 0.006f;
+                if (!shape.Round) at += along * 0.02f;
             }
             f.At = at * perM;
             var back = Quaternion.Inverse(f.Turn);

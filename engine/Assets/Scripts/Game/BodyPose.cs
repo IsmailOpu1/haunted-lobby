@@ -545,7 +545,7 @@ namespace Haunted.Game
         Vector3 heldAt, heldTip;
         Quaternion heldTurn = Quaternion.identity;
 
-        const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 0, PourSwingM = 0.2f;
+        const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 18, PourSwingM = 0.2f;
         const float ReachOutDeg = 55, ReachAcrossDeg = 30, ReachNearM = 0.24f, ReachDownM = 0.6f, ReachUpM = 0.35f;
 
         /// <summary>Where the hand should have its thing now, how the thing is tilted, and how much of its turn is given (a camera looks ahead).</summary>
@@ -553,8 +553,8 @@ namespace Haunted.Game
         {
             var shoulder = left.Upper.position;
             tilt = Quaternion.identity;
-            fixedTurn = kind == "camera" ? 1 : 0;
-            var carry = kind == "lighter" ? new Vector3(0.02f - chest, -0.27f, 0.33f) : kind == "relic" ? new Vector3(-0.02f - chest * 1.1f, -0.22f, 0.37f) : new Vector3(0.03f - chest, -0.28f, 0.34f);
+            fixedTurn = 0;
+            var carry = kind == "lighter" ? new Vector3(0.02f - chest, -0.27f, 0.33f) : kind == "relic" ? new Vector3(0.07f - chest, -0.24f, 0.35f) : kind == "camera" ? new Vector3(0.09f - chest, -0.22f, 0.3f) : new Vector3(0.08f - chest, -0.26f, 0.33f);
             if (kind == "camera") tilt = Quaternion.Euler(CameraCarryDeg, 0, 0);
             switch (Hand.Where(w))
             {
@@ -570,8 +570,9 @@ namespace Haunted.Game
                     carry = new Vector3(-0.06f, -0.36f, 0.3f);
                     break;
                 case "eye":
+                    fixedTurn = 1;
                     tilt = Quaternion.Euler(-Mathf.Clamp(pitch, -36, 16), 0, 0);
-                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.05f, 0.08f, 0.23f);
+                    point = head.position + Quaternion.Slerp(face * tilt, head.rotation * Quaternion.Inverse(headRest), 0.3f) * new Vector3(-0.015f, 0.065f, 0.18f);
                     return;
                 case "pour":
                     float tip = PourTiltDeg * Mathf.SmoothStep(0, 1, w.Pour * 4);

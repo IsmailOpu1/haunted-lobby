@@ -182,6 +182,9 @@ namespace Haunted.Editor
                         string where = kind + ", " + clip + " " + F(share) + ", looking " + F(pitch);
                         Settle(s, clip, share, Holding(s, kind, pitch));
                         Joints(s, where, true, false, true, true);
+                        // The forearm goes ahead, not out from the elbow like a wing.
+                        var fore = Quaternion.Inverse(s.Faces) * (s.P("LeftHand") - s.P("LeftForeArm"));
+                        Limit("forearm out to the side", Mathf.Atan2(-fore.x, new Vector2(fore.y, fore.z).magnitude) * Mathf.Rad2Deg, 8, s.Who + ", " + where);
                         Limit(kind + " tilted (deg)", Vector3.Angle(s.Pose.PlaceOf(kind).up, Vector3.up), 25, s.Who + ", " + where);
                         if (!s.Low) Inside(s, where, true, true);
                     }
