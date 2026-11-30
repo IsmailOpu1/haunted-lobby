@@ -110,7 +110,7 @@ def finds(t):
     x0 = np.r_[0, 0, 0, wrist, q0]
     sigma = np.r_[[0.25] * 3, [0.012] * 3, (HIGH - LOW) * 0.12]
     best = None
-    for attempt in range(3):
+    for attempt in range(int(os.environ.get("GRIP_TRIES", 3))):
         c, x = search(cost, x0, sigma, 380, 26)
         c, x = search(cost, x, sigma * 0.25, 240, 22)
         if best is None or c < best[0]:

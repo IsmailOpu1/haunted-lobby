@@ -309,7 +309,7 @@ namespace Haunted.Game
         }
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
-        const float ArmDegPerSec = 850, ElbowAcross = 0.14f, SoftReach = 0.1f, SwingOutDeg = 29, HangStartDeg = 15, HangReachDeg = 5;
+        const float ArmDegPerSec = 850, ElbowAcross = 0.14f, SoftReach = 0.1f, SwingOutDeg = 29, StartAside = 0.16f, HangStartDeg = 15, HangReachDeg = 5;
 
         static float Sq(float x) { return x * x; }
 
@@ -490,7 +490,7 @@ namespace Haunted.Game
                 // comes forward and out, or the hand would be in the leg. Past TorchDownMax a wrist does not follow.
                 float slant = Mathf.Clamp(lit - 46, -90, 30) * Mathf.Deg2Rad;
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
-                var upper = new Vector3(Mathf.Lerp(0.22f, 0.5f, down) + aside, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
+                var upper = new Vector3(Mathf.Lerp(0.22f, 0.5f, down) + aside + StartAside * jump, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
                 // At work the elbow goes back: the hand must be well behind what it lights.
                 upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * 0.3f, -0.95f, -0.55f), share);
                 var wrist = upper.normalized * right.UpperLen + new Vector3(Mathf.Lerp(-0.1f, 0.16f, down) + aside * Mathf.Lerp(0.5f, 0.1f, share), Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
