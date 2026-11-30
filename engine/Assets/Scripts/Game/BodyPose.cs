@@ -449,8 +449,8 @@ namespace Haunted.Game
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
                 var upper = new Vector3(Mathf.Lerp(0.22f, 0.5f, down) + aside, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
                 // At work the elbow goes back: the hand must be well behind what it lights.
-                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside, -0.95f, -0.55f), share);
-                var wrist = upper.normalized * right.UpperLen + new Vector3(Mathf.Lerp(-0.1f, 0.16f, down) + aside * 0.5f, Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
+                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * 0.3f, -0.95f, -0.55f), share);
+                var wrist = upper.normalized * right.UpperLen + new Vector3(Mathf.Lerp(-0.1f, 0.16f, down) + aside * Mathf.Lerp(0.5f, 0.1f, share), Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
                 wrist = right.Upper.position + face * wrist;
                 var s = Best(right, (float roll, out Vector3 p, out Quaternion h) =>
                 {
