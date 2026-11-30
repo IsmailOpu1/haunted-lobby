@@ -16,7 +16,7 @@ else {
   if (tries < 0) { console.log("The test server did not start. See server.log in this folder."); server.kill(); process.exit(1); }
 }
 const hands = process.argv.includes("--hands"), friend = hands || process.argv.includes("--friend"), codeFile = join(here, "code.txt");
-if (hands) console.log("A friend shows you every movement of the hands in the Library, again and again, with another friend who is given things: picking up, bag, giving, dropping, camera, salt, relic, turning. Walk round them and watch.");
+if (hands) console.log("A friend shows you every movement of the hands in the Library, again and again, with another friend who is given things: picking up, bag, giving, starting at a flash, dropping, camera, salt, relic, turning. Walk round them and watch.");
 else if (friend) console.log("A friend shows you the letter in the Library, again and again. Walk round them and watch. The first time starts in a few seconds.");
 else {
 console.log("The lighter is in one of five places: the desk in the back office behind the Reception, the Front Corridor side table, the West Corridor bench,");

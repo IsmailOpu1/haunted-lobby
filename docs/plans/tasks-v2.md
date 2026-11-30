@@ -180,7 +180,7 @@ animation is out of reach. The owner's rating decides when a task is good enough
 
 ## 5.1 The movements: one system for every task (owner, 2026-11-30: "we need every movement")
 
-**Status: M1 is built, and the owner has seen it (2026-11-30: "it's good", "it's workable"); M2 and M3 not started.** The owner wants every fetch, hold and work movement smooth, and
+**Status: M1 is built, and the owner has seen it (2026-11-30: "it's good", "it's workable"); M2 is built and waits for the owner to see it; M3 not started.** The owner wants every fetch, hold and work movement smooth, and
 friends to see which task you are doing. Rule 6 of section 5 already asked for it; T3 missed it.
 
 **How it works** (default). Both views come from one description of the work: the grip, the point in
@@ -276,9 +276,16 @@ made on the right hand and mirrored, and the first-person hand sits where the sc
 - A camera at the eye is `holding: "cameraUp"` (new client message `raise`). Pouring salt and placing a relic were already in the state (`action`).
 - B1 and B5: the drawn hand goes to where the thing lay (the body leans, or kneels for the floor), takes it, and puts it in the bag at the hip; taking it out comes from there. An arm that cannot reach stops short, and someone who walks on lets go of the movement.
 - Everything is in the left hand: the torch stays in the right. B3 (heavy things in both hands) comes with T5 and T14.
-- The grips for camera, salt and relic are found by closing the fingers of the checked lighter grip onto the thing's own shape, so a new model later needs no new grip.
+- The grips for camera, salt and relic are made in Blender for each character (`tools/art/blender/build_thing_grips.py`; the owner's idea, 2026-11-30), by the search that made the hand's other grips. A new thing without one gets the checked lighter grip closed onto its own shape until it has.
 - D2, the flinch: only from what everyone near is told (a hunt, a slammed door, a flash in the face, a botched noisy task), worked out by each viewer for every body alike. The possessed flinch the same.
 - A3: the feet stay and step round when a body turns on the spot.
+
+**M2, what was found** (try it: `E:/HauntedLobby/try/Watch the hands.cmd`)
+
+- The owner caught the elbow standing out to the side with the camera, salt and relic. The checker had been loosened there; it now has a limit for it ("forearm out to the side").
+- White clothes glared close up, mostly in someone else's torch: every torch now dims near a person, and the nurse, journalist and caretaker are drawn darker near the eye.
+- The "hole" when kneeling was two faults. The detective's skin and clothes were drawn as if see-through, so the far arm and the trousers showed through the shirt; they are solid now. The mechanic's trousers came through the vest; the part that is never seen is left out (full quality only).
+- Left: the relic is still a plain block (older item, the ancient relics); B3 comes with T5 and T14; the Low copy of the mechanic keeps its trouser top; in the game the flinch was seen at a flash, the hunt and the slammed door (same movement) only in the body checker.
 
 The tasks that stay old until their rework get a plain reach toward the station, so no one ever stands with
 idle arms.

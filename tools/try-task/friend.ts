@@ -85,7 +85,22 @@ async function bePartner() {
     if (to && item) send("giveItem", { id: item, to: to[0] });
     note("gave it back");
     for (let i = 0; i < 20 && item; i++) await pause(0.1);
-    if (!item) continue;
+    if (!item) {
+      // A flash in the friend's face: they start at it.
+      debug({ refill: true });
+      await pause(0.6);
+      send("hold", { what: "camera" });
+      await pause(1);
+      send("raise", { up: true });
+      await pause(0.8);
+      send("photo");
+      note("takes a photo of the friend");
+      await pause(1);
+      send("raise", { up: false });
+      await pause(0.5);
+      send("hold", { what: "" });
+      continue;
+    }
     send("dropItem", { id: item });
     await pause(1);
   }
@@ -118,7 +133,7 @@ async function showHands() {
     if (item) send("giveItem", { id: item, to: to[0] });
     for (let i = 0; i < 80 && (i < 10 || !item); i++) await pause(0.1);
     note(item ? "has it back" : "never had it back");
-    await pause(1.6);
+    await pause(4.6);
     if (item) send("hold", { what: item });
     await pause(1);
     await look(turn(WATCHER.x, WATCHER.z), 0, 0.6);
