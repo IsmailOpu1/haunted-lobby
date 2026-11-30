@@ -15,26 +15,29 @@ else {
   while (!(await up()) && tries--) await new Promise(r => setTimeout(r, 500));
   if (tries < 0) { console.log("The test server did not start. See server.log in this folder."); server.kill(); process.exit(1); }
 }
-const friend = process.argv.includes("--friend"), codeFile = join(here, "code.txt");
-if (friend) console.log("A friend shows you the letter in the Library, again and again. Walk round them and watch. The first time starts in a few seconds.");
+const hands = process.argv.includes("--hands"), friend = hands || process.argv.includes("--friend"), codeFile = join(here, "code.txt");
+if (hands) console.log("A friend shows you every movement of the hands in the Library, again and again, with another friend who is given things: picking up, bag, giving, dropping, camera, salt, relic, turning. Walk round them and watch.");
+else if (friend) console.log("A friend shows you the letter in the Library, again and again. Walk round them and watch. The first time starts in a few seconds.");
 else {
 console.log("The lighter is in one of five places: the desk in the back office behind the Reception, the Front Corridor side table, the West Corridor bench,");
 console.log("the Ballroom refreshments table, or the Service Room workbench. The letter hangs in the Library fireplace.");
 }
 console.log("Starting the game. Press Alt+F4 in the game to finish; this window then closes by itself.");
 rmSync(codeFile, { force: true });
-const game = spawn(join(here, "game", "Haunted Lobby.exe"), ["-monitor", "1", "-screen-fullscreen", "1", "-screen-width", "1920", "-screen-height", "1080", "-server", `ws://localhost:${port}`, "-nightUi", "-create", "-name", "Player", "-tryTask", "task-letter", "-startWith", friend ? "2" : "1", "-logFile", join(here, "game.log"), ...(friend ? ["-codeFile", codeFile, "-debugAtNight", "0.5", JSON.stringify({ teleport: { x: -18.7, z: -2.5 } }), "-sendAtNight", "1", "_face", JSON.stringify({ yaw: 2.3, pitch: -0.25 })] : []), ...process.argv.slice(2).filter(a => a !== "--friend")], { stdio: "ignore" });
-let helper;
+const game = spawn(join(here, "game", "Haunted Lobby.exe"), ["-monitor", "1", "-screen-fullscreen", "1", "-screen-width", "1920", "-screen-height", "1080", "-server", `ws://localhost:${port}`, "-nightUi", "-create", "-name", "Player", "-tryTask", "task-letter", "-startWith", hands ? "3" : friend ? "2" : "1", "-logFile", join(here, "game.log"), ...(friend ? ["-codeFile", codeFile, "-debugAtNight", "0.5", JSON.stringify({ teleport: { x: -18.7, z: -2.5 } }), "-sendAtNight", "1", "_face", JSON.stringify({ yaw: 2.3, pitch: -0.25 })] : []), ...process.argv.slice(2).filter(a => a !== "--friend" && a !== "--hands")], { stdio: "ignore" });
+let helper, partner;
 if (friend) {
   const wait = setInterval(() => {
     const code = existsSync(codeFile) ? readFileSync(codeFile, "utf8").trim() : "";
     if (!code) return;
     clearInterval(wait);
     const log = openSync(join(here, "friend.log"), "w");
-    helper = spawn(process.execPath, [join(here, "friend.mjs")], { cwd: here, env: { ...process.env, FRIEND_SERVER: `ws://localhost:${port}`, FRIEND_ROOM: code }, stdio: ["ignore", log, log] });
+    const show = more => spawn(process.execPath, [join(here, "friend.mjs")], { cwd: here, env: { ...process.env, FRIEND_SERVER: `ws://localhost:${port}`, FRIEND_ROOM: code, ...more }, stdio: ["ignore", log, log] });
+    helper = show(hands ? { FRIEND_SHOW: "hands" } : {});
+    if (hands) setTimeout(() => partner = show({ FRIEND_ROLE: "partner" }), 2000);
   }, 500);
 }
-const stop = code => { helper?.kill(); server?.kill(); process.exit(code); };
+const stop = code => { helper?.kill(); partner?.kill(); server?.kill(); process.exit(code); };
 game.on("exit", () => stop(0));
 game.on("error", e => { console.log("The game did not start: " + e.message); stop(1); });
 process.on("SIGINT", () => stop(0));
