@@ -165,7 +165,8 @@ namespace Haunted.Editor
             {
                 if (change != null) w = change(i / 60f, w);
                 string at = where + " at " + F(i / 60f);
-                m.Step(clip, 0.2f, w, most, at);
+                m.Step(clip, 0.2f, w, recording != null ? 9999 : most, at);
+                if (recording != null) { if (i % 2 == 0) recording.Frame(where, i / 60f); continue; }
                 Joints(s, at, false, false, false, false);
                 Wrists(s, at);
                 if (!s.Low && i % 6 == 0) Inside(s, at, true, s.Pose.Hand.Share > 0.2f, 1);
@@ -226,6 +227,14 @@ namespace Haunted.Editor
                 Limit("relic from its slot (cm)", Vector3.Distance(s.Pose.PlaceOf("relic").position, w.PlaceAt) * 100, 15, s.Who + ", " + where);
                 if (!s.Low) Inside(s, where, true, true);
             }
+            Gestures(s);
+            Turned(s);
+            if (pictures && !s.Low) HandPictures(s);
+        }
+
+        /// <summary>Every movement of the hands, played from its first frame to its last.</summary>
+        static void Gestures(Subject s)
+        {
             var none = Want(s, 0, true, false);
             foreach (var kind in BodyPose.Kinds)
                 foreach (var (name, high, clip) in new[] { ("the floor", 0.05f, "crouch-idle"), ("a table", 0.79f, "idle"), ("a shelf", 1.5f, "idle") })
@@ -256,6 +265,10 @@ namespace Haunted.Editor
                     foreach (bool shield in new[] { false, true })
                         foreach (var clip in new[] { "idle", "crouch-idle" })
                             Play(s, "starts" + (shield ? ", shielding" : "") + ", " + kind + ", " + clip, clip, 1.8f, Holding(s, kind, 0), () => s.Pose.Scare(1, from, shield, 0), StartMost);
+        }
+
+        static void Turned(Subject s)
+        {
             // Feet that stand another way than they look.
             foreach (float off in new[] { -46f, -25, 25, 46 })
                 foreach (var clip in new[] { "idle", "walk", "crouch-idle", "crouch-walk" })
@@ -271,7 +284,6 @@ namespace Haunted.Editor
                             if (!s.Low) Inside(s, where, true, kind != "", 1);
                         }
             s.Body.Root.transform.rotation = Quaternion.identity;
-            if (pictures && !s.Low) HandPictures(s);
         }
 
         static void HandPictures(Subject s)
