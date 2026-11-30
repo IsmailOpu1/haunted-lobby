@@ -272,7 +272,7 @@ namespace Haunted.Game
             return s;
         }
 
-        const float SatchelAside = 0.22f;
+        const float SatchelAside = 0.5f;
         const float SoftReach = 0.1f;
 
         static float Sq(float x) { return x * x; }
@@ -381,7 +381,7 @@ namespace Haunted.Game
             var rightward = face * Vector3.right;
 
             // The back leans to what the hand works at, when the arm alone does not reach.
-            float shortBy = working > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * 0.93f) : 0;
+            float shortBy = working > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * 0.9f) : 0;
             float wantLean = Mathf.Min(LeanMaxDeg, shortBy * 130) * working;
             lean = dt > 0 ? Mathf.Lerp(lean, wantLean, 1 - Mathf.Exp(-8 * dt)) : wantLean;
             Bend(spine, rightward, lean * 0.4f);
@@ -422,8 +422,8 @@ namespace Haunted.Game
                 // comes forward and out, or the hand would be in the leg. Past TorchDownMax a wrist does not follow.
                 float slant = Mathf.Clamp(lit - 46, -90, 30) * Mathf.Deg2Rad;
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
-                var upper = new Vector3(Mathf.Lerp(0.2f, 0.42f, down) + aside, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
-                var wrist = upper.normalized * right.UpperLen + new Vector3(-0.1f, Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
+                var upper = new Vector3(Mathf.Lerp(0.22f, 0.5f, down) + aside, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
+                var wrist = upper.normalized * right.UpperLen + new Vector3(Mathf.Lerp(-0.1f, 0.16f, down) + aside * 0.5f, Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
                 wrist = right.Upper.position + face * wrist;
                 var s = Best(right, (float roll, out Vector3 p, out Quaternion h) =>
                 {
@@ -443,7 +443,7 @@ namespace Haunted.Game
                 var hold = holds["hold"];
                 float unit = left.Hand.lossyScale.x;
                 var wick = new Vector3(0, WickM * unit * hold.PerM, 0);
-                var carryAt = left.Upper.position + face * new Vector3(0.07f, -0.28f, 0.3f) * ((left.UpperLen + left.ForeLen) / 0.5f);
+                var carryAt = left.Upper.position + face * new Vector3(0.02f, -0.27f, 0.33f) * ((left.UpperLen + left.ForeLen) / 0.5f);
                 float dip = strikeAge < StrikeSec ? Mathf.Sin(strikeAge / StrikeSec * Mathf.PI) * StrikeDipM : 0;
                 var point = Vector3.Lerp(carryAt, at, atKnown ? working : 0) - Vector3.up * dip;
                 var s = Best(left, (float roll, out Vector3 p, out Quaternion h) =>

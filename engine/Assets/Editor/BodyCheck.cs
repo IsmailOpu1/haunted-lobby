@@ -276,7 +276,7 @@ namespace Haunted.Editor
 
         static IEnumerable<(string, BodyPose.Wanted)> WorkPoses(Subject s)
         {
-            foreach (float away in new[] { 0.76f, 0.82f, 0.88f, 1.3f })
+            foreach (float away in new[] { 0.74f, 0.79f, 0.84f, 1.3f })
                 foreach (float side in new[] { -0.15f, 0, 0.15f })
                     foreach (float high in new[] { 0.56f, 0.63f, 0.7f })
                     {
@@ -386,6 +386,8 @@ namespace Haunted.Editor
             foreach (var r in s.Body.Root.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 if (baked == null) baked = new Mesh();
+                // Hair is open strips: it has no inside.
+                if (r.name.Contains("Hair")) continue;
                 r.BakeMesh(baked, true);
                 var v = baked.vertices;
                 var m = r.transform.localToWorldMatrix;
@@ -471,7 +473,7 @@ namespace Haunted.Editor
                     w.Open = t > 8.4f && t < 11.5f;
                     w.Settled = t > 10.5f;
                     w.Strikes = t < 9 ? 0 : t < 9.6f ? 1 : 2;
-                    if (i % (5 + random.Next(4)) == 0) w.At = new Vector3(Mathf.Sin(t * 1.8f) * 0.12f, 0.63f, 0.82f);
+                    if (i % (5 + random.Next(4)) == 0) w.At = new Vector3(Mathf.Sin(t * 1.8f) * 0.12f, 0.63f, 0.79f);
                     w.Up = t <= 15;
                     c.SampleAnimation(s.Body.Root, Mathf.Repeat(t, c.length));
                     s.Body.AfterAnimation();
