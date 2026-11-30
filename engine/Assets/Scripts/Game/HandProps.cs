@@ -23,10 +23,22 @@ namespace Haunted.Game
                 if (!without.TryGetValue(whole, out var mesh))
                 {
                     var inHand = InHand(skin);
+                    if (skin.name == TuckedTrousers) Tucked(whole, inHand);
                     without[whole] = mesh = System.Array.IndexOf(inHand, true) < 0 ? whole : Without(whole, inHand);
                 }
                 skin.sharedMesh = mesh;
             }
+        }
+
+        /// <summary>The top of the mechanic's trousers is never seen: it reaches up under the vest, and came through its back when they knelt.</summary>
+        const string TuckedTrousers = "Ch17_Pants";
+        const float TuckedFrom = 0.94f;
+
+        static void Tucked(Mesh whole, bool[] gone)
+        {
+            var places = whole.vertices;
+            float top = whole.bounds.max.y, from = Mathf.Lerp(whole.bounds.min.y, top, TuckedFrom);
+            for (int i = 0; i < places.Length; i++) if (places[i].y > from) gone[i] = true;
         }
 
         static bool InHand(Transform t)

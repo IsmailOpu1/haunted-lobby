@@ -90,6 +90,8 @@ namespace Haunted.Game
                     var back = new Material(m) { name = m.name + " (back)" };
                     back.SetFloat(Cull, (float)UnityEngine.Rendering.CullMode.Front);
                     m.SetFloat(Cull, (float)UnityEngine.Rendering.CullMode.Back);
+                    // Clothes and skin are solid: what is drawn later behind them stays behind (the detective's far arm showed through the shirt).
+                    if (m.name.Contains("_body") && m.HasProperty(ZWrite)) { m.SetFloat(ZWrite, 1); back.SetFloat(ZWrite, 1); }
                     result.Add(back);
                 }
                 result.Add(m);
@@ -100,5 +102,6 @@ namespace Haunted.Game
         /// <summary>Each mesh with its see-through parts listed twice (BackThenFront), shared by every copy.</summary>
         static readonly Dictionary<Mesh, Mesh> twice = new Dictionary<Mesh, Mesh>();
         static readonly int Surface = Shader.PropertyToID("_Surface"), Cull = Shader.PropertyToID("_Cull");
+        static readonly int ZWrite = Shader.PropertyToID("_ZWrite");
     }
 }
