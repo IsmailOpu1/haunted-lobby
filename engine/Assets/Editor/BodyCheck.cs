@@ -98,6 +98,7 @@ namespace Haunted.Editor
                 foreach (bool low in new[] { false, true })
                 {
                     var s = MakeSubject(c.id, low);
+                    if (Arg("-dump") != null) { if (!low) Dump(s); Object.DestroyImmediate(s.Body.Root); continue; }
                     Trust(s);
                     Transfer(s);
                     Still(s);
@@ -111,6 +112,30 @@ namespace Haunted.Editor
             }
             foreach (var kv in worst.OrderBy(k => k.Key)) Debug.Log("BodyCheck worst " + kv.Key + ": " + F(kv.Value.worst) + (kv.Value.count > 0 ? ", " + kv.Value.count + " OVER" : "") + " at " + kv.Value.where);
             Debug.Log("BodyCheck: " + done + " bodies, " + (fails == 0 && done > 0 ? "ALL WITHIN LIMITS" : fails + " FAILED"));
+        }
+
+        /// <summary>-dump 1: the body's shape standing, kneeling at work and at the eye, as text, to see what pokes through what.</summary>
+        static void Dump(Subject s)
+        {
+            foreach (var (name, put) in new (string, System.Action)[] { ("stand", () => Settle(s, "idle", 0.2f, Want(s, 0, true, false))), ("kneel", () => { var (n, w) = WorkPoses(s).First(); Settle(s, "crouch-idle", 0.2f, w); }) })
+            {
+                put();
+                var o = new System.Text.StringBuilder();
+                int b = 1;
+                foreach (var r in s.Body.Root.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    var m = new Mesh();
+                    r.BakeMesh(m, true);
+                    var v = m.vertices;
+                    o.AppendLine("o " + r.name);
+                    foreach (var p in v) { var q = r.transform.TransformPoint(p); o.AppendLine("v " + q.x.ToString("F5") + " " + q.y.ToString("F5") + " " + q.z.ToString("F5")); }
+                    var i = m.triangles;
+                    for (int k = 0; k < i.Length; k += 3) o.AppendLine("f " + (i[k] + b) + " " + (i[k + 1] + b) + " " + (i[k + 2] + b));
+                    b += v.Length;
+                    Object.DestroyImmediate(m);
+                }
+                File.WriteAllText(Path.Combine(folder, s.Id + "-" + name + ".obj"), o.ToString());
+            }
         }
 
         static Subject MakeSubject(string id, bool low)
