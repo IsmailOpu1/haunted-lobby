@@ -166,6 +166,12 @@ namespace Haunted.Game
             public GameObject Lens;
             public GameObject Held;
             public string HeldKind = "";
+            /// <summary>The lighter burning in their hand while they work with it.</summary>
+            public GameObject FlameRoot;
+            public Lighter FlameLighter;
+            public Flame Flame;
+            public Light FlameLight;
+            public float FlameLevel;
             public Light RelicGlow;
             /// <summary>Red eyes that glow for a moment after they Summon (GDD 14.2).</summary>
             public GameObject Eyes;
@@ -309,6 +315,43 @@ namespace Haunted.Game
                 v.RelicGlow.intensity = RelicGlowIntensity;
             }
             if (v.RelicGlow != null) v.RelicGlow.enabled = glow;
+        }
+
+        const float FlameWideM = 0.022f, FlameTallM = 0.05f, FlameLightIntensity = 0.5f, FlameLightRangeM = 3.2f;
+
+        /// <summary>Every frame: whose lighter burns in their hand (GDD 26.18).</summary>
+        public void ShowFlames(HashSet<string> lit, float dt, Camera camera)
+        {
+            foreach (var kv in views)
+            {
+                var v = kv.Value;
+                bool on = lit.Contains(kv.Key);
+                if (!on && v.FlameLevel <= 0) continue;
+                if (v.FlameRoot == null)
+                {
+                    v.FlameRoot = new GameObject("Lighter lit");
+                    v.FlameRoot.transform.SetParent(v.Root.transform, false);
+                    v.FlameLighter = new Lighter(v.FlameRoot.transform);
+                    v.Flame = new Flame(v.FlameRoot.transform, FlameWideM, FlameTallM, 1.3f);
+                    v.FlameLight = new GameObject("Light").AddComponent<Light>();
+                    v.FlameLight.transform.SetParent(v.FlameRoot.transform, false);
+                    v.FlameLight.transform.localPosition = new Vector3(0, 0.11f, 0);
+                    v.FlameLight.type = LightType.Point;
+                    v.FlameLight.color = Shapes.Hex(0xffa850);
+                    v.FlameLight.range = FlameLightRangeM;
+                    v.FlameLight.shadows = LightShadows.None;
+                }
+                v.FlameLevel = Mathf.MoveTowards(v.FlameLevel, on ? 1 : 0, dt * 6);
+                v.FlameRoot.SetActive(v.FlameLevel > 0);
+                if (v.Held != null) v.Held.SetActive(v.FlameLevel <= 0);
+                v.FlameRoot.transform.localPosition = new Vector3(RemoteHeldAt.x, RemoteHeldAt.y * (v.Snapshots.Count > 0 && v.Snapshots[v.Snapshots.Count - 1].Crouching ? crouchEyeHeight / eyeHeight : 1), RemoteHeldAt.z);
+                v.FlameLighter.Update(dt, on);
+                v.Flame.At.position = v.FlameLighter.Wick.position;
+                double t = Time.timeAsDouble;
+                v.Flame.Set(v.FlameLevel, t, 0);
+                v.Flame.Face(camera);
+                v.FlameLight.intensity = FlameLightIntensity * v.FlameLevel * (Options.Photosensitive ? 1 : 1 + 0.05f * Mathf.Sin((float)(t % 600) * 11));
+            }
         }
 
         public void Remove(string id)

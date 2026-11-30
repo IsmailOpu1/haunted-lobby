@@ -21,6 +21,8 @@ namespace Haunted.Sim
         public bool Open { get; private set; }
         public bool Lit { get; private set; }
         double litFor;
+        /// <summary>The wheel has lit it since you took the task up: only then can what was warmed cool again.</summary>
+        bool begun;
         /// <summary>Lit, and the flick that lit it is over: the hand may let go and look about.</summary>
         public bool Settled { get { return Lit && litFor >= N("settleSec"); } }
         /// <summary>How many times the wheel has been struck (for its spin), and whether the last one only sparked.</summary>
@@ -75,9 +77,10 @@ namespace Haunted.Sim
                 wait = N("relightSec");
                 play("fizz");
             }
+            if (Lit) begun = true;
             if (!Lit || !under)
             {
-                Heat = Math.Max(0, Heat - N("coolPerSec") * dt);
+                if (begun) Heat = Math.Max(0, Heat - N("coolPerSec") * dt);
                 return;
             }
             Heat = Math.Min(N("catchSec"), Heat + dt);
@@ -88,6 +91,21 @@ namespace Haunted.Sim
                 play("catch");
                 play("lidShut");
             }
+        }
+
+        /// <summary>
+        /// You stepped away. What you have done stays. A letter already burning goes out: what has
+        /// burned is gone, and the flame must be held to the rest for a moment to set it alight again.
+        /// </summary>
+        public void Left()
+        {
+            if (Caught || Burned > 0)
+            {
+                Burned = Math.Min(Burned, N("burnSec") * N("leftBurntShare"));
+                Heat = Math.Min(Heat, N("catchSec") * N("leftHeatShare"));
+            }
+            Lit = Open = begun = false;
+            litFor = wait = sparkWait = flickPx = flickAge = 0;
         }
 
         void Strike(double dt, double dragY)

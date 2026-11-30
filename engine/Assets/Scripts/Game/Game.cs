@@ -1491,7 +1491,7 @@ namespace Haunted.Game
             }
             wasMeeting = meeting;
             haunting.OnState(state, room.SessionId, BasementOpen(state));
-            if (state.stage == "waiting" && nightSince >= 0) haunting.Reset();
+            if (state.stage == "waiting" && nightSince >= 0) { haunting.Reset(); ForgetWork(); }
             if (state.stage == "waiting" && taskState != "none") { taskState = "none"; if (hands.Active) StopHands(); }
             if (state.stage == "night" && nightSince < 0) nightSince = now;
             if (state.stage == "waiting") { nightSince = -1; endSince = -1; }
@@ -1956,8 +1956,11 @@ namespace Haunted.Game
         void LeaveTask()
         {
             taskState = "left";
-            room.Send("taskCancel");
+            var task = hands.Task;
             StopHands();
+            // Friends see it as you leave it.
+            if (task != null && task.Look != null) room.Send("taskLook", task.Look);
+            room.Send("taskCancel");
         }
 
         string workHint;
@@ -1967,8 +1970,64 @@ namespace Haunted.Game
             hud.WorkHint = workHint + "  (E or a step to stop)";
         }
 
+        double lookSentAt;
+        /// <summary>How friends' tasks look here, smoothed between the server's words (GDD 26.18).</summary>
+        readonly Dictionary<string, Night.TaskLook> looksShown = new Dictionary<string, Night.TaskLook>();
+
+        /// <summary>Friends' lighters burn and their papers char as they work; half done, a paper stays so.</summary>
+        void ShowTaskLooks(float dt)
+        {
+            var lit = new HashSet<string>();
+            var near = new HashSet<string>();
+            foreach (var l in night.TaskLooks)
+            {
+                if (l.By == room.SessionId || (hands.Active && l.StationId == openStation)) continue;
+                var model = stations.Hands(l.StationId) as LetterModel;
+                if (model == null) continue;
+                // What you did yourself you know best.
+                if (l.By == "" && model.Kept != null) continue;
+                near.Add(l.StationId);
+                if (l.By != "" && l.Lit) lit.Add(l.By);
+                Night.TaskLook s;
+                if (!looksShown.TryGetValue(l.StationId, out s)) looksShown[l.StationId] = s = new Night.TaskLook { Heat = l.Heat, Burned = l.Burned, Sway = l.Sway };
+                float k = Mathf.Min(1, dt * 10);
+                s.Heat += (l.Heat - s.Heat) * k;
+                s.Burned = l.By == "" ? l.Burned : s.Burned + (l.Burned - s.Burned) * k;
+                s.Sway += (l.Sway - s.Sway) * k;
+                model.Fancy().Rest(l.Heat, l.Burned);
+                model.Fancy().Set(s.Sway, s.Heat, l.Burned >= 1 ? 1 : s.Burned, l.By != "" && l.Heat >= 1);
+            }
+            others.ShowFlames(lit, dt, me.Camera);
+            if (looksShown.Count == near.Count) return;
+            foreach (var id in looksShown.Keys.Where(k => !near.Contains(k)).ToList())
+            {
+                looksShown.Remove(id);
+                var model = stations.Hands(id) as LetterModel;
+                if (model != null && model.Kept == null && id != openStation) model.Fancy().Rest(0, 0);
+            }
+            stations.Refresh();
+        }
+
+        /// <summary>Back in the waiting room, nothing of last night's work is left.</summary>
+        void ForgetWork()
+        {
+            foreach (var t in map.Tasks)
+            {
+                var model = stations.Hands(t.Id) as LetterModel;
+                if (model == null || model.Kept == null) continue;
+                model.Kept = null;
+                model.Fancy().Rest(0, 0);
+            }
+            stations.Refresh();
+        }
+
         void UpdateHands(float dt)
         {
+            if (hands.Active && taskState == "open" && hands.Look != null && Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N("lighter", "lookHz"))
+            {
+                lookSentAt = Time.realtimeSinceStartupAsDouble;
+                room.Send("taskLook", hands.Look);
+            }
             if (hands.Active && hands.Frame(dt, me.Yaw, me.Pitch, me.Camera) && taskState == "open")
             {
                 taskState = "finished";
@@ -2050,6 +2109,7 @@ namespace Haunted.Game
         {
             items.SetDropped(night.RelicsNear);
             items.SetFetched(night.ItemsNear);
+            ShowTaskLooks(Time.deltaTime);
             // A task's new version looks its new self before you work on it.
             foreach (var t in night.Tasks)
             {

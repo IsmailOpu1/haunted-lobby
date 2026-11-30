@@ -25,7 +25,7 @@ namespace Haunted.Game
     public class StoveModel : HandsModel { public List<GameObject> Knobs; public Action<double[], double[]> SetKnobs; }
     public class ShuttersModel : HandsModel { public List<GameObject> Panels; public Action<double[]> SetOpen; }
     public class DigModel : HandsModel { public GameObject Soil; public Action<double, bool> SetDepth; }
-    public class LetterModel : HandsModel { public GameObject Letter; public Transform Bottom; public Action<double, double, double> SetLetter; /** The new letter, hung in the old one's place the first time it is asked for (GDD 26.18). */ public Func<CursedLetter> Fancy; }
+    public class LetterModel : HandsModel { public GameObject Letter; public Transform Bottom; public Action<double, double, double> SetLetter; /** The new letter, hung in the old one's place the first time it is asked for (GDD 26.18). */ public Func<CursedLetter> Fancy; /** What you have done of it so far, kept when you step away. */ public LighterLogic Kept; }
     public class ClockModel : HandsModel { public GameObject Face; public int Target; public Action<double, double> SetHands; }
     public class BoilerModel : HandsModel { public List<GameObject> Wheel; public Action<double, double> SetValve; }
     public class PortraitsModel : HandsModel { public List<GameObject> Frames; public Action<double[]> SetTilt; }
@@ -221,6 +221,9 @@ namespace Haunted.Game
             busy = id;
             if (id == null && lastState != null) OnState(lastState);
         }
+
+        /// <summary>Shows the server's state again, but for the one being worked on.</summary>
+        public void Refresh() { if (lastState != null) OnState(lastState); }
 
         public void OnState(GameState state)
         {

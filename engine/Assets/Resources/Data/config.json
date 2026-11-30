@@ -117,7 +117,8 @@
     "pickUpHalfAngleDeg": 60,
     "giveM": 2,
     "seeM": 15,
-    "dropGhostHearM": 4
+    "dropGhostHearM": 4,
+    "returnSec": 90
   },
   "items": {
     "lighter": {
@@ -169,6 +170,9 @@
         "catchSec": 6,
         "coolPerSec": 1.2,
         "burnSec": 4.5,
+        "leftBurntShare": 0.7,
+        "leftHeatShare": 0.75,
+        "lookHz": 10,
         "swayM": 0.12,
         "swayPeriodSec": 3.4,
         "aimM": 0.07

@@ -77,6 +77,8 @@ export const config = {
     giveM: 2,
     seeM: 15,
     dropGhostHearM: 4,
+    // A dropped thing nobody picks up goes back where it first lay after this long.
+    returnSec: 90,
   },
   // Things fetched for tasks (GDD 26.18): an item is data, so a new one needs no new rules.
   items: {
@@ -111,7 +113,7 @@ export const config = {
       // The new letter, being tried (GDD 26.18): the same swaying letter and heat, but with the lighter
       // you fetched. A flick of strikePxPerSec lights it (a weaker one sparks) and it never burns out;
       // turning faster than outRadPerSec blows it out, and relightSec must pass before the next strike.
-      lighter: { settleSec: 0.4, strikePxPerSec: 1000, sparkPxPerSec: 400, relightSec: 0.5, outRadPerSec: 3.5, catchSec: 6, coolPerSec: 1.2, burnSec: 4.5, swayM: 0.12, swayPeriodSec: 3.4, aimM: 0.07 },
+      lighter: { settleSec: 0.4, strikePxPerSec: 1000, sparkPxPerSec: 400, relightSec: 0.5, outRadPerSec: 3.5, catchSec: 6, coolPerSec: 1.2, burnSec: 4.5, leftBurntShare: 0.7, leftHeatShare: 0.75, lookHz: 10, swayM: 0.12, swayPeriodSec: 3.4, aimM: 0.07 },
       // A puzzle (GDD 26.5): set the stopped clock to the time in the guest book. Grab the face and
       // drag to turn the minute hand (degPerPx, at most maxDegPerSec); it ticks every tickMin. Let go
       // within toleranceMin of the time and after settleSec it starts.

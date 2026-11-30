@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Haunted.Game
+{
+    /// <summary>
+    /// Your character's other hand with its finger skeleton (tools/art/blender/build_rigged_hand.py):
+    /// it closes round a thing by that thing's grips, and moves from one to another. Mirrored: the
+    /// right hand made left. The thing's own origin is the grips' origin.
+    /// </summary>
+    public class RiggedHand
+    {
+        [Serializable] class Bone { public string name = ""; public float[] t = null, r = null; }
+        [Serializable] class Grip { public string name = ""; public Bone[] bones = null; }
+        [Serializable] class Grips { public Grip[] grips = null; }
+
+        struct Place { public Vector3 At; public Quaternion Turn; }
+
+        readonly List<Transform> bones = new List<Transform>();
+        readonly Dictionary<string, Place[]> grips = new Dictionary<string, Place[]>();
+        Place[] from, to, now;
+        float share = 1, sec = 1;
+        string grip;
+
+        /// <summary>The hand of this character, dressed in the held torch hand's own materials; null if it has none.</summary>
+        public static RiggedHand Make(string character, GameObject torchHand, Transform parent)
+        {
+            if (string.IsNullOrEmpty(character) || torchHand == null) return null;
+            var source = Resources.Load<GameObject>("Things/hand_" + character);
+            var text = Resources.Load<TextAsset>("Things/hand_" + character + "_grips");
+            if (source == null || text == null) { Debug.LogWarning("No hand with fingers for " + character); return null; }
+            return new RiggedHand(source, JsonUtility.FromJson<Grips>(text.text), torchHand, parent);
+        }
+
+        RiggedHand(GameObject source, Grips list, GameObject torchHand, Transform parent)
+        {
+            var root = Object.Instantiate(source, parent, false).transform;
+            root.name = "Other hand";
+            root.localScale = new Vector3(-1, 1, 1);
+            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                r.updateWhenOffscreen = true;
+                foreach (var worn in torchHand.GetComponentsInChildren<Renderer>(true))
+                    if (worn.name == r.name) r.sharedMaterials = worn.sharedMaterials;
+            }
+            var all = new Dictionary<string, Transform>();
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) all[Plain(t.name)] = t;
+            foreach (var b in list.grips[0].bones) bones.Add(all[b.name]);
+            foreach (var g in list.grips)
+            {
+                var places = new Place[bones.Count];
+                // glTF's axes in Unity's: x turned round, as the importer does it.
+                for (int i = 0; i < places.Length; i++)
+                {
+                    var b = g.bones[i];
+                    places[i] = new Place { At = new Vector3(-b.t[0], b.t[1], b.t[2]), Turn = new Quaternion(b.r[0], -b.r[1], -b.r[2], b.r[3]) };
+                }
+                grips[g.name] = places;
+            }
+            now = (Place[])grips["hold"].Clone();
+            grip = "hold";
+            Show();
+        }
+
+        /// <summary>"mixamorig:RightHand" is RightHand, however the importer wrote the prefix.</summary>
+        static string Plain(string name)
+        {
+            int i = name.IndexOf("Right", StringComparison.Ordinal);
+            return i > 0 && name.StartsWith("mixamorig") ? name.Substring(i) : name;
+        }
+
+        /// <summary>Starts toward a grip, to be there in this long.</summary>
+        public void To(string name, float seconds)
+        {
+            if (name == grip || !grips.ContainsKey(name)) return;
+            grip = name;
+            from = (Place[])now.Clone();
+            to = grips[name];
+            share = 0;
+            sec = Mathf.Max(0.01f, seconds);
+        }
+
+        public void Update(float dt)
+        {
+            if (share >= 1) return;
+            share = Mathf.Min(1, share + dt / sec);
+            float s = share * share * (3 - 2 * share);
+            for (int i = 0; i < now.Length; i++)
+                now[i] = new Place { At = Vector3.Lerp(from[i].At, to[i].At, s), Turn = Quaternion.Slerp(from[i].Turn, to[i].Turn, s) };
+            Show();
+        }
+
+        void Show()
+        {
+            for (int i = 0; i < bones.Count; i++)
+            {
+                bones[i].localPosition = now[i].At;
+                bones[i].localRotation = now[i].Turn;
+            }
+        }
+    }
+}

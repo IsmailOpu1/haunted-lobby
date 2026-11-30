@@ -148,6 +148,8 @@ export interface ServerMessages {
   bag: { items: BagItem[]; held: string };
   /** Fetched items lying near you, sent with relicsNear. Positions are never sent from farther. */
   itemsNear: { list: ItemNear[] };
+  /** Tasks near you that are, or were, being worked on, as they look (GDD 26.18). Looks only. */
+  taskLooks: { list: TaskLook[] };
   /** The server refused to give: why, for the player. */
   bagRefused: { reason: string };
 }
@@ -158,6 +160,16 @@ export type ItemKind = keyof (typeof import("./config.ts").config)["items"];
 export interface BagItem {
   id: string;
   kind: ItemKind;
+}
+
+/** by: who works on it now, or "". lit: their flame burns. heat, burned: 0 to 1. sway: meters sideways. */
+export interface TaskLook {
+  stationId: string;
+  by: string;
+  lit: boolean;
+  heat: number;
+  burned: number;
+  sway: number;
 }
 
 export interface ItemNear extends BagItem {
@@ -217,6 +229,8 @@ export interface ClientMessages {
   taskCancel: undefined;
   /** My noisy minigame went wrong (the baby cried, a wrong note). The ghost may hear it. */
   taskNoise: undefined;
+  /** How the task you work on looks now, a few times a second (new tasks only). */
+  taskLook: { lit: boolean; heat: number; burned: number; sway: number };
   /** Drop the relic I carry (G). */
   dropRelic: undefined;
   /** Choose what is in my hand: an item's id, "salt", "camera", "relic", or "" for nothing. */

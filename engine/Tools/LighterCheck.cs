@@ -65,6 +65,29 @@ static class LighterCheck
             double b = 0;
             while (!l.Done && b < 60) { l.Update(1 / fps, false, false, 0, 0); b += 1 / fps; }
             Expect(Math.Abs(b - N("burnSec")) < 0.15, "burns for burnSec, took " + b + at);
+            // Stepping away keeps what you have done.
+            l = New();
+            Flick(l, fps, N("strikePxPerSec") * 2);
+            double before = HoldUnder(l, fps, 4), kept = l.Heat;
+            l.Left();
+            Expect(!l.Lit && !l.Open && l.Heat == kept, "stepping away keeps the heat" + at);
+            for (double t = 0; t < 3; t += 1 / fps) l.Update(1 / fps, false, false, 0, 0);
+            Expect(l.Heat == kept, "nothing cools before you strike again" + at);
+            Flick(l, fps, N("strikePxPerSec") * 2);
+            Expect(l.Lit, "it lights again at once" + at);
+            double after = HoldUnder(l, fps, 60);
+            Expect(Math.Abs(before + after - N("catchSec")) < 0.5, "the two tries add up, " + before + " and " + after + at);
+            for (double t = 0; t < 2; t += 1 / fps) l.Update(1 / fps, false, false, 0, 0);
+            double gone = l.Burned;
+            l.Left();
+            Expect(!l.Caught && l.Burned == gone && gone > 1.8, "left burning it goes out, what burned is gone" + at);
+            Flick(l, fps, N("strikePxPerSec") * 2);
+            HoldUnder(l, fps, 60);
+            double rest = 0;
+            while (!l.Done && rest < 60) { l.Update(1 / fps, false, false, 0, 0); rest += 1 / fps; }
+            Expect(l.Done && Math.Abs(rest - (N("burnSec") - gone)) < 0.15, "and the rest burns, " + rest + at);
+            l.Left();
+            Expect(!l.Done && l.Burned <= N("burnSec") * N("leftBurntShare") + 1e-9, "never left so burnt that nothing hangs there" + at);
             Expect(N("catchSec") + N("burnSec") > HandsConfig.Path("tasks", "serverMinSec"), "the shortest try is long enough for the server");
 
             l = New();

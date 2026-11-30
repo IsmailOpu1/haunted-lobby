@@ -128,6 +128,105 @@ describe("a task being tried (GDD 26.18)", () => {
     await leave();
   }, 20000);
 
+  it("keeps what you have done when you step away, all tries counting together", async () => {
+    const { seats, server, sim, put, press, leave } = await night(1, { trialTasks: true });
+    const a = seats[0]!;
+    server.items[0].owner = a.id;
+    const open = async (n: number) => {
+      put(a, letter);
+      press(a);
+      await waitFor(() => a.opened.length === n);
+    };
+    const stop = async (n: number, message: string, body?: unknown) => {
+      a.room.send(message, body);
+      await waitFor(() => a.closed.length === n);
+    };
+    await open(1);
+    sim(a).task.elapsed = config.tasks.serverMinSec - 2;
+    await stop(1, "taskCancel");
+    // Time away does not count.
+    await pause(700);
+    await open(2);
+    expect(sim(a).task.elapsed).toBeGreaterThanOrEqual(config.tasks.serverMinSec - 2);
+    expect(sim(a).task.elapsed).toBeLessThan(config.tasks.serverMinSec - 1.5);
+    await stop(2, "taskDone", { stationId: letter.id });
+    expect(a.closed[1]!.reason).toBe("cancelled");
+    await open(3);
+    sim(a).task.elapsed += 2;
+    await stop(3, "taskDone", { stationId: letter.id });
+    expect(a.closed[2]!.reason).toBe("done");
+    expect(sim(a).tasks[0].done).toBe(true);
+    await leave();
+  }, 20000);
+
+  it("an old task starts over when you step away, as before", async () => {
+    const { seats, sim, put, press, leave } = await night(1);
+    const a = seats[0]!;
+    put(a, letter);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    sim(a).task.elapsed = 6;
+    a.room.send("taskCancel");
+    await waitFor(() => a.closed.length === 1);
+    press(a);
+    await waitFor(() => a.opened.length === 2);
+    expect(sim(a).task.elapsed).toBeLessThan(1);
+    await leave();
+  }, 20000);
+
+  it("friends nearby see the flame and the paper, and nobody farther does", async () => {
+    const { seats, server, sim, put, press, leave } = await night(3, { trialTasks: true });
+    const [a, b, c] = seats as [Seat, Seat, Seat];
+    const looks: Record<string, any> = {};
+    for (const s of [b, c]) s.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks[s.id] = m.list));
+    server.items[0].owner = a.id;
+    put(a, letter);
+    put(b, { x: letter.x + 2, z: letter.z });
+    put(c, map.tasks.find((t) => t.id === "task-stove")!);
+    // Nothing from someone who is not working on it.
+    b.room.send("taskLook", { lit: true, heat: 1, burned: 0, sway: 0 });
+    await pause(100);
+    expect(server.taskLooks.size).toBe(0);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    a.room.send("taskLook", { lit: true, heat: 0.5, burned: -3, sway: 99 });
+    const want = { stationId: letter.id, by: a.id, lit: true, heat: 0.5, burned: 0, sway: config.tasks.hands.lighter.swayM };
+    await waitFor(() => looks[b.id]?.length === 1);
+    expect(looks[b.id][0]).toEqual(want);
+    expect(looks[c.id]).toEqual([]);
+    a.room.send("taskLook", "nonsense");
+    a.room.send("taskCancel");
+    await waitFor(() => looks[b.id]?.[0]?.by === "");
+    // Half done it stays, without the flame.
+    expect(looks[b.id][0]).toMatchObject({ lit: false, heat: 0.5, sway: 0 });
+    press(a);
+    await waitFor(() => a.opened.length === 2);
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: letter.id });
+    await waitFor(() => looks[b.id]?.length === 0);
+    await leave();
+  }, 20000);
+
+  it("a dropped lighter goes back after a while, but never before someone's eyes", async () => {
+    const { seats, server, put, leave } = await night(2, { trialTasks: true });
+    const b = seats[1]!;
+    const lighter = server.items[0];
+    const home = { x: lighter.homeX, z: lighter.homeZ, heightM: lighter.homeHeightM };
+    server.returnLost(config.bag.returnSec + 1);
+    expect(lighter).toMatchObject({ owner: "", lostSec: 0, ...home });
+    lighter.owner = b.id;
+    put(b, map.spawns[0]!);
+    b.room.send("dropItem", { id: lighter.id });
+    await waitFor(() => lighter.owner === "");
+    server.returnLost(config.bag.returnSec + 1);
+    expect(lighter.heightM).toBe(0);
+    for (const s of seats) put(s, map.tasks.find((t) => t.id === "task-stove")!);
+    await pause(60);
+    server.returnLost(0.1);
+    expect(lighter).toMatchObject({ owner: "", ...home });
+    await leave();
+  }, 20000);
+
   it("cannot be finished without the lighter, whatever the game says", async () => {
     const { seats, server, sim, put, press, leave } = await night(1, { trialTasks: true });
     const a = seats[0]!;

@@ -75,6 +75,7 @@ import {
   type PlayerAction,
   type ItemKind,
   type ItemNear,
+  type TaskLook,
   type RelicNear,
   type RelicStatus,
   type RosterEntry,
@@ -150,7 +151,8 @@ interface PlayerSim {
   micLost: boolean;
   micCheck: { samples: number[]; elapsed: number } | null;
   // Tasks (GDD Section 9).
-  tasks: { stationId: string; done: boolean }[];
+  /** workedSec: how long they have worked on it, all tries together (GDD 26.18). */
+  tasks: { stationId: string; done: boolean; workedSec?: number }[];
   /** Private (PRD 10.3): never put in the shared state. Everyone is an investigator until the countdown ends. */
   role: Role;
   /** Debug servers only: possessed whatever the count, to test alone. */
@@ -205,6 +207,8 @@ interface ItemSim {
   /** How high it lies: 0 once it has been dropped. */
   heightM: number;
   homeHeightM: number;
+  /** How long it has lain where somebody dropped it. */
+  lostSec: number;
 }
 
 /** Ear height for walls between two players' voices (also used for camera line of sight). */
@@ -276,6 +280,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   private itemCounter = 0;
   /** A room for trying new tasks (debug servers only, GDD 26.18). */
   private trialTasks = false;
+  /** How tasks being worked on look, by station: friends nearby see them (GDD 26.18). by: who works on it, or "". */
+  private taskLooks = new Map<string, Omit<TaskLook, "stationId">>();
   /** The ghost's navmesh once the relic door is open (until then it walks one with the door as a wall). */
   private openNav: NavMap | null = null;
   /** This map's ghost trick, or null (GDD 12.5). */
@@ -415,6 +421,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       if (typeof id === "string") this.finishTask(client.sessionId, id);
     });
     this.onMessage("taskCancel", (client) => this.closeTask(client.sessionId, "cancelled"));
+    this.onMessage("taskLook", (client, msg: unknown) => this.taskLook(client.sessionId, msg));
     this.onMessage("taskNoise", (client) => this.taskNoise(client.sessionId));
     this.onMessage("dropRelic", (client) => this.dropRelic(client.sessionId, true));
     const field = (msg: unknown, name: string): string | null => {
@@ -694,10 +701,12 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     this.noises.length = 0;
     this.sendGhostPositions();
     this.relicTimer += elapsedSec;
+    this.returnLost(elapsedSec);
     if (this.relicTimer >= 1 / config.relics.nearUpdateHz) {
       this.relicTimer = 0;
       this.sendRelicsNear();
       this.sendItemsNear();
+      if (this.trialTasks) this.sendTaskLooks();
     }
   }
 
@@ -720,6 +729,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     this.photos = [];
     this.relics = [];
     this.items = [];
+    this.taskLooks.clear();
     this.relicTimer = 0;
     this.noInvestigators = false;
     this.possessedDealt = false;
@@ -2116,7 +2126,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
         this.bagRefused(sessionId, def.trial!.missing);
         return true;
       }
-      sim.task = { kind: "task", stationId: def.id, elapsed: 0, noiseAt: -Infinity };
+      // The new tasks keep what you have done when you step away.
+      sim.task = { kind: "task", stationId: def.id, elapsed: this.trialOf(def) ? (task.workedSec ?? 0) : 0, noiseAt: -Infinity };
       player.action = "task";
       player.actionProgress = 0;
       const msg: ServerMessages["taskOpen"] = { stationId: def.id, minigame: def.minigame, title: def.name };
@@ -2368,7 +2379,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   // ---------- The bag (GDD 26.18) ----------
 
   private spawnItem(kind: ItemKind, x: number, z: number, heightM = 0) {
-    this.items.push({ id: `I${++this.itemCounter}`, kind, owner: "", x, z, homeX: x, homeZ: z, heightM, homeHeightM: heightM });
+    this.items.push({ id: `I${++this.itemCounter}`, kind, owner: "", x, z, homeX: x, homeZ: z, heightM, homeHeightM: heightM, lostSec: 0 });
   }
 
   /**
@@ -2478,7 +2489,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const player = this.state.players.get(sessionId);
     const item = this.items.find((i) => i.id === id && i.owner === sessionId);
     if (!sim || !item || !this.canUseBag(player) || sim.task) return;
-    Object.assign(item, { owner: "", x: sim.move.x, z: sim.move.z, heightM: 0 });
+    Object.assign(item, { owner: "", x: sim.move.x, z: sim.move.z, heightM: 0, lostSec: 0 });
     this.noises.push({ x: item.x, z: item.z, radiusM: config.bag.dropGhostHearM });
     this.checkHeld(sessionId, sim, player);
     this.sendBag(sessionId);
@@ -2502,13 +2513,50 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   /** Downed or voted out: everything fetched falls here, without a sound. */
   private dropAllItems(sessionId: string, at: { x: number; z: number }) {
     const mine = this.itemsOf(sessionId);
-    for (const item of mine) Object.assign(item, { owner: "", x: at.x, z: at.z, heightM: 0 });
+    for (const item of mine) Object.assign(item, { owner: "", x: at.x, z: at.z, heightM: 0, lostSec: 0 });
     if (mine.length) this.sendBag(sessionId);
   }
 
   /** Their owner left the game: the items are back where they first lay. */
   private returnItems(sessionId: string) {
     for (const item of this.itemsOf(sessionId)) Object.assign(item, { owner: "", x: item.homeX, z: item.homeZ, heightM: item.homeHeightM });
+  }
+
+  /** A thing left lying goes back where it first lay, once nobody is near enough to see it go (tasks-v2, conflict 12). */
+  private returnLost(elapsedSec: number) {
+    for (const item of this.items) {
+      if (item.owner || (item.x === item.homeX && item.z === item.homeZ && item.heightM === item.homeHeightM)) continue;
+      item.lostSec += elapsedSec;
+      if (item.lostSec < config.bag.returnSec) continue;
+      if ([...this.state.players.values()].some((p) => p.connected && this.hearingDistance(item, p) <= config.bag.seeM)) continue;
+      Object.assign(item, { x: item.homeX, z: item.homeZ, heightM: item.homeHeightM, lostSec: 0 });
+    }
+  }
+
+  /** How the task they work on looks, for friends to see. Only a look: it decides nothing. The fake ones look the same. */
+  private taskLook(sessionId: string, m: unknown) {
+    const task = this.sims.get(sessionId)?.task;
+    const id = task?.kind === "task" ? task.stationId : "";
+    if (!id || !this.trialOf(this.map.tasks.find((d) => d.id === id))) return;
+    if (typeof m !== "object" || m === null) return;
+    const { lit, heat, burned, sway } = m as Record<string, unknown>;
+    const share = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
+    const most = config.tasks.hands.lighter.swayM;
+    const side = typeof sway === "number" && Number.isFinite(sway) ? Math.min(most, Math.max(-most, sway)) : 0;
+    this.taskLooks.set(id, { by: sessionId, lit: lit === true, heat: share(heat), burned: share(burned), sway: side });
+  }
+
+  private sendTaskLooks() {
+    for (const client of this.clients) {
+      const p = this.state.players.get(client.sessionId);
+      if (!p) continue;
+      const list: TaskLook[] = [];
+      for (const [stationId, look] of this.taskLooks) {
+        const def = this.map.tasks.find((d) => d.id === stationId);
+        if (def && this.hearingDistance(def, p) <= config.bag.seeM) list.push({ stationId, ...look });
+      }
+      client.send("taskLooks", { list } satisfies ServerMessages["taskLooks"]);
+    }
   }
 
   private sendItemsNear() {
@@ -2526,7 +2574,13 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const sim = this.sims.get(sessionId);
     const player = this.state.players.get(sessionId);
     if (!sim?.task) return;
-    const msg: ServerMessages["taskClosed"] = { stationId: sim.task.stationId, reason };
+    const id = sim.task.stationId;
+    const msg: ServerMessages["taskClosed"] = { stationId: id, reason };
+    const mine = sim.task.kind === "task" ? sim.tasks.find((t) => t.stationId === id) : undefined;
+    if (mine) mine.workedSec = sim.task.elapsed;
+    const look = this.taskLooks.get(id);
+    if (look?.by === sessionId) Object.assign(look, { by: "", lit: false, sway: 0 });
+    if (reason === "done") this.taskLooks.delete(id);
     sim.task = null;
     if (player && player.action === "task") {
       player.action = "";

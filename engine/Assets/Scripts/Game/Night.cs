@@ -95,6 +95,9 @@ namespace Haunted.Game
         /// <summary>A fetched item on the floor near you (GDD 26.18).</summary>
         public class ItemNear { public string Id, Kind; public double X, Z, HeightM; }
         public List<ItemNear> ItemsNear = new List<ItemNear>();
+        /// <summary>How a task someone near you works on, or left half done, looks (GDD 26.18).</summary>
+        public class TaskLook { public string StationId, By; public bool Lit; public double Heat, Burned, Sway; }
+        public List<TaskLook> TaskLooks = new List<TaskLook>();
         /// <summary>The fetched items in your bag: id to kind, in the order the server lists them.</summary>
         public List<KeyValuePair<string, string>> BagItems = new List<KeyValuePair<string, string>>();
         /// <summary>The way you look, and whether nothing stands between you and a spot (the game sets both).</summary>
@@ -264,6 +267,16 @@ namespace Haunted.Game
                     list.Add(new ItemNear { Id = (string)i["id"], Kind = (string)i["kind"], X = Num(i["x"]), Z = Num(i["z"]), HeightM = i.Contains("heightM") ? Num(i["heightM"]) : 0 });
                 }
                 ItemsNear = list;
+            });
+            room.OnMessage<Dictionary<string, object>>("taskLooks", m =>
+            {
+                var list = new List<TaskLook>();
+                foreach (var o in Items(m, "list"))
+                {
+                    var i = (IDictionary)o;
+                    list.Add(new TaskLook { StationId = (string)i["stationId"], By = (string)i["by"], Lit = (bool)i["lit"], Heat = Num(i["heat"]), Burned = Num(i["burned"]), Sway = Num(i["sway"]) });
+                }
+                TaskLooks = list;
             });
             room.OnMessage<Dictionary<string, object>>("bag", m =>
             {

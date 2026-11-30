@@ -104,6 +104,9 @@ namespace Haunted.Game
         const float GripDeg = 62, GripYawDeg = -12;
         /// <summary>The middle of the torch's grip, which the fingers close round, in its own space.</summary>
         static readonly Vector3 TorchGrip = new Vector3(0, 0, -0.057f);
+        /// <summary>A thing you take in your hand comes up from below this fast, from this far down.</summary>
+        const float RaiseSec = 0.32f, RaiseM = 0.2f, RaiseTipDeg = 22;
+        float raise = 1;
         Transform carried;
         Vector3 carryAt;
         readonly List<Renderer> carriedPieces = new List<Renderer>();
@@ -123,12 +126,13 @@ namespace Haunted.Game
             carried = thing != null ? thing.transform : null;
             if (carried == null) return;
             bool inHand = thing.name == "Thing lighter";
-            if (inHand) AddHand(carried, GripAt);
+            if (inHand && RiggedHand.Make(wearing, model, carried) == null) AddHand(carried, GripAt);
+            raise = 0;
             carryAt = inHand ? CarryHandAt : CarryAt;
             carried.SetParent(root, false);
             carried.localPosition = carryAt;
             carried.localScale = Vector3.one * (inHand ? 1 : CarryScale);
-            if (inHand) carried.Find("Lighter").localScale = Vector3.one * Lighter.InHandScale;
+            if (inHand) carried.Find("Lighter").localScale = new Vector3(Lighter.InHandScale, Lighter.InHandScale, -Lighter.InHandScale);
             Dress(thing, carriedPieces);
         }
 
@@ -138,14 +142,17 @@ namespace Haunted.Game
         /// <summary>
         /// Holds the tool you work with (GDD 26.18), until it is destroyed: drawn and lit as the torch,
         /// in this camera's space. hand: where your other hand grips it, in its own space, or null.
+        /// Returns the hand, to move its fingers (null: a character without one).
         /// </summary>
-        public void Work(Transform tool, Vector3? hand)
+        public RiggedHand Work(Transform tool, Vector3? hand)
         {
             working = tool;
             workingPieces.Clear();
-            if (hand.HasValue) AddHand(tool, hand.Value);
+            var fingers = hand.HasValue ? RiggedHand.Make(wearing, model, tool) : null;
+            if (hand.HasValue && fingers == null) AddHand(tool, hand.Value);
             tool.SetParent(root, false);
             Dress(tool.gameObject, workingPieces);
+            return fingers;
         }
 
         /// <summary>Your other hand closed round a thing: your character's own torch hand, mirrored.</summary>
@@ -324,7 +331,14 @@ namespace Haunted.Game
             // given as the sRGB of the strength it should be.
             shown.intensity = Mathf.LinearToGammaSpace(StudioIntensity * lamps);
             shOne[0] = studioRead ? studioLight * (StudioIntensity * lamps) + fill : fill;
-            if (carried != null) carried.localPosition = carryAt + sway;
+            if (carried != null)
+            {
+                // It comes up into view, and drags a little behind your turns, as the torch does.
+                raise = working != null ? 0 : Mathf.Min(1, raise + dt / RaiseSec);
+                float low = (1 - raise) * (1 - raise);
+                carried.localPosition = carryAt + sway + Vector3.down * (low * RaiseM);
+                carried.localRotation = Quaternion.Euler(-lagPitch * Mathf.Rad2Deg + low * RaiseTipDeg, -lagYaw * Mathf.Rad2Deg, 0);
+            }
             if (carried != null) carried.gameObject.SetActive(working == null);
             foreach (var list in new[] { carriedPieces, workingPieces })
             foreach (var r in list)

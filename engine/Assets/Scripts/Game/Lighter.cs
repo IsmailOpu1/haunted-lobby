@@ -169,6 +169,9 @@ namespace Haunted.Game
             return null;
         }
 
+        /// <summary>In the hand: drawn bigger, its front to you and the wheel by the thumb, as build_rigged_hand.py grips it (mirrored with the hand).</summary>
+        public void InHand() { Root.localScale = new Vector3(InHandScale, InHandScale, -InHandScale); }
+
         public void Strike() { spinLeft = SpinDeg; }
 
         /// <summary>Moves the lid and the wheel on their way.</summary>

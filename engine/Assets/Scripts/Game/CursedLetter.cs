@@ -72,7 +72,9 @@ namespace Haunted.Game
         bool fireShown;
         /// <summary>How far the fire in the grate has taken hold, 0 to 1.</summary>
         public float Fire { get { return fireLevel; } }
-        bool done, touched;
+        bool done, touched, alight;
+        /// <summary>How it hangs when nobody works on it: half done, it stays so.</summary>
+        float restHeat, restBurned;
         double lastBurned, burntAt = double.NegativeInfinity;
         /// <summary>You burned it: it stays gone this long while the server's word comes.</summary>
         const double WordSec = 2;
@@ -133,9 +135,19 @@ namespace Haunted.Game
             return Mathf.Max(0.002f, d + rough * Mathf.Clamp01(d * 4));
         }
 
-        /// <summary>sway: sideways (m). heat and burned: 0 to 1. Once each frame while someone burns it.</summary>
-        public void Set(double sway, double heat, double burned)
+        /// <summary>How it hangs from now on while nobody works on it, 0 to 1.</summary>
+        public void Rest(double heat, double burned)
         {
+            if (restHeat == (float)heat && restBurned == (float)burned) return;
+            restHeat = (float)heat;
+            restBurned = (float)burned;
+            touched = true;
+        }
+
+        /// <summary>sway: sideways (m). heat and burned: 0 to 1. Once each frame while someone burns it. burning: the paper is alight.</summary>
+        public void Set(double sway, double heat, double burned, bool burning = true)
+        {
+            alight = burning;
             double time = Time.timeAsDouble;
             touched = true;
             if (burned >= 1 && lastBurned < 1) burntAt = time;
@@ -156,7 +168,7 @@ namespace Haunted.Game
             sheet.gameObject.SetActive(shown);
             float front = b <= 0 ? -1 : b < DropAt ? b / DropAt * FrontAtDrop : FrontAtDrop + drop * (1.25f - FrontAtDrop);
             if (shown) Build(front, h, b, (float)time);
-            PlaceFlames(front, b, shown && b > 0, time);
+            PlaceFlames(front, b, shown && b > 0 && alight, time);
         }
 
         void Build(float front, float heat, float burned, float time)
@@ -181,7 +193,7 @@ namespace Haunted.Game
                     var dy = grid[Mathf.Min(Rows, r + 1) * (Cols + 1) + c].P - grid[Mathf.Max(0, r - 1) * (Cols + 1) + c].P;
                     grid[r * (Cols + 1) + c].N = Vector3.Cross(dy, dx).normalized;
                 }
-            float emberTo = burned > 0 ? front + EmberBand : -1;
+            float emberTo = burned > 0 && alight ? front + EmberBand : -1;
             float blackTo = burned > 0 ? front + BlackBand + HeatBlack * Mathf.Clamp01(1 - burned * 6) : heat > 0.35f ? HeatBlack * (heat - 0.35f) / 0.65f : -1;
             float brownTo = burned > 0 ? Mathf.Max(front + BrownBand, HeatBrown) : HeatBrown * Mathf.Sqrt(heat);
             if (burned <= 0 && heat <= 0.001f) brownTo = -1;
@@ -294,7 +306,7 @@ namespace Haunted.Game
             if (!burnt && Time.timeAsDouble - burntAt < WordSec) return false;
             if (burnt == done && !touched) return true;
             done = burnt;
-            Set(0, 0, burnt ? 1 : 0);
+            Set(0, burnt ? 0 : restHeat, burnt ? 1 : restBurned, false);
             burntAt = double.NegativeInfinity;
             touched = false;
             return true;

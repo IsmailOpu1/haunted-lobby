@@ -53,6 +53,10 @@ namespace Haunted.Game
         public virtual bool HandsShown { get { return false; } }
         /// <summary>The button has done its work: the view turns again even if it is still held.</summary>
         public virtual bool LetsGo { get { return false; } }
+        /// <summary>You stopped, done or not: what is kept is put by here.</summary>
+        public virtual void Leave() { }
+        /// <summary>How it looks to friends (the server's taskLook), or null.</summary>
+        public virtual Dictionary<string, object> Look { get { return null; } }
 
         protected static readonly System.Random Dice = new System.Random();
         protected static double Random() { return Dice.NextDouble(); }
@@ -253,28 +257,31 @@ namespace Haunted.Game
         const float RaiseSec = 0.45f, LowerM = 0.26f, StrikeSec = 0.16f, StrikeM = 0.012f;
         const float LeanPerRad = 0.16f, LightIntensity = 0.5f, LightRangeM = 3.2f, HandLight = 0.06f, HandLightRangeM = 0.7f;
         /// <summary>The lighter turned a little, so its side and the wheel are seen.</summary>
-        const float YawDeg = -24;
+        const float YawDeg = -14;
+        /// <summary>The thumb's moves: to the wheel once the lid is open, down past it, back up; and off it once the flame is safe.</summary>
+        const float LidSec = 0.1f, ToWheelSec = 0.22f, PushSec = 0.07f, BackSec = 0.24f, OffSec = 0.45f;
         public readonly LetterModel model;
         public readonly LighterLogic logic;
         readonly CursedLetter letter;
         readonly Lighter lighter;
         readonly Flame flame;
         readonly Light worldLight, handLight;
-        float raised, level, strike = 1, lean, lastYaw;
+        readonly RiggedHand hand;
+        float openFor, raised, level, strike = 1, lean, lastYaw;
         int strikes;
-        bool yawKnown;
+        bool yawKnown, struckOnce;
         public override string Hint { get { return logic.Caught ? "It burns." : "Hold the mouse button and flick down to strike the lighter. Keep its flame just under the swaying letter until it catches. Turn slowly, or it goes out."; } }
         public LighterLetterTask(LetterModel m, HandsEvents e)
         {
             model = m;
             letter = m.Fancy();
-            logic = new LighterLogic(e.Play, Random);
+            logic = m.Kept ?? new LighterLogic(e.Play, Random);
+            strikes = logic.Strikes;
             Tool = new GameObject("Lighter in hand").transform;
             lighter = new Lighter(Tool);
-            lighter.Root.localRotation = Quaternion.Euler(0, YawDeg, 0);
-            lighter.Root.localScale = Vector3.one * Lighter.InHandScale;
+            lighter.InHand();
             flame = new Flame(Tool, FlameWideM, FlameM, 0.4f);
-            if (e.Held != null) e.Held.Work(Tool, new Vector3(0, -0.012f, 0));
+            if (e.Held != null) hand = e.Held.Work(Tool, new Vector3(0, -0.012f, 0));
             worldLight = MakeLight(LightIntensity, LightRangeM, 1);
             handLight = MakeLight(HandLight, HandLightRangeM, HeldTorch.LightLayer);
         }
@@ -295,6 +302,16 @@ namespace Haunted.Game
 
         public override bool Done { get { return logic.Done; } }
         public override bool HandsShown { get { return true; } }
+        public override Dictionary<string, object> Look
+        {
+            get { return new Dictionary<string, object> { { "lit", logic.Lit }, { "heat", logic.HeatShare }, { "burned", logic.BurnedShare }, { "sway", logic.Sway } }; }
+        }
+        public override void Leave()
+        {
+            logic.Left();
+            model.Kept = logic;
+            letter.Rest(logic.HeatShare, logic.BurnedShare);
+        }
         public override bool LetsGo { get { return logic.Settled || logic.Caught; } }
         /// <summary>The flame is at the letter's lower edge: just under it, or licking up its foot.</summary>
         bool Under(Ray ray)
@@ -308,8 +325,8 @@ namespace Haunted.Game
             float dt = (float)f.Dt;
             double now = Time.timeAsDouble;
             logic.Update(f.Dt, Under(f.Ray), f.Holding, f.DragY, f.LookSpeed);
-            letter.Set(logic.Sway, logic.HeatShare, logic.BurnedShare);
-            if (logic.Strikes != strikes) { strikes = logic.Strikes; strike = 0; lighter.Strike(); }
+            letter.Set(logic.Sway, logic.HeatShare, logic.BurnedShare, logic.Caught);
+            if (logic.Strikes != strikes) { strikes = logic.Strikes; strike = 0; struckOnce = true; lighter.Strike(); }
             lighter.Update(dt, logic.Open);
             raised = Mathf.MoveTowards(raised, logic.Caught ? 0 : 1, dt / RaiseSec);
             strike = Mathf.Min(1, strike + dt / StrikeSec);
@@ -321,13 +338,25 @@ namespace Haunted.Game
             yawKnown = true;
             lean += (Mathf.Clamp(-turned * LeanPerRad, -0.6f, 0.6f) - lean) * Mathf.Min(1, dt * 9);
             float ease = raised * raised * (3 - 2 * raised), jolt = Mathf.Sin(strike * Mathf.PI);
-            var wick = lighter.Root.localRotation * lighter.Wick.localPosition * Lighter.InHandScale;
+            openFor = logic.Open ? openFor + dt : 0;
+            if (hand != null)
+            {
+                if (!logic.Open || logic.Settled) hand.To("hold", OffSec);
+                else if (strike < 1) hand.To("struck", PushSec);
+                else if (openFor > LidSec) hand.To("wheel", struckOnce ? BackSec : ToWheelSec);
+                hand.Update(dt);
+            }
+            var turn = Quaternion.Euler(jolt * 5 + (1 - ease) * 25, YawDeg, 0);
+            var tip = Tool.InverseTransformPoint(lighter.Wick.position);
+            var wick = turn * tip;
             Tool.localPosition = new Vector3(-wick.x, -wick.y - FlameM * 0.85f - jolt * StrikeM - (1 - ease) * LowerM, DepthM) + new Vector3(Mathf.Sin((float)(now % 600) * 1.1f) * 0.0012f, 0, 0);
-            Tool.localRotation = Quaternion.Euler(jolt * 5 + (1 - ease) * 25, 0, 0);
-            flame.At.localPosition = new Vector3(wick.x, wick.y, wick.z);
+            Tool.localRotation = turn;
+            flame.At.localPosition = tip;
+            // The flame stands straight up and faces you, however the lighter is held.
+            flame.At.localRotation = Quaternion.Inverse(turn);
             flame.Set(level, now, lean);
-            worldLight.transform.localPosition = wick + new Vector3(0, FlameM * 0.6f, -0.01f);
-            handLight.transform.localPosition = wick + new Vector3(0.01f, FlameM * 1.4f, -0.09f);
+            worldLight.transform.localPosition = tip + new Vector3(0, FlameM * 0.6f, -0.01f);
+            handLight.transform.localPosition = tip + new Vector3(0.01f, FlameM * 1.4f, -0.09f);
             float flicker = Options.Photosensitive ? 1 : 1 + 0.05f * Mathf.Sin((float)(now % 600) * 11) + 0.03f * Mathf.Sin((float)(now % 600) * 23);
             worldLight.intensity = LightIntensity * level * flicker;
             handLight.intensity = HandLight * level * flicker;
@@ -682,6 +711,7 @@ namespace Haunted.Game
         /// <summary>The mouse button is down: the hands get the mouse, not the view.</summary>
         public bool Grabbing { get { return task != null && holding; } }
         public bool LetsGo { get { return task != null && task.LetsGo; } }
+        public Dictionary<string, object> Look { get { return task != null ? task.Look : null; } }
         public string Hint { get { return task != null ? task.Hint : null; } }
         /// <summary>You work with a tool in your hand: the hands stay drawn.</summary>
         public bool HandsShown { get { return task != null && task.HandsShown; } }
@@ -699,6 +729,7 @@ namespace Haunted.Game
         public void Stop()
         {
             if (task == null) return;
+            task.Leave();
             if (task.Tool != null) UnityEngine.Object.Destroy(task.Tool.gameObject);
             SetGlow(null);
             task = null;
