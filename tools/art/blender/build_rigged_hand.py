@@ -139,8 +139,8 @@ tdir = unit(HEAD["RightHandThumb4"] - HEAD["RightHandThumb2"])
 FLEX["Thumb"] = unit(np.cross(tdir, unit(HEAD["RightHandPinky1"] + pal * 0.03 - HEAD["RightHandThumb3"])))
 RAD = math.pi / 180
 # The wrist (tilt, bend); each finger's knuckle, middle and end joints and spread; the thumb's root (3), middle, end.
-LOW = np.array([-25, -35] + [0, 0, 0, -10] * 4 + [-50, -50, -50, -15, -10]) * RAD
-HIGH = np.array([25, 35] + [85, 105, 70, 10] * 4 + [50, 50, 50, 60, 70]) * RAD
+LOW = np.array([-8, -25] + [0, 0, 0, -10] * 4 + [-50, -50, -50, -15, -10]) * RAD
+HIGH = np.array([8, 25] + [85, 105, 70, 10] * 4 + [50, 50, 50, 60, 70]) * RAD
 LOW[17], HIGH[17] = -22 * RAD, 22 * RAD  # the little finger spreads the most
 
 
@@ -259,7 +259,7 @@ def self_cost(G, thumb_only=False):
     return c
 
 
-FOREARM = unit(np.array([-0.62, 0.42, -0.66]))  # back out of the screen's corner
+FOREARM = unit(np.array([-0.72, 0.52, -0.46]))  # back out of the screen's corner
 SPOTS = {"Index": ([W / 2, -0.001, 0.0235], 1), "Middle": ([W / 2, -0.001, 0.007], 1), "Ring": ([W / 2 - 0.006, 0, -0.001], 0.6)}
 THUMB_HOLD = np.array([-0.001, D / 2, 0.036])
 
@@ -273,7 +273,8 @@ def tidy(q):
         if i:
             b = q[4 * i - 2:4 * i + 2] / RAD
             c += ((a[:2] - b[:2] - 5) ** 2).sum() / 15 ** 2
-    c += ((q[:2] / RAD / 14) ** 2).sum()
+    # A straight wrist: bent sideways it looks broken (owner, 2026-11-30).
+    c += (q[0] / RAD / 3) ** 2 + (q[1] / RAD / 8) ** 2
     return c + ((q[18:21] / RAD / 22) ** 2).sum() + ((q[21:23] / RAD - 22) ** 2).sum() / 25 ** 2
 
 

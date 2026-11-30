@@ -346,7 +346,7 @@ namespace Haunted.Game
                 else if (openFor > LidSec) hand.To("wheel", struckOnce ? BackSec : ToWheelSec);
                 hand.Update(dt);
             }
-            var turn = Quaternion.Euler(jolt * 5 + (1 - ease) * 25, YawDeg, 0);
+            var turn = Quaternion.Euler(jolt * 5 + (1 - ease) * 25, YawDeg, HeldTorch.LeanDeg);
             var tip = Tool.InverseTransformPoint(lighter.Wick.position);
             var wick = turn * tip;
             Tool.localPosition = new Vector3(-wick.x, -wick.y - FlameM * 0.85f - jolt * StrikeM - (1 - ease) * LowerM, DepthM) + new Vector3(Mathf.Sin((float)(now % 600) * 1.1f) * 0.0012f, 0, 0);

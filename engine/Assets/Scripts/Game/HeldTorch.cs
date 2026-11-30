@@ -106,7 +106,9 @@ namespace Haunted.Game
         static readonly Vector3 TorchGrip = new Vector3(0, 0, -0.057f);
         /// <summary>A thing you take in your hand comes up from below this fast, from this far down.</summary>
         const float RaiseSec = 0.32f, RaiseM = 0.2f, RaiseTipDeg = 22;
-        float raise = 1;
+        /// <summary>What you hold in that hand leans this far, so the arm comes up from below with a straight wrist (degrees).</summary>
+        public const float LeanDeg = 14;
+        float raise = 1, carryLean;
         Transform carried;
         Vector3 carryAt;
         readonly List<Renderer> carriedPieces = new List<Renderer>();
@@ -129,6 +131,7 @@ namespace Haunted.Game
             if (inHand && RiggedHand.Make(wearing, model, carried) == null) AddHand(carried, GripAt);
             raise = 0;
             carryAt = inHand ? CarryHandAt : CarryAt;
+            carryLean = inHand ? LeanDeg : 0;
             carried.SetParent(root, false);
             carried.localPosition = carryAt;
             carried.localScale = Vector3.one * (inHand ? 1 : CarryScale);
@@ -337,7 +340,7 @@ namespace Haunted.Game
                 raise = working != null ? 0 : Mathf.Min(1, raise + dt / RaiseSec);
                 float low = (1 - raise) * (1 - raise);
                 carried.localPosition = carryAt + sway + Vector3.down * (low * RaiseM);
-                carried.localRotation = Quaternion.Euler(-lagPitch * Mathf.Rad2Deg + low * RaiseTipDeg, -lagYaw * Mathf.Rad2Deg, 0);
+                carried.localRotation = Quaternion.Euler(-lagPitch * Mathf.Rad2Deg + low * RaiseTipDeg, -lagYaw * Mathf.Rad2Deg, carryLean);
             }
             if (carried != null) carried.gameObject.SetActive(working == null);
             foreach (var list in new[] { carriedPieces, workingPieces })
