@@ -207,6 +207,42 @@ describe("a task being tried (GDD 26.18)", () => {
     await leave();
   }, 20000);
 
+  it("the possessed's fake burning looks to a friend exactly as a real one", async () => {
+    const seen = async (possessed: boolean) => {
+      const { seats, server, sim, put, press, leave } = await night(4, { trialTasks: true, possessed });
+      const a = seats[0]!;
+      const b = seats[1]!;
+      // The dealt role is random otherwise: this one is whichever is wanted.
+      sim(a).role = possessed ? "possessed" : "investigator";
+      let looks: any[] = [];
+      b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));
+      server.items[0].owner = a.id;
+      put(a, letter);
+      put(b, { x: letter.x + 2, z: letter.z });
+      const shots: any[] = [];
+      const note = () => shots.push(looks.map((l) => ({ ...l, by: l.by === a.id ? "them" : l.by })));
+      press(a);
+      await waitFor(() => a.opened.length === 1);
+      a.room.send("taskLook", { lit: true, heat: 1, burned: 0.4, sway: 0.01 });
+      await waitFor(() => looks.length === 1);
+      note();
+      a.room.send("taskCancel");
+      await waitFor(() => looks[0]?.by === "");
+      note();
+      press(a);
+      await waitFor(() => a.opened.length === 2);
+      sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+      a.room.send("taskDone", { stationId: letter.id });
+      await waitFor(() => looks.length === 0);
+      await waitFor(() => sim(a).tasks[0].done);
+      shots.push(server.state.stations.get(letter.id).done);
+      expect(a.closed.at(-1)!.reason).toBe("done");
+      await leave();
+      return shots;
+    };
+    expect(await seen(true)).toEqual(await seen(false));
+  }, 30000);
+
   it("a dropped lighter goes back after a while, but never before someone's eyes", async () => {
     const { seats, server, put, leave } = await night(2, { trialTasks: true });
     const b = seats[1]!;
