@@ -57,7 +57,7 @@ namespace Haunted.Game
         /// <summary>2.5 m: at 1.6 m a wall or the clock a step away still glared (owner, 2026-11-10).</summary>
         const float NearM = 2.5f;
         /// <summary>It never dims below this, so the beam still reads as on.</summary>
-        const float Min = 0.2f;
+        public const float Min = 0.2f;
         const float RatePerSec = 6;
         const int EveryFrames = 3;
         const int ExactMaxTriangles = 2000;

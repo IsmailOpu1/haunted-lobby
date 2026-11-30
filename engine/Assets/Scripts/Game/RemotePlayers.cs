@@ -435,6 +435,8 @@ namespace Haunted.Game
                 break;
             }
             v.Torch.transform.rotation = v.Pose.Beam;
+            // An arm's length from what it lights, a beam is as dim as your own gets (BeamAdaptation).
+            v.Torch.intensity = Torch.Intensity * Mathf.Lerp(1, BeamAdaptation.Min, v.Pose.Working);
             v.Pose.PlaceEyes(v.Eyes.transform);
             Burn(v, job, camera, dt);
         }

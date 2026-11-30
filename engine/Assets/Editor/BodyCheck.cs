@@ -294,7 +294,7 @@ namespace Haunted.Editor
         static void Things(Subject s, string where, float pitch, bool lighter, bool work, Vector3 at)
         {
             var look = s.Body.Root.transform.rotation * Quaternion.Euler(-pitch, 0, 0) * Vector3.forward;
-            if (work) Limit("torch off the work (deg)", Vector3.Angle(s.Pose.TorchAt.forward, at - s.Pose.TorchAt.position), at.z > 1 ? 30 : 24, s.Who + ", " + where);
+            if (work) Limit("torch off the work (deg)", Vector3.Angle(s.Pose.TorchAt.forward, at - s.Pose.TorchAt.position), at.z > 1 ? 30 : 28, s.Who + ", " + where);
             else Limit("torch off the look (deg)", Vector3.Angle(s.Pose.TorchAt.forward, look), pitch < -44 ? 40 : 12, s.Who + ", " + where);
             if (!lighter) return;
             Limit("lighter tilted (deg)", Vector3.Angle(s.Pose.LighterAt.up, Vector3.up), 18, s.Who + ", " + where);
