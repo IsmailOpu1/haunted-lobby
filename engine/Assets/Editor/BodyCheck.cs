@@ -62,7 +62,7 @@ namespace Haunted.Editor
             worst[what] = (w.where == null || value > w.worst ? value : w.worst, w.count + (over ? 1 : 0), w.where == null || value > w.worst ? where : w.where);
             if (!over) return;
             fails++;
-            if (w.count < 45) Debug.Log("FAIL " + what + " " + F(value) + " (most " + F(max) + "): " + where);
+            if (w.count < 400) Debug.Log("FAIL " + what + " " + F(value) + " (most " + F(max) + "): " + where);
         }
 
         public static void Run()
@@ -381,6 +381,8 @@ namespace Haunted.Editor
         static void Inside(Subject s, string where, bool torch, bool lighter)
         {
             var corners = new List<Vector3>();
+            // Each piece by itself: where one ends.
+            var pieces = new List<(string, int)>();
             foreach (var r in s.Body.Root.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 if (baked == null) baked = new Mesh();
@@ -398,6 +400,7 @@ namespace Haunted.Editor
                 var t = baked.triangles;
                 for (int i = 0; i < t.Length; i += 3)
                     if (body[t[i]] && body[t[i + 1]] && body[t[i + 2]]) { corners.Add(v[t[i]]); corners.Add(v[t[i + 1]]); corners.Add(v[t[i + 2]]); }
+                pieces.Add((r.name, corners.Count));
             }
             // And what they wear: the satchel, the apron.
             foreach (var r in s.Body.Root.GetComponentsInChildren<MeshRenderer>())
@@ -406,6 +409,7 @@ namespace Haunted.Editor
                 var f = r.GetComponent<MeshFilter>().sharedMesh;
                 var v = f.vertices;
                 foreach (int i in f.triangles) corners.Add(r.transform.TransformPoint(v[i]));
+                pieces.Add((r.name, corners.Count));
             }
             var points = new List<(string, Vector3)>();
             foreach (var side in new[] { "Left", "Right" })
@@ -420,18 +424,22 @@ namespace Haunted.Editor
             string which = "";
             foreach (var (name, p) in points)
             {
-                double solid = 0;
-                for (int i = 0; i < corners.Count; i += 3)
+                int i = 0;
+                foreach (var (piece, end) in pieces)
                 {
-                    Vector3 a = corners[i] - p, b = corners[i + 1] - p, c = corners[i + 2] - p;
-                    float la = a.magnitude, lb = b.magnitude, lc = c.magnitude;
-                    float num = a.x * (b.y * c.z - b.z * c.y) + a.y * (b.z * c.x - b.x * c.z) + a.z * (b.x * c.y - b.y * c.x);
-                    float den = la * lb * lc + Vector3.Dot(a, b) * lc + Vector3.Dot(b, c) * la + Vector3.Dot(c, a) * lb;
-                    solid += 2 * System.Math.Atan2(num, den);
+                    double solid = 0;
+                    for (; i < end; i += 3)
+                    {
+                        Vector3 a = corners[i] - p, b = corners[i + 1] - p, c = corners[i + 2] - p;
+                        float la = a.magnitude, lb = b.magnitude, lc = c.magnitude;
+                        float num = a.x * (b.y * c.z - b.z * c.y) + a.y * (b.z * c.x - b.x * c.z) + a.z * (b.x * c.y - b.y * c.x);
+                        float den = la * lb * lc + Vector3.Dot(a, b) * lc + Vector3.Dot(b, c) * la + Vector3.Dot(c, a) * lb;
+                        solid += 2 * System.Math.Atan2(num, den);
+                    }
+                    if (System.Math.Abs(solid / (4 * System.Math.PI)) < 0.6) continue;
+                    inside++;
+                    which += " " + name + " in " + piece + ",";
                 }
-                if (System.Math.Abs(solid / (4 * System.Math.PI)) < 0.6) continue;
-                inside++;
-                which += " " + name + ",";
             }
             Limit("inside the body (points)", inside, 0, s.Who + ", " + where + ":" + which);
         }
