@@ -105,13 +105,14 @@ namespace Haunted.Game
 
         public bool FlashlightOn { set { flashlight.enabled = value; } }
 
-        /// <summary>Where the beam starts now, in the camera's space (the held torch's lens, HeldTorch), still aimed BeamAimM ahead.</summary>
+        /// <summary>Where the beam starts now, in the camera's space (the held torch's lens, HeldTorch), and what it is aimed at.</summary>
+        public Vector3 BeamTo = Vector3.forward * BeamAimM;
         public Vector3 BeamFrom
         {
             set
             {
                 flashlight.transform.localPosition = value;
-                flashlight.transform.localRotation = Quaternion.LookRotation(Vector3.forward * BeamAimM - value);
+                flashlight.transform.localRotation = Quaternion.LookRotation(BeamTo - value);
             }
         }
 

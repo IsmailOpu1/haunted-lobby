@@ -72,6 +72,7 @@ namespace Haunted.Game
             board.Rest();
             model.SetPiano(new PianoCard(), -1);
             if (hand != null) hand.Drop();
+            if (events.Held != null) events.Held.PointAt = null;
             if (events.Lean != null) events.Lean(null);
         }
 
@@ -120,6 +121,8 @@ namespace Haunted.Game
                 var r = board.Root;
                 events.Lean(r.TransformPoint(Shapes.P(PianoKeyboard.Along((board.Count - 1) / 2.0) + (key - (board.Count - 1) / 2.0) * PianoKeyboard.PitchM * EyeAlong, PianoKeyboard.TopY + EyeUpM, PianoKeyboard.PressZ + EyeOutM)));
             }
+            // A little past the finger: the hand is not in its own light's way.
+            if (events.Held != null) events.Held.PointAt = board.Root.TransformPoint(Shapes.P(PianoKeyboard.Along(key), PianoKeyboard.TopY, PianoKeyboard.PressZ - 0.03f));
             Hand(dt);
         }
 

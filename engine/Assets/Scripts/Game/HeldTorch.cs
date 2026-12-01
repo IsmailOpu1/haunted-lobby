@@ -79,6 +79,7 @@ namespace Haunted.Game
         {
             root = new GameObject("Held torch").transform;
             root.SetParent(camera, false);
+            eyes = camera;
             hold = new GameObject("Hold").transform;
             hold.SetParent(root, false);
             var b = new GameObject("Bounce");
@@ -355,6 +356,16 @@ namespace Haunted.Game
             if (lenses > 0) lensLocal = lensAt / lenses;
         }
 
+        /// <summary>At work over something low, the torch is held up beside you and pointed at it (the world; null: along the look).</summary>
+        public Vector3? PointAt;
+        /// <summary>What the beam is aimed at, in the camera's space.</summary>
+        public Vector3 BeamTo = new Vector3(0, 0, LocalPlayer.BeamAimM);
+        static readonly Vector3 PointHold = new Vector3(0.3f, -0.13f, 0.34f);
+        const float PointSec = 0.6f, PointPerSec = 8;
+        Vector3 pointTo = Vector3.forward;
+        float at;
+        Transform eyes;
+
         /// <summary>
         /// Follows the view with sway and lag; returns where the beam starts in the camera's space.
         /// yaw and pitch are the view's (the sim's, three's sense); show: drawn at all; on: the
@@ -394,9 +405,18 @@ namespace Haunted.Game
             lagPitch *= back;
 
             root.gameObject.SetActive(show);
-            hold.localPosition = Hold + sway;
+            at = Mathf.MoveTowards(at, PointAt.HasValue ? 1 : 0, dt / PointSec);
+            float pointed = at * at * (3 - 2 * at);
+            hold.localPosition = Vector3.Lerp(Hold, PointHold, pointed) + sway;
             // three's yaw and pitch turn the other way in Unity's mirrored space.
             hold.localRotation = Quaternion.Euler(-(HoldPitchRad + lagPitch) * Mathf.Rad2Deg, -(HoldYawRad + lagYaw) * Mathf.Rad2Deg, 0);
+            if (PointAt.HasValue && eyes != null)
+            {
+                var to = eyes.InverseTransformPoint(PointAt.Value);
+                pointTo = at <= dt / PointSec ? to : Vector3.Lerp(pointTo, to, 1 - Mathf.Exp(-PointPerSec * dt));
+            }
+            if (pointed > 0) hold.localRotation = Quaternion.Slerp(hold.localRotation, Quaternion.LookRotation(pointTo - hold.localPosition) * Quaternion.Euler(-lagPitch * Mathf.Rad2Deg, -lagYaw * Mathf.Rad2Deg, 0), pointed);
+            BeamTo = Vector3.Lerp(new Vector3(0, 0, LocalPlayer.BeamAimM), pointTo, pointed);
 
             float glow = on ? brightness : 0;
             var g = Shapes.Hex(LensGlow).linear * (LensGlowIntensity * glow);

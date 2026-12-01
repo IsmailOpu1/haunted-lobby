@@ -1575,6 +1575,7 @@ namespace Haunted.Game
                 var mine = night.Me;
                 if (mine != null) held.Wear(heldTest ?? Cast(mine.name, mine.character));
                 held.Fill(fillSky, fillGround);
+                me.BeamTo = held.BeamTo;
                 me.BeamFrom = held.Update(Time.deltaTime, me.Camera.transform.position, me.Yaw, me.Pitch,
                     (mine == null || mine.health != "dead") && (!hands.Active || hands.HandsShown) && !hud.CameraRaised, flashlightWas, flicker, dressed != null ? dressed.Power : 1);
                 if (night.End != null || (night.Me != null && night.Me.health != "alive")) CloseWheel(false);
