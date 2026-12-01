@@ -2039,35 +2039,37 @@
       "visible": true,
       "noisy": false,
       "trial": {
-        "item": "lighter",
-        "missing": "You need something to light it with.",
-        "places": [
-          {
-            "x": -20.15,
-            "z": 12.06,
-            "heightM": 0.83
-          },
-          {
-            "x": 1.98,
-            "z": 2.42,
-            "heightM": 0.55
-          },
-          {
-            "x": -11.1,
-            "z": -6.4,
-            "heightM": 0.45
-          },
-          {
-            "x": -22.18,
-            "z": -11.45,
-            "heightM": 0.76
-          },
-          {
-            "x": 16.42,
-            "z": -18.5,
-            "heightM": 0.85
-          }
-        ]
+        "errand": {
+          "item": "lighter",
+          "missing": "You need something to light it with.",
+          "places": [
+            {
+              "x": -20.15,
+              "z": 12.06,
+              "heightM": 0.83
+            },
+            {
+              "x": 1.98,
+              "z": 2.42,
+              "heightM": 0.55
+            },
+            {
+              "x": -11.1,
+              "z": -6.4,
+              "heightM": 0.45
+            },
+            {
+              "x": -22.18,
+              "z": -11.45,
+              "heightM": 0.76
+            },
+            {
+              "x": 16.42,
+              "z": -18.5,
+              "heightM": 0.85
+            }
+          ]
+        }
       }
     },
     {
@@ -2138,7 +2140,8 @@
       "x": 99.3,
       "z": 12,
       "visible": false,
-      "noisy": false
+      "noisy": false,
+      "trial": {}
     },
     {
       "id": "task-cradle",
