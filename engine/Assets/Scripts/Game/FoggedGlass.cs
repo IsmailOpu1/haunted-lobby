@@ -11,6 +11,7 @@ namespace Haunted.Game
     /// </summary>
     public class FoggedGlass
     {
+        const float DropAlpha = 0.16f;
         const float FogAlpha = 0.97f, FilmAlpha = 0.035f, TrailClear = 0.75f, RedrawSec = 1 / 30f, FollowPerSec = 9, NearShade = 0.65f, MistPerSec = 0.12f;
         const int MostDrops = 10;
         const float DropEveryM = 0.11f, DropR = 0.0022f, DropMps = 0.11f;
@@ -65,16 +66,18 @@ namespace Haunted.Game
             Mirror.sharedMaterial.mainTextureScale = new Vector2(-1, 1);
             Mirror.sharedMaterial.mainTextureOffset = new Vector2(1, 0);
             Mirror.enabled = false;
-            var water = new Material(Resources.Load<Material>("Materials/SpecularGlow"));
-            water.SetColor("_BaseColor", Hex(0x3a4246));
-            water.SetColor("_SpecColor", Hex(0x8a949a));
-            water.SetFloat("_Smoothness", 0.8f);
+            // Clear water, lit as the fog is: what is behind shows through it.
+            var water = Mat(Color.white, Look.Clear, 1);
+            water.SetColor("_BaseColor", new Color(0.8f, 0.85f, 0.88f, DropAlpha));
+            water.SetFloat("_Smoothness", 0.9f);
             for (int i = 0; i < MostDrops; i++)
             {
                 var d = Sphere(glass, DropR, water);
                 d.name = "Drop";
                 d.layer = HauntedHeld.LabelLayer;
-                d.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var seen = d.GetComponent<MeshRenderer>();
+                seen.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                seen.renderingLayerMask |= HeldTorch.LightLayer;
                 d.SetActive(false);
                 drops[i] = new Drop { At = d.transform };
             }

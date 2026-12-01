@@ -43,13 +43,18 @@ namespace Haunted.Game
                     if (worn[i] == null || !HeldTorch.Untinted(worn[i], out var color)) continue;
                     worn[i] = new Material(worn[i]);
                     worn[i].SetColor(BaseColorFactor, color);
+                    // Dull: a light from behind the glass makes no streaks of shine along the sleeve.
+                    worn[i].SetFloat(RoughnessFactor, 1);
+                    worn[i].SetFloat(MetallicFactor, 0);
+                    worn[i].SetFloat(NormalScale, 0.35f);
                     own.Add(worn[i]);
                 }
                 r.sharedMaterials = worn;
             }
         }
 
-        static readonly int BaseColorFactor = Shader.PropertyToID("baseColorFactor");
+        static readonly int BaseColorFactor = Shader.PropertyToID("baseColorFactor"), RoughnessFactor = Shader.PropertyToID("roughnessFactor"),
+            MetallicFactor = Shader.PropertyToID("metallicFactor"), NormalScale = Shader.PropertyToID("normalTexture_scale");
 
         /// <summary>Its own colours are thrown away with it.</summary>
         public void Drop()
