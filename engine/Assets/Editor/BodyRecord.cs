@@ -91,6 +91,8 @@ namespace Haunted.Editor
             Clip(s, "idle", 0.2f);
             foreach (var t in s.Things.Values) t.SetActive(false);
             recording.Frame("plain", 0);
+            WipeMoves(s);
+            if (Arg("-wipe") != null) { recording.Done(); recording = null; return; }
             Gestures(s);
             var none = Want(s, 0, true, false);
             Play(s, "works at the letter", "crouch-idle", 5, Holding(s, "lighter", -25), () => { }, 9999, (t, w) =>

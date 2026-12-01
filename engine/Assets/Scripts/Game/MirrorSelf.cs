@@ -17,7 +17,7 @@ namespace Haunted.Game
         /// <summary>Your body is drawn only for this camera: the main one leaves this layer out, as it does the studio.</summary>
         const int Layer = HauntedHeld.StudioLayer;
         const int HighTall = 900, LowTall = 450;
-        const float FarM = 9, OffGlassM = 0.015f, HandBackM = 0.012f, StandM = 0.5f, SideShare = 0.75f, HeightM = 1.8f;
+        const float FarM = 9, OffGlassM = 0.015f, StandM = 0.5f, SideShare = 0.75f, HeightM = 1.8f;
         /// <summary>Your torch, come back off the glass onto you.</summary>
         const float BackLight = 1.9f, BackM = 0.6f, BackRangeM = 3.6f, BackAngle = 95, AwayLight = 0.16f;
         const float UnderLight = 0.08f, LungeBack = 0.07f, LungeHeadM = 0.25f, FaceLight = 0.28f, LungeLeanDeg = 36, FaceUpM = 0.09f, FacePerSec = 26, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f, PalmSide = -0.19f, StepM = 0.1f;
@@ -152,7 +152,7 @@ namespace Haunted.Game
             wanted = new BodyPose.Wanted
             {
                 Up = true, Torch = true, TorchOn = lit > 0.05f, Thing = "", Pour = -1, PitchDeg = Mathf.Clamp(pitchDeg, -25, 12),
-                Facing = Quaternion.LookRotation(-front), Wipe = true, Pressed = wiping, At = palm + front * HandBackM, Pane = front, Exact = true,
+                Facing = Quaternion.LookRotation(-front), Wipe = true, Pressed = wiping, At = palm, Pane = front, Exact = true,
             };
             float shift = 0, up = 0;
             if (Wrong) Wrongly(eye, dt, ref shift, ref up);
@@ -191,7 +191,7 @@ namespace Haunted.Game
             if (t < still) return;
             // Its hand leaves yours and comes to the glass before your face.
             float reach = Ease((t - still) / (press * 0.6f));
-            var spot = glass.position - glass.up * 0.03f + glass.right * PalmSide - glass.forward * HandBackM;
+            var spot = glass.position - glass.up * 0.03f + glass.right * PalmSide;
             wanted.At = Vector3.Lerp(frozen.At, spot, reach);
             wanted.Pressed = true;
             shift = StepM * reach;

@@ -99,12 +99,15 @@ namespace Haunted.Editor
                 {
                     var s = MakeSubject(c.id, low);
                     if (Arg("-record") != null) { if (low == (Arg("-record") == "low")) Record(s); Object.DestroyImmediate(s.Body.Root); continue; }
+                    // Only the mirror, for a quick look.
+                    if (Arg("-wipe") != null) { Wiping(s); Object.DestroyImmediate(s.Body.Root); done++; continue; }
                     Trust(s);
                     Transfer(s);
                     Still(s);
                     Moving(s);
                     TrustHands(s);
                     Hands(s);
+                    Wiping(s);
                     if (pictures && !low) Pictures(s);
                     Object.DestroyImmediate(s.Body.Root);
                     done++;

@@ -116,7 +116,7 @@ namespace Haunted.Game
         public float OnPane { get { return wipe >= 1 ? Ease(press) : 0; } }
         float wipe, press;
         Vector3 pane = Vector3.forward;
-        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f, AlongPane = 0.66f, WipeLowM = 0.12f, WipeLowLeanDeg = 70, WipeInDeg = 30, WipeTurnDeg = 70;
+        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f, AlongPane = 0.66f, WipeLowM = 0.12f, WipeLowLeanDeg = 70, PalmOnM = 0.012f, WipeInDeg = 30, WipeTurnDeg = 70;
         /// <summary>How far the palm is turned on the pane: 0 fingers up, more than 0 toward the other hand (degrees).</summary>
         public float PalmTurn { get; private set; }
         static float WipeTurn(float roll) { return WipeInDeg + WipeTurnDeg * Mathf.Sin(roll * Mathf.Deg2Rad); }
@@ -605,7 +605,7 @@ namespace Haunted.Game
                 if (wipe > 0)
                 {
                     float there = Hand.Share > 0 ? Ease(wipe) : 1;
-                    point = Vector3.Lerp(point, at + pane * (PalmOffM * (1 - Ease(press))), there);
+                    point = Vector3.Lerp(point, at + pane * (PalmOnM + PalmOffM * (1 - Ease(press))), there);
                     tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(Vector3.up, pane), there);
                     // Its fingers point up, or toward the other hand where it wipes low: never down.
                     upright = there;
