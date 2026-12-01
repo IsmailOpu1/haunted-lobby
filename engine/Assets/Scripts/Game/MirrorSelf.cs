@@ -17,9 +17,9 @@ namespace Haunted.Game
         /// <summary>Your body is drawn only for this camera: the main one leaves this layer out, as it does the studio.</summary>
         const int Layer = HauntedHeld.StudioLayer;
         const int HighTall = 900, LowTall = 450;
-        const float FarM = 9, OffGlassM = 0.002f, StandM = 0.5f, SideShare = 0.75f, HeightM = 1.8f;
+        const float FarM = 9, OffGlassM = 0.015f, HandBackM = 0.012f, StandM = 0.5f, SideShare = 0.75f, HeightM = 1.8f;
         /// <summary>Your torch, come back off the glass onto you.</summary>
-        const float BackLight = 2.6f, BackM = 0.6f, BackRangeM = 3.6f, BackAngle = 95, AwayLight = 0.16f;
+        const float BackLight = 1.9f, BackM = 0.6f, BackRangeM = 3.6f, BackAngle = 95, AwayLight = 0.16f;
         const float UnderLight = 0.08f, LungeBack = 0.3f, LungeHeadM = 0.2f, FaceLight = 0.1f, LungeLeanDeg = 36, FaceUpM = 0.09f, FacePerSec = 26, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f, PalmSide = -0.19f, StepM = 0.1f;
         /// <summary>The camera that takes the reflection: the picture's last touches are the main view's to make (HauntedPost, HauntedAO).</summary>
         public static Camera Taking;
@@ -154,7 +154,7 @@ namespace Haunted.Game
             wanted = new BodyPose.Wanted
             {
                 Up = true, Torch = true, TorchOn = lit > 0.05f, Thing = "", Pour = -1, PitchDeg = Mathf.Clamp(pitchDeg, -25, 12),
-                Facing = Quaternion.LookRotation(-front), Wipe = true, Pressed = wiping, At = palm, Pane = front, Exact = true,
+                Facing = Quaternion.LookRotation(-front), Wipe = true, Pressed = wiping, At = palm + front * HandBackM, Pane = front, Exact = true,
             };
             float shift = 0, up = 0;
             if (Wrong) Wrongly(eye, dt, ref shift, ref up);
@@ -177,7 +177,7 @@ namespace Haunted.Game
             fog.Mirror.enabled = true;
             back.transform.SetPositionAndRotation(glass.position - front * BackM + Vector3.up * 0.05f, Quaternion.LookRotation(front + Vector3.down * 0.05f));
             back.intensity = Mathf.Lerp(AwayLight, BackLight, lit) * (1 - dark) * (Wrong ? Mathf.Lerp(0.7f, LungeBack, lunging) : 1);
-            under.transform.position = head != null ? head.position - Vector3.up * 0.3f + root.forward * 0.2f : root.position + Vector3.up * 1.2f + root.forward * 0.2f;
+            under.transform.position = head != null ? head.position - Vector3.up * 0.28f + root.forward * 0.36f : root.position + Vector3.up * 1.2f + root.forward * 0.2f;
         }
 
         /// <summary>The three parts: still, the palm, the lunge.</summary>
@@ -193,7 +193,7 @@ namespace Haunted.Game
             if (t < still) return;
             // Its hand leaves yours and comes to the glass before your face.
             float reach = Ease((t - still) / (press * 0.6f));
-            var spot = glass.position - glass.up * 0.03f + glass.right * PalmSide;
+            var spot = glass.position - glass.up * 0.03f + glass.right * PalmSide - glass.forward * HandBackM;
             wanted.At = Vector3.Lerp(frozen.At, spot, reach);
             wanted.Pressed = true;
             shift = StepM * reach;
