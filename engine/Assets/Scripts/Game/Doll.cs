@@ -15,6 +15,7 @@ namespace Haunted.Game
         readonly Quaternion rest;
         double unseenSince = -1, nextRock = -1, rockFrom = -99;
         int swings;
+        bool turned;
 
         /// <summary>How far the cradle is swung over by itself now (radians).</summary>
         public double Sway { get; private set; }
@@ -43,9 +44,14 @@ namespace Haunted.Game
         {
             var c = Json.Obj(scares.Config, "doll");
             float away = Vector3.Distance(eyes.transform.position, head.position);
-            if (away < F(c, "seenM") && InView(eyes)) unseenSince = -1;
+            if (away < F(c, "seenM") && InView(eyes)) { unseenSince = -1; turned = false; }
             else if (unseenSince < 0) unseenSince = now;
-            else if (may && Scares.On && now - unseenSince > F(c, "turnAfterSec")) Face(eyes.transform.position, F(c, "headTurnDeg"), F(c, "headUpDeg"));
+            else if (may && Scares.On && now - unseenSince > F(c, "turnAfterSec"))
+            {
+                if (!turned) Debug.Log("The doll turns");
+                turned = true;
+                Face(eyes.transform.position, F(c, "headTurnDeg"), F(c, "headUpDeg"));
+            }
             Rock(now, c, may && !busy && away < F(c, "rockNearM"), house, scares);
         }
 

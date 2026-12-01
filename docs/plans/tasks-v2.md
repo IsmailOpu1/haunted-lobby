@@ -288,7 +288,7 @@ made on the right hand and mirrored, and the first-person hand sits where the sc
 - Left: the relic is still a plain block (older item, the ancient relics); B3 comes with T5 and T14; the Low copy of the mechanic keeps its trouser top; in the game the flinch was seen at a flash, the hunt and the slammed door (same movement) only in the body checker.
 - Taking from a table and from high up was seen only in the checker's pictures; the game's try-it copy shows the floor. Two limits are loosened for one character each: the photographer's forearm out to the side (18 instead of 12 degrees: a broad body) and the priest's raised camera (5 degrees more).
 - 8 players in the Library: about 75 frames a second, as before M2.
-- Every movement was recorded from the game and measured on the real meshes in Blender, High and Low (`tools/art/blender/check_movements.py`, 2026-12-01). Before: about 150 places deeper than 10 mm, up to 57. Arms now keep out of the body and the thighs (`BodyShape.cs`). After, on High: 65 places, up to 37 mm, all forearms by the elbow against the side or a thigh; about ten were looked at and look natural. On Low 30, some of them hands; the nurse's 60 mm reading and the detective's hand show nothing wrong in the picture (the Low meshes are open there). Left: the hand starts fast (about 6 cm in a thirtieth of a second) when taking a relic from the floor (priest, journalist, caretaker).
+- Every movement was recorded from the game and measured on the real meshes in Blender, High and Low (`tools/art/blender/check_movements.py`, 2026-12-01). Before: about 150 places deeper than 10 mm, up to 57. Arms now keep out of the body and the thighs (`BodyShape.cs`). After, on High: 65 places, up to 37 mm, all forearms by the elbow against the side or a thigh; about fifteen pictures over most kinds of movement were looked at and look natural. On Low 30, some of them hands; the nurse's 60 mm reading and the detective's hand show nothing wrong in the picture (the Low meshes are open there). A stiffer setting earlier the same night measured only 15 places, 28 mm; it was given up because it pushed forearms out to the side and the torch off the look, past the limits kept since the owner's note on the elbow. The hand no longer snaps when it changes things on High; on the Low detective about 5 cm of it is left. Left: the hand starts fast (about 6 cm in a thirtieth of a second) when taking a relic from the floor (priest, journalist, caretaker).
 
 The tasks that stay old until their rework get a plain reach toward the station, so no one ever stands with
 idle arms.
@@ -317,7 +317,7 @@ A setting for fewer or none. The real ghost stays the thing to fear.
 
 **Rows 4 and 5 built 2026-12-01.** The numbers are in config (`house`, `scares`). Friends' steps were
 always played, but at about a fifth of what is heard across a room; the code was right, the loudness
-was not. "Fewer" and "none" are in the options under "Small scares". Rows 1, 2, 3 and 6 are step 6.
+was not. "Fewer" and "none" are in the options under "Small scares". Rows 1, 2, 3 and 6 are step 6. Try it: `E:/HauntedLobby/try/Meet the doll.cmd` and `Hear a friend.cmd`.
 
 ## 7. Practice, and only approved tasks in real nights
 

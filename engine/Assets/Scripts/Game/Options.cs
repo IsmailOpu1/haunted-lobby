@@ -29,9 +29,12 @@ namespace Haunted.Game
         /// <summary>The small frights only you see (tasks-v2 section 6): "all", "fewer" or "none".</summary>
         public static string Scares
         {
-            get { string s = Text("scares"); return s == "fewer" || s == "none" ? s : "all"; }
+            get { string s = TestScares ?? Text("scares"); return s == "fewer" || s == "none" ? s : "all"; }
             set { Save("scares", value); }
         }
+
+        /// <summary>A test run's own choice (-scares), never kept.</summary>
+        public static string TestScares;
 
         /// <summary>Screen shake strength, 0 to 100 (GDD 23).</summary>
         public static int Shake { get { return Int("screenShake", 100, 0, 100); } set { Save("screenShake", value); } }

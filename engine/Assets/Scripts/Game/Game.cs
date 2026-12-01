@@ -707,6 +707,7 @@ namespace Haunted.Game
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-speedTest") is int st && st >= 0 && st + 1 < Environment.GetCommandLineArgs().Length)
                 StartCoroutine(SpeedTestRun(Environment.GetCommandLineArgs()[st + 1], Array.IndexOf(Environment.GetCommandLineArgs(), "-speedShots") is int sh && sh >= 0 ? Environment.GetCommandLineArgs()[sh + 1] : null));
             if (shotsDir != null) StartCoroutine(MenuShots(shotsDir));
+            Options.TestScares = TestArg("-scares");
             if (TestArg("-titleShots") is string titleDir) StartCoroutine(TitleShots(titleDir));
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-menuInput") >= 0) StartCoroutine(MenuInput());
         }

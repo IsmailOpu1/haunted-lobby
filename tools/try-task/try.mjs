@@ -15,8 +15,10 @@ else {
   while (!(await up()) && tries--) await new Promise(r => setTimeout(r, 500));
   if (tries < 0) { console.log("The test server did not start. See server.log in this folder."); server.kill(); process.exit(1); }
 }
-const hands = process.argv.includes("--hands"), friend = hands || process.argv.includes("--friend"), codeFile = join(here, "code.txt");
+const hands = process.argv.includes("--hands"), doll = process.argv.includes("--doll"), steps = process.argv.includes("--steps"), friend = hands || steps || process.argv.includes("--friend"), codeFile = join(here, "code.txt");
 if (hands) console.log("A friend shows you every movement of the hands in the Library, again and again, with another friend who is given things: picking up, bag, giving, starting at a flash, dropping, camera, salt, relic, turning. Walk round them and watch.");
+else if (doll) console.log("You are by the cradle in the Nursery. Look away, walk round it and look again. Stay near for about a minute: the cradle rocks by itself. Walk, then stand still: boards crack only when you walk.");
+else if (steps) console.log("A friend walks to and fro near you in the Library, crouched every third time. Listen: their steps should be easy to hear, and quieter crouched.");
 else if (friend) console.log("A friend shows you the letter in the Library, again and again. Walk round them and watch. The first time starts in a few seconds.");
 else {
 console.log("The lighter is in one of five places: the desk in the back office behind the Reception, the Front Corridor side table, the West Corridor bench,");
@@ -24,7 +26,7 @@ console.log("the Ballroom refreshments table, or the Service Room workbench. The
 }
 console.log("Starting the game. Press Alt+F4 in the game to finish; this window then closes by itself.");
 rmSync(codeFile, { force: true });
-const game = spawn(join(here, "game", "Haunted Lobby.exe"), ["-monitor", "1", "-screen-fullscreen", "1", "-screen-width", "1920", "-screen-height", "1080", "-server", `ws://localhost:${port}`, "-nightUi", "-create", "-name", "Player", "-tryTask", "task-letter", "-startWith", hands ? "3" : friend ? "2" : "1", "-logFile", join(here, "game.log"), ...(friend ? ["-codeFile", codeFile, "-debugAtNight", "0.5", JSON.stringify({ teleport: { x: -18.7, z: -2.5 } }), "-sendAtNight", "1", "_face", JSON.stringify({ yaw: 2.3, pitch: -0.25 })] : []), ...process.argv.slice(2).filter(a => a !== "--friend" && a !== "--hands")], { stdio: "ignore" });
+const game = spawn(join(here, "game", "Haunted Lobby.exe"), ["-monitor", "1", "-screen-fullscreen", "1", "-screen-width", "1920", "-screen-height", "1080", "-server", `ws://localhost:${port}`, "-nightUi", "-create", "-name", "Player", "-tryTask", "task-letter", "-startWith", hands ? "3" : friend ? "2" : "1", "-logFile", join(here, "game.log"), ...(doll ? ["-debugAtNight", "0.5", JSON.stringify({ teleport: { x: 103, z: 13.4 } }), "-sendAtNight", "1", "_face", JSON.stringify({ yaw: 0, pitch: -0.45 })] : []), ...(friend ? ["-codeFile", codeFile, "-debugAtNight", "0.5", JSON.stringify({ teleport: { x: -18.7, z: -2.5 } }), "-sendAtNight", "1", "_face", JSON.stringify({ yaw: 2.3, pitch: -0.25 })] : []), ...process.argv.slice(2).filter(a => !["--friend", "--hands", "--doll", "--steps"].includes(a))], { stdio: "ignore" });
 let helper, partner;
 if (friend) {
   const wait = setInterval(() => {
@@ -33,7 +35,7 @@ if (friend) {
     clearInterval(wait);
     const log = openSync(join(here, "friend.log"), "w");
     const show = more => spawn(process.execPath, [join(here, "friend.mjs")], { cwd: here, env: { ...process.env, FRIEND_SERVER: `ws://localhost:${port}`, FRIEND_ROOM: code, ...more }, stdio: ["ignore", log, log] });
-    helper = show(hands ? { FRIEND_SHOW: "hands" } : {});
+    helper = show(hands ? { FRIEND_SHOW: "hands" } : steps ? { FRIEND_SHOW: "walk" } : {});
     if (hands) setTimeout(() => partner = show({ FRIEND_ROLE: "partner" }), 2000);
   }, 500);
 }
