@@ -31,7 +31,7 @@ namespace Haunted.Game
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (pass == null || Texture == null) return;
+            if (pass == null || Texture == null || (MirrorSelf.Taking != null && renderingData.cameraData.camera == MirrorSelf.Taking)) return;
             if (renderingData.cameraData.cameraType == CameraType.Game) renderer.EnqueuePass(pass);
         }
 
