@@ -555,10 +555,13 @@ namespace Haunted.Game
                 string kind = Hand.Grips != "" ? Hand.Grips : shown != "" ? shown : "lighter";
                 var hold = grips[kind];
                 // From one thing's grip to another's the wrist turns over, it does not jump.
-                float turnOver = left.Known && dt > 0 ? 1 - Mathf.Exp(-9 * dt) : 1;
+                regrip = kind == gripOf ? regrip + dt : 0;
+                gripOf = kind;
+                float begun = Ease(Mathf.Min(1, regrip / RegripSec));
+                float turnOver = left.Known && dt > 0 ? 1 - Mathf.Exp(-9 * begun * dt) : 1;
                 heldAt = Vector3.Lerp(heldAt, hold.At, turnOver);
                 var turned = Quaternion.Slerp(heldTurn, hold.Turn, turnOver);
-                heldTurn = turnOver < 1 ? Quaternion.RotateTowards(heldTurn, turned, TurnOverDegPerSec * dt) : hold.Turn;
+                heldTurn = turnOver < 1 ? Quaternion.RotateTowards(heldTurn, turned, TurnOverDegPerSec * begun * dt) : hold.Turn;
                 float unit = left.Hand.lossyScale.x, size = (left.UpperLen + left.ForeLen) / 0.5f;
                 var topAt = kind == "lighter" ? new Vector3(0, WickM * unit * hold.PerM, 0) : Vector3.zero;
                 heldTip = Vector3.Lerp(heldTip, topAt, turnOver);
@@ -588,7 +591,9 @@ namespace Haunted.Game
         public string InHand { get { return Hand.InHand; } }
         public readonly LeftHand Hand = new LeftHand();
         string shown = "";
-        const float TurnOverDegPerSec = 420;
+        const float TurnOverDegPerSec = 420, RegripSec = 0.2f;
+        string gripOf = "";
+        float regrip;
         Vector3 heldAt, heldTip;
         Quaternion heldTurn = Quaternion.identity;
 
