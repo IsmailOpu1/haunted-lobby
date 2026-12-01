@@ -100,6 +100,7 @@ namespace Haunted.Editor
                     var s = MakeSubject(c.id, low);
                     if (Arg("-record") != null) { if (low == (Arg("-record") == "low")) Record(s); Object.DestroyImmediate(s.Body.Root); continue; }
                     // Only the mirror, for a quick look.
+                    if (Arg("-piano") != null) { Playing(s); Object.DestroyImmediate(s.Body.Root); done++; continue; }
                     if (Arg("-wipe") != null) { Wiping(s); Object.DestroyImmediate(s.Body.Root); done++; continue; }
                     Trust(s);
                     Transfer(s);
@@ -108,6 +109,7 @@ namespace Haunted.Editor
                     TrustHands(s);
                     Hands(s);
                     Wiping(s);
+                    Playing(s);
                     if (pictures && !low) Pictures(s);
                     Object.DestroyImmediate(s.Body.Root);
                     done++;

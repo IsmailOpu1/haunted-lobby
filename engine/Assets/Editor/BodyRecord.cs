@@ -91,7 +91,9 @@ namespace Haunted.Editor
             Clip(s, "idle", 0.2f);
             foreach (var t in s.Things.Values) t.SetActive(false);
             recording.Frame("plain", 0);
+            if (Arg("-piano") != null) { PlayMoves(s); recording.Done(); recording = null; return; }
             WipeMoves(s);
+            PlayMoves(s);
             if (Arg("-wipe") != null) { recording.Done(); recording = null; return; }
             Gestures(s);
             var none = Want(s, 0, true, false);
