@@ -117,13 +117,13 @@ namespace Haunted.Game
         public const string Keys = "keys";
         /// <summary>Where they stand to play: right of the key their hand is at, this far out from where it is pressed, and how much they go along with the hand (metres, metres, share).</summary>
         public const float PlaySideM = 0.13f, PlayOffM = 0.46f, PlayAlong = 0.3f;
-        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.6f, SourM = 0.07f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 48, PlayTipDeg = 3, PlaySlopeDeg = 18, PlayRollDeg = 10, PlayReach = 0.74f;
+        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.75f, SourM = 0.055f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 48, PlayTipDeg = 3, PlaySlopeDeg = 18, PlayRollDeg = 10, PlayReach = 0.74f;
         bool keys;
         int pressesSeen = -1, wrongsSeen = -1;
         float pressAge = 9, sourAge = 9;
         Vector3 nudge, lensWas;
         Vector3? torchWas;
-        const float NudgeMaxM = 0.05f, NudgePerSec = 34, KeySinkPerSec = 45, PlaySoftReach = 0.03f;
+        const float NudgeMaxM = 0.05f, NudgePerSec = 34, KeySinkPerSec = 45, PlaySoftReach = 0.03f, OthersUpDeg = 9;
         /// <summary>How far the finger is down, 0 to 1: with the key, a moment on it, and slower up.</summary>
         float Pressing { get { return pressAge < PlayDownSec ? Ease(pressAge / PlayDownSec) : 1 - Ease(Mathf.Clamp01((pressAge - PlayHeldSec) / PlayUpSec)); } }
         /// <summary>How far the hand has started back from a sour note: quick there, slow again.</summary>
@@ -689,6 +689,11 @@ namespace Haunted.Game
                 var miss = wipe >= 1 && keys && !Short ? point - nudge - (s.Wrist + s.Hand * (heldAt * unit)) : Vector3.zero;
                 nudge = Vector3.ClampMagnitude(Vector3.Lerp(nudge, wipe >= 1 && keys ? nudge + miss : Vector3.zero, dt > 0 ? 1 - Mathf.Exp(-NudgePerSec * dt) : 1), NudgeMaxM);
                 Put(left, s, used, face * Vector3.forward, dt);
+                // The fingers that do not press lift a little as the one that does goes down.
+                if (keys && wipe > 0)
+                    foreach (var f in left.Fingers)
+                        if (f.name.EndsWith("Middle1", System.StringComparison.Ordinal) || f.name.EndsWith("Ring1", System.StringComparison.Ordinal) || f.name.EndsWith("Pinky1", System.StringComparison.Ordinal))
+                            Bend(f, rightward, -OthersUpDeg * Pressing * wiping);
                 KeepOut(left, wipe > 0 && Hand.Share <= 0 ? Mathf.Clamp01(60 * used * (1 - used)) : 4 * used * (1 - used), dt, ref left.OutAgain, ref left.UpAgain, KeepOutAgainPerSec);
             }
             else left.Known = left.Moved = false;
