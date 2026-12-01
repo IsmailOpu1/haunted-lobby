@@ -123,7 +123,7 @@ namespace Haunted.Game
         float pressAge = 9, sourAge = 9;
         Vector3 nudge, lensWas;
         Vector3? torchWas;
-        const float NudgeMaxM = 0.05f, NudgePerSec = 34, KeySinkPerSec = 45, PlaySoftReach = 0.03f, OthersUpDeg = 9;
+        const float NudgeMaxM = 0.05f, NudgePerSec = 34, KeySinkPerSec = 45, PlaySoftReach = 0.03f, OthersUpDeg = 9, PlayAside = 0.9f;
         /// <summary>How far the finger is down, 0 to 1: with the key, a moment on it, and slower up.</summary>
         float Pressing { get { return pressAge < PlayDownSec ? Ease(pressAge / PlayDownSec) : 1 - Ease(Mathf.Clamp01((pressAge - PlayHeldSec) / PlayUpSec)); } }
         /// <summary>How far the hand has started back from a sour note: quick there, slow again.</summary>
@@ -608,7 +608,7 @@ namespace Haunted.Game
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
                 var upper = new Vector3(Mathf.Lerp(0.22f, 0.5f, down) + aside + StartAside * jump, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
                 // At work the elbow goes back: the hand must be well behind what it lights.
-                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * 0.3f, -0.95f, -0.55f - 0.35f * wiping * Mathf.Clamp01((lean - 16) / 14)), share);
+                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * (keys ? PlayAside : 0.3f), -0.95f, -0.55f - 0.35f * wiping * Mathf.Clamp01((lean - 16) / 14)), share);
                 var wrist = upper.normalized * right.UpperLen + new Vector3(Mathf.Lerp(-0.1f, 0.16f, down) + WorkAside * share + aside * Mathf.Lerp(0.5f, 0.1f, share), Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
                 wrist = right.Upper.position + face * wrist;
                 var s = Best(right, (float roll, out Vector3 p, out Quaternion h) =>
