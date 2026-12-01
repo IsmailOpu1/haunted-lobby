@@ -12,7 +12,7 @@ namespace Haunted.Game
     public class PalmMirrorTask : HandsTask
     {
         /// <summary>You lean in to it: your eyes come this near the glass, at this height over its middle, and go a little with your hand.</summary>
-        const float EyeM = 0.74f, EyeUpM = 0.1f, EyeSide = 0.22f, EyeUpDown = 0.12f;
+        const float EyeM = 0.74f, EyeUpM = 0.1f, EyeSide = 0.3f, EyeUpDown = 0.24f;
         /// <summary>Off the glass the hand waits this far from it, lower, and tipped back.</summary>
         const float OffM = 0.09f, OffLowM = 0.04f, OffTipDeg = 16, PressPerSec = 9, RaiseSec = 0.5f, RaiseM = 0.34f;
         /// <summary>The fingers lean this far in toward the middle, and trail behind the way the hand goes (degrees).</summary>

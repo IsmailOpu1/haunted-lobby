@@ -442,9 +442,15 @@ namespace Haunted.Game
         IEnumerator Palm(PalmMirrorTask t)
         {
             var shots = new[] { 0.5, 1.5, 3, 5, 7, 8.2, 8.6, 9, 9.2, 9.4, 9.6, 9.8, 10, 10.2, 10.4, 10.6, 10.8, 11, 11.5, 12, 13, 14 };
-            int shot = 0;
+            int shot = 0, wrong = 0;
+            double wrongAt = -1;
             double began = Time.timeAsDouble;
-            void Look(string what = null) { if (what != null || shot < shots.Length && Time.timeAsDouble - began >= shots[shot]) Shot(ShotDir + "/palm-" + (what ?? shots[shot++].ToString("00.0", System.Globalization.CultureInfo.InvariantCulture)) + ".png"); }
+            void Look(string what = null)
+            {
+                if (t.Self != null && t.Self.Wrong && wrongAt < 0) wrongAt = Time.timeAsDouble;
+                if (wrongAt >= 0 && wrong < 16 && Time.timeAsDouble - wrongAt >= wrong * 0.25) Shot(ShotDir + "/wrong-" + (wrong++).ToString("00") + ".png");
+                if (what != null || shot < shots.Length && Time.timeAsDouble - began >= shots[shot]) Shot(ShotDir + "/palm-" + (what ?? shots[shot++].ToString("00.0", System.Globalization.CultureInfo.InvariantCulture)) + ".png");
+            }
             yield return Wait(1);
             Look("rest");
             yield return Wait(0.3);

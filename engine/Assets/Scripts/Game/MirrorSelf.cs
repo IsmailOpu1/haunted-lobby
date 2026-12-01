@@ -20,7 +20,7 @@ namespace Haunted.Game
         const float FarM = 9, BehindM = 0.03f, StandM = 0.56f, SideShare = 0.45f, HeightM = 1.8f;
         /// <summary>Your torch, come back off the glass onto you.</summary>
         const float BackLight = 1.5f, BackRangeM = 3, BackAngle = 95, AwayLight = 0.16f;
-        const float UnderLight = 1.6f, LungeM = 0.4f, LungeUpM = 0.04f, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f;
+        const float UnderLight = 0.35f, LungeBack = 0.22f, LungeM = 0.27f, LungeLowM = 0.03f, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f;
         /// <summary>The camera that takes the reflection: the picture's last touches are the main view's to make (HauntedPost, HauntedAO).</summary>
         public static Camera Taking;
 
@@ -37,7 +37,7 @@ namespace Haunted.Game
         float side, t = -1, dark;
         bool posed, tapped, stung;
         BodyPose.Wanted wanted, frozen;
-        float frozenSide;
+        float frozenSide, headUp = float.NaN, lunging;
 
         /// <summary>It goes wrong now.</summary>
         public bool Wrong { get { return t >= 0; } }
@@ -151,7 +151,8 @@ namespace Haunted.Game
                 Facing = Quaternion.LookRotation(-front), Wipe = true, Pressed = wiping, At = palm, Pane = front, Exact = true,
             };
             float shift = 0, up = 0;
-            if (Wrong) Wrongly(dt, ref shift, ref up);
+            if (Wrong) Wrongly(eye, dt, ref shift, ref up);
+            else headUp = float.NaN;
             var root = body.Root.transform;
             root.SetPositionAndRotation(glass.position + front * (StandM - shift) + glass.right * (Wrong ? frozenSide : side), Quaternion.LookRotation(-front));
             root.position = new Vector3(root.position.x, floorY + up, root.position.z);
@@ -169,15 +170,16 @@ namespace Haunted.Game
             cam.enabled = true;
             fog.Mirror.enabled = true;
             back.transform.SetPositionAndRotation(glass.position - front * 0.25f + Vector3.up * 0.05f, Quaternion.LookRotation(front + Vector3.down * 0.05f));
-            back.intensity = Mathf.Lerp(AwayLight, BackLight, lit) * (1 - dark) * (Wrong && !Options.Photosensitive ? 0.75f : 1);
+            back.intensity = Mathf.Lerp(AwayLight, BackLight, lit) * (1 - dark) * (Wrong ? Mathf.Lerp(0.7f, LungeBack, lunging) : 1);
             under.transform.position = root.position + Vector3.up * 1.18f + root.forward * 0.42f;
         }
 
         /// <summary>The three parts: still, the palm, the lunge.</summary>
-        void Wrongly(float dt, ref float shift, ref float up)
+        void Wrongly(Vector3 eye, float dt, ref float shift, ref float up)
         {
             float still = N("stillSec"), press = N("palmSec"), lunge = N("lungeSec");
             t += dt;
+            lunging = 0;
             wanted = frozen;
             float turn = Ease((t - still * 0.4f) / (still * 0.6f));
             wanted.PitchDeg = Mathf.Lerp(frozen.PitchDeg, 0, turn);
@@ -205,7 +207,10 @@ namespace Haunted.Game
                 Debug.Log("The reflection comes at you");
             }
             shift += LungeM * fast;
-            up = LungeUpM * fast;
+            // Its face comes to yours, however tall it is.
+            if (float.IsNaN(headUp) && head != null) headUp = eye.y - LungeLowM - head.position.y - 0.08f;
+            up = float.IsNaN(headUp) ? 0 : headUp * fast;
+            lunging = fast;
             under.intensity = UnderLight * (Options.Photosensitive ? 0.6f : 1);
             if (l < 1) return;
             t = -1;

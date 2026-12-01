@@ -28,6 +28,8 @@ namespace Haunted.Game
         Quaternion foreTurn, wristTurn;
         /// <summary>A wrist bends no further than this to bring the forearm where it comes from (degrees).</summary>
         const float WristMaxDeg = 42;
+        /// <summary>The forearm is drawn this much longer, away from the hand: where it ends is out of view.</summary>
+        const float ForearmLong = 1.5f;
 
         /// <summary>The hand of this character, dressed in the held torch hand's own materials; null if it has none.
         /// kind: what it closes round: the lighter by its own grips, anything else by its shape (Grasp).</summary>
@@ -90,6 +92,18 @@ namespace Haunted.Game
             foreAt = fore.localPosition;
             foreTurn = fore.localRotation;
             wristTurn = wrist.localRotation;
+            foreScale = fore.localScale;
+            wristScale = wrist.localScale;
+        }
+
+        Vector3 foreScale, wristScale;
+
+        /// <summary>Evenly: along it alone, the hand's own turn would be skewed. The hand keeps its size and place.</summary>
+        void Stretch(Vector3 pivot)
+        {
+            fore.localScale = foreScale * ForearmLong;
+            wrist.localScale = wristScale / ForearmLong;
+            fore.localPosition = pivot + (fore.localPosition - pivot) * ForearmLong;
         }
 
         /// <summary>The forearm comes from this elbow (the world), as far as a wrist bends; the hand stays as it lies.</summary>
@@ -99,6 +113,8 @@ namespace Haunted.Game
             fore.localPosition = foreAt;
             fore.localRotation = foreTurn;
             wrist.localRotation = wristTurn;
+            fore.localScale = foreScale;
+            wrist.localScale = wristScale;
             // In the space the bones stand in: mirrored and stretched as it is, its own turns are true.
             var space = fore.parent;
             var hand = fore.localRotation * wrist.localRotation;
@@ -109,6 +125,7 @@ namespace Haunted.Game
             fore.localRotation = turn * fore.localRotation;
             fore.localPosition = pivot + turn * now;
             wrist.localRotation = Quaternion.Inverse(fore.localRotation) * hand;
+            Stretch(pivot);
         }
 
         /// <summary>"mixamorig:RightHand" is RightHand, however the importer wrote the prefix.</summary>
