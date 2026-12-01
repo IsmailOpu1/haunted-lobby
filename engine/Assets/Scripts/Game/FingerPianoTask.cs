@@ -105,7 +105,7 @@ namespace Haunted.Game
             wasHolding = f.Holding;
             bool card = clicked && f.Held == "card";
             int now = -1;
-            if (clicked && !card && !logic.Listening && !logic.Done && logic.Ring <= 0 && start > StartSec * 0.6f)
+            if (clicked && !card && board.On(f.Ray) && !logic.Listening && !logic.Done && logic.Ring <= 0 && start > StartSec * 0.6f)
             {
                 now = pressedKey = Mathf.Clamp(Mathf.RoundToInt((float)key), 0, board.Count - 1);
                 model.Presses++;

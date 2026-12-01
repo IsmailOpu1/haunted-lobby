@@ -529,6 +529,7 @@ namespace Haunted.Game
         }
 
         bool leftPiano;
+        IEnumerator Later(float sec, string name) { yield return new WaitForSeconds(sec); Shot(ShotDir + name); }
 
         /// <summary>A wrong note in the second round (-pianoSour), then the right ones; pictures of each kind of moment.</summary>
         IEnumerator Finger(FingerPianoTask t)
@@ -536,6 +537,7 @@ namespace Haunted.Game
             var l = t.logic;
             bool left = leftPiano;
             leftPiano = true;
+            bool carded = false;
             bool sour = Environment.CommandLine.Contains("-pianoSour"), soured = !sour;
             int slow = Environment.CommandLine.Contains("-pianoSlow") ? 6 : 1, shown = 0;
             double listened = 0;
@@ -552,7 +554,24 @@ namespace Haunted.Game
                     yield return null;
                     continue;
                 }
-                if (l.Round == 1 && l.Step == 2 && !left && Environment.CommandLine.Contains("-pianoLeave")) { left = true; Send("taskCancel", null); yield return Wait(1); Shot(ShotDir + "/piano-left.png"); yield break; }
+                if (l.Round == 1 && l.Step == 2 && !left && Environment.CommandLine.Contains("-pianoLeave")) { left = true; Send("taskCancel", null); Me.StartCoroutine(Later(1, "/piano-left.png")); yield return Wait(1); yield break; }
+                if (l.Round == 1 && l.Step == 1 && !carded && Environment.CommandLine.Contains("-pianoCard"))
+                {
+                    // Just off the card and off the keys: nothing happens. On it: the tune again, and no key pressed.
+                    carded = true;
+                    int presses = t.model.Presses, wrongs = t.model.Wrongs, notes = t.model.Notes;
+                    yield return Aim(Centre(t.model.Card) + t.Board.Root.right * 0.3f);
+                    Press(); yield return Wait(0.2); Release(); yield return Wait(0.2);
+                    Debug.Log("Hands test: beside the card: presses " + (t.model.Presses - presses) + ", wrongs " + (t.model.Wrongs - wrongs) + ", listening " + l.Listening);
+                    yield return Aim(Centre(t.model.Card));
+                    yield return null;
+                    Shot(ShotDir + "/piano-card.png");
+                    Press(); yield return Wait(0.1); Release();
+                    bool again = l.Listening;
+                    yield return Wait(2.5);
+                    Debug.Log("Hands test: on the card: presses " + (t.model.Presses - presses) + ", wrongs " + (t.model.Wrongs - wrongs) + ", listening " + again + ", step " + l.Step + ", notes heard " + (t.model.Notes - notes));
+                    continue;
+                }
                 bool wrong = !soured && l.Round == 1 && l.Step == 2;
                 int key = l.Tune[l.Step];
                 if (wrong) { soured = true; key = (key + 1) % t.Board.Count; }

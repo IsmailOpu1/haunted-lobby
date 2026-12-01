@@ -160,6 +160,16 @@ namespace Haunted.Game
             return Mathf.Clamp(at.x / PitchM - First + (Whites - 1) / 2f, 0, Count - 1);
         }
 
+        /// <summary>A ray lies on the tune's keys or near enough: a click off them (at the card, say) presses none.</summary>
+        public bool On(Ray ray)
+        {
+            var plane = new UnityEngine.Plane(Root.up, Root.TransformPoint(P(0, TopY, 0)));
+            if (!plane.Raycast(ray, out float enter)) return false;
+            var at = Root.InverseTransformPoint(ray.GetPoint(enter));
+            return -at.z > BackZ - OffM && -at.z < FrontZ + OffM && at.x > Along(0) - OffM && at.x < Along(Count - 1) + OffM;
+        }
+        const float OffM = 0.09f;
+
         /// <summary>A finger holds this key down now (-1: none), and the piano this one.</summary>
         public void Set(int finger, int ghost)
         {

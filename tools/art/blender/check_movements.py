@@ -90,9 +90,12 @@ def depth(near, all_of_it, points):
     return out
 
 
+# Only skin that is drawn: the Low nurse keeps vertices, with no triangle on them, of a thing once held in the hand.
+drawn = np.zeros(n, dtype=bool)
+drawn[tris.ravel()] = True
 watch = {}
 for k in ("L", "R"):
-    watch[k] = np.where(group == k)[0][::4]
+    watch[k] = np.where((group == k) & drawn)[0][::4]
 watch["thing"] = np.where(group == "thing")[0][::4]
 watch["torch"] = np.where(group == "torch")[0][::24]
 PAIRS = [("L", ("body", "r")), ("R", ("body", "l")), ("L", ("R", "torch")), ("thing", ("body", "l", "r")), ("thing", ("R", "torch")), ("torch", ("body", "r", "l"))]

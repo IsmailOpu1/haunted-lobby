@@ -215,6 +215,8 @@ namespace Haunted.Game
             public Vector3 Step;
             public Work Job;
             public bool Wiping, Playing;
+            /// <summary>The way out from the keys they play at (zero: none lately).</summary>
+            public Vector3 KeysOut;
             public Vector3 Pane;
             public float FaceWipe;
             public int StartsWas = -1;
@@ -407,7 +409,7 @@ namespace Haunted.Game
 
         /// <summary>At a mirror they stand nearer, move along a little with the hand, and face it.</summary>
         const float WipeStart = 0.9f, FaceWipePerSec = 4;
-        const float StandOffM = 0.79f, StandSlackM = 0.03f, StepMps = 1.2f, StepBackMaxM = 0.35f, StepInMaxM = 1.4f, NearlyThereM = 0.12f, LowWorkM = 0.95f, KneelSec = 0.5f;
+        const float StandOffM = 0.79f, StandSlackM = 0.03f, StepMps = 1.2f, StepBackMaxM = 0.35f, StepInMaxM = 1.4f, PlayInMaxM = 2.1f, NearlyThereM = 0.12f, LowWorkM = 0.95f, KneelSec = 0.5f;
         /// <summary>How near the drawn body comes to a thing it takes or gives, how fast, and how low it must be to kneel for it.</summary>
         const float FetchOffM = 0.46f, FetchMps = 1.7f, LowFetchM = 0.5f, WalksOnM = 0.4f, ReachSec = 0.42f, LowReachSec = 0.62f, ComeSec = 0.16f, FallG = 9.8f, GiveHighM = 1.06f, AwaySec = 3;
         /// <summary>As far from the thing as every character's arm was checked to reach (BodyCheck), and how far off it they may look.</summary>
@@ -444,7 +446,9 @@ namespace Haunted.Game
                 float mid = PianoKeyboard.Along((job.Board.Count - 1) / 2.0), along = PianoKeyboard.Along(job.Key) - mid;
                 goal = job.Board.Root.TransformPoint(Shapes.P(mid + BodyPose.PlaySideM + along * BodyPose.PlayAlong, 0, PianoKeyboard.PressZ + BodyPose.PlayOffM)) - pos;
                 goal.y = 0;
-                goal = Vector3.ClampMagnitude(goal, StepInMaxM);
+                // E reaches as far as the piano's ends, so they may have farther to come than to other tasks.
+                goal = Vector3.ClampMagnitude(goal, PlayInMaxM);
+                v.KeysOut = -job.Board.Root.forward;
                 if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
             }
             else if (job != null)
@@ -455,12 +459,23 @@ namespace Haunted.Game
                 if (d > 0.05f && Mathf.Abs(d - StandOffM) > StandSlackM) goal = away / d * Mathf.Clamp(StandOffM - d, -StepInMaxM, StepBackMaxM);
                 if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
             }
-            v.Step = v.PoseKnown ? Vector3.MoveTowards(v.Step, goal, (v.Fetching ? FetchMps : StepMps) * dt) : goal;
+            // Round the piano's corner, not through it: out from it before along it, and back the same way.
+            var by = goal;
+            if (v.KeysOut != Vector3.zero)
+            {
+                var left = goal - v.Step;
+                float outward = Vector3.Dot(left, v.KeysOut);
+                var along = left - v.KeysOut * outward;
+                if (outward > NearlyThereM) by = v.Step + v.KeysOut * outward;
+                else if (outward < -NearlyThereM && along.magnitude > NearlyThereM) by = v.Step + along;
+                if ((job == null || !job.Play) && left.magnitude < 0.01f) v.KeysOut = Vector3.zero;
+            }
+            v.Step = v.PoseKnown ? Vector3.MoveTowards(v.Step, by, (v.Fetching ? FetchMps : StepMps) * dt) : goal;
             bool there = (v.Step - goal).magnitude < NearlyThereM;
             v.Reaching = job != null && !job.Wipe && !job.Play && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
             v.Wiping = job != null && job.Wipe && there;
             if (v.Wiping) { v.ReachAt = job.At.position + job.At.right * job.U + job.At.up * job.V; v.Pane = -job.At.forward; }
-            v.Playing = job != null && job.Play && there;
+            v.Playing = job != null && job.Play && there && goal != Vector3.zero;
             if (v.Playing) { v.ReachAt = job.Board.Spot(job.Key); v.Pane = -job.Board.Root.forward; }
             v.FaceWipe = Mathf.MoveTowards(v.FaceWipe, v.Wiping || v.Playing ? 1 : 0, dt * FaceWipePerSec);
             // Down on their haunches until they are done with it, and not while still walking.
