@@ -2047,7 +2047,7 @@ namespace Haunted.Game
                 looksShown.Remove(id);
                 var model = stations.Hands(id) as LetterModel;
                 if (model != null && model.Kept == null && id != openStation) model.Fancy().Rest(0, 0);
-                if (stations.Hands(id) is MirrorModel mirror && mirror.Kept == null && id != openStation) mirror.Rest();
+                if (stations.Hands(id) is MirrorModel mirror && mirror.Kept == null && id != openStation) mirror.Mist();
             }
             stations.Refresh();
         }

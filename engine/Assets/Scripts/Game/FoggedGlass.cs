@@ -11,7 +11,7 @@ namespace Haunted.Game
     /// </summary>
     public class FoggedGlass
     {
-        const float FogAlpha = 0.97f, FilmAlpha = 0.035f, TrailClear = 0.75f, RedrawSec = 1 / 30f, FollowPerSec = 9, NearShade = 0.72f;
+        const float FogAlpha = 0.97f, FilmAlpha = 0.035f, TrailClear = 0.75f, RedrawSec = 1 / 30f, FollowPerSec = 9, NearShade = 0.65f, MistPerSec = 0.12f;
         const int MostDrops = 10;
         const float DropEveryM = 0.11f, DropR = 0.0022f, DropMps = 0.11f;
         /// <summary>Breath that comes from the other side: how wide, and how long it takes to go.</summary>
@@ -30,10 +30,9 @@ namespace Haunted.Game
         public readonly Transform Glass;
         /// <summary>Where the reflection is drawn, hidden until there is one.</summary>
         public readonly MeshRenderer Mirror;
-        readonly Material fogMat;
         float sinceDrawn, run, breath;
         Vector2 breathAt;
-        bool dirty = true, following;
+        bool dirty = true, following, misting;
 
         public FoggedGlass(Transform glass, Mesh plane)
         {
@@ -58,7 +57,8 @@ namespace Haunted.Game
             var fog = Mat(Color.white, Look.Clear, 1);
             fog.mainTexture = texture;
             fog.SetFloat("_Smoothness", 0.2f);
-            fogMat = fog;
+            // Not as white as it is: a torch is held right up to it, and it would be one glare.
+            fog.SetColor("_BaseColor", new Color(NearShade, NearShade, NearShade, 1));
             Piece("Fog", plane, fog, -0.004f);
             Mirror = Piece("Reflection", plane, Mat(new Color(0.8f, 0.82f, 0.82f), Look.Unlit), -0.0012f);
             // Taken from behind the glass: the other way round seen from in front.
@@ -94,13 +94,6 @@ namespace Haunted.Game
             return r;
         }
 
-        /// <summary>Your own torch is held right up to it: dimmer, or it would be one white glare.</summary>
-        public void Near(bool near)
-        {
-            float k = near ? NearShade : 1;
-            fogMat.SetColor("_BaseColor", new Color(k, k, k, 1));
-        }
-
         /// <summary>At once as it is there: every frame while you wipe it.</summary>
         public void Show(float[] fog)
         {
@@ -125,9 +118,17 @@ namespace Haunted.Game
         public void Follow(string coarse, bool now = false)
         {
             if (!WipeLogic.Finer(coarse, want, cols, rows)) return;
+            misting = false;
             if (now) System.Array.Copy(want, shown, want.Length);
             following = true;
             dirty = true;
+        }
+
+        /// <summary>Wiped and left, it slowly mists over again: what was done there, really or not, is not to be read off it later.</summary>
+        public void Mist()
+        {
+            for (int i = 0; i < want.Length; i++) { want[i] = 1; trail[i] = 0; }
+            following = misting = true;
         }
 
         /// <summary>A palm moved here (meters from the middle): water gathers under it and runs.</summary>
@@ -167,7 +168,7 @@ namespace Haunted.Game
         {
             if (following)
             {
-                float k = 1 - Mathf.Exp(-FollowPerSec * dt), most = 0;
+                float k = 1 - Mathf.Exp(-(misting ? MistPerSec : FollowPerSec) * dt), most = 0;
                 for (int i = 0; i < shown.Length; i++)
                 {
                     float d = want[i] - shown[i];

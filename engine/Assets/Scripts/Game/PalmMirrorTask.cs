@@ -69,7 +69,8 @@ namespace Haunted.Game
         public override void Leave()
         {
             logic.Left();
-            model.Kept = logic;
+            model.Kept = logic.Done ? null : logic;
+            if (logic.Done) fog.Mist();
             if (self != null) self.Destroy();
             Object.Destroy(rub.gameObject);
             if (events.Lean != null) events.Lean(null);

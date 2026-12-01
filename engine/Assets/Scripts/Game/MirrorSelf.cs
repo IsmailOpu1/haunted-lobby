@@ -87,7 +87,6 @@ namespace Haunted.Game
             cam.cullingMask = HauntedHeld.WorldMask & ~(1 << HauntedHeld.LabelLayer) | 1 << Layer;
             cam.gameObject.AddComponent<UniversalAdditionalCameraData>().renderShadows = false;
             Taking = cam;
-            fog.Near(true);
             back = MakeLight(LightType.Spot, BackRangeM);
             back.spotAngle = BackAngle;
             back.innerSpotAngle = BackAngle * 0.4f;
@@ -110,7 +109,6 @@ namespace Haunted.Game
 
         public void Destroy()
         {
-            fog.Near(false);
             fog.Mirror.enabled = false;
             fog.Mirror.sharedMaterial.mainTexture = null;
             if (Taking == cam) Taking = null;

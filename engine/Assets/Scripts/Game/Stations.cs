@@ -54,6 +54,8 @@ namespace Haunted.Game
         public WipeLogic Kept;
         /// <summary>Nobody has begun it, or it is done: the new fog as it then is.</summary>
         public Action Rest;
+        /// <summary>It is done with: the glass slowly mists over again.</summary>
+        public Action Mist;
     }
     public class TrunkModel : HandsModel { public GameObject Lid; public List<GameObject> Latches; public Action<double, double[], double> SetTrunk; }
     public class PianoModel : HandsModel { public List<GameObject> Keys; public GameObject Card; public Action<PianoCard, int> SetPiano; }
@@ -1305,7 +1307,7 @@ namespace Haunted.Game
                 Hands = new MirrorModel
                 {
                     Kind = "mirror", Root = g, Glass = glass, SetFog = setFog,
-                    Rest = () => { if (fancy != null) fancy.Rest(isDone ? 0 : 1); },
+                    Rest = () => { if (fancy != null) fancy.Rest(isDone ? 0 : 1); }, Mist = () => { if (fancy != null && !isDone) fancy.Mist(); },
                     Fancy = () =>
                     {
                         if (fancy != null) return fancy;
