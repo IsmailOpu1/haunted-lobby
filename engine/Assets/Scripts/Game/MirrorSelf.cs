@@ -17,7 +17,7 @@ namespace Haunted.Game
         /// <summary>Your body is drawn only for this camera: the main one leaves this layer out, as it does the studio.</summary>
         const int Layer = HauntedHeld.StudioLayer;
         const int HighTall = 900, LowTall = 450;
-        const float FarM = 9, StandM = 0.56f, SideShare = 0.45f, HeightM = 1.8f;
+        const float FarM = 9, BehindM = 0.03f, StandM = 0.56f, SideShare = 0.45f, HeightM = 1.8f;
         /// <summary>Your torch, come back off the glass onto you.</summary>
         const float BackLight = 1.5f, BackRangeM = 3, BackAngle = 95, AwayLight = 0.16f;
         const float UnderLight = 1.6f, LungeM = 0.4f, LungeUpM = 0.04f, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f;
@@ -79,7 +79,7 @@ namespace Haunted.Game
             cam.depth = -20;
             cam.useOcclusionCulling = false;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Color.blue * .3f;
+            cam.backgroundColor = Color.black;
             cam.cullingMask = HauntedHeld.WorldMask | 1 << Layer;
             cam.gameObject.AddComponent<UniversalAdditionalCameraData>().renderShadows = false;
             Taking = cam;
@@ -160,20 +160,11 @@ namespace Haunted.Game
             float away = Mathf.Max(0.12f, Vector3.Dot(eye - glass.position, front));
             cam.transform.SetPositionAndRotation(eye - front * (2 * away), Quaternion.LookRotation(front));
             var c = Quaternion.Inverse(cam.transform.rotation) * (glass.position - cam.transform.position);
-            cam.nearClipPlane = away;
+            // What lies on the glass is left out: it would cover everything.
+            float near = away + BehindM, k = near / away;
+            cam.nearClipPlane = near;
             cam.farClipPlane = away + FarM;
-            cam.projectionMatrix = Matrix4x4.Frustum(c.x - w / 2, c.x + w / 2, c.y - h / 2, c.y + h / 2, away, away + FarM);
-            if (Time.frameCount % 60 == 0) Debug.Log("DBG mirror eye " + eye + " glass " + glass.position + " front " + front + " body " + body.Root.transform.position + " cam " + cam.transform.position + " near " + away + " back " + back.intensity + " lit " + lit + " c " + c + " floor " + floorY + " seen " + body.Root.GetComponentInChildren<SkinnedMeshRenderer>().isVisible + " " + body.Root.GetComponentInChildren<SkinnedMeshRenderer>().bounds + " pos " + body.Root.GetComponentInChildren<SkinnedMeshRenderer>().enabled + " far " + cam.farClipPlane + " " + cam.projectionMatrix);
-            if (Time.frameCount % 200 == 0)
-            {
-                var old = RenderTexture.active;
-                RenderTexture.active = picture;
-                var tx = new Texture2D(picture.width, picture.height, TextureFormat.RGBAFloat, false);
-                tx.ReadPixels(new Rect(0, 0, picture.width, picture.height), 0, 0);
-                RenderTexture.active = old;
-                Debug.Log("DBG px " + tx.GetPixel(300, 450) + tx.GetPixel(300, 700) + tx.GetPixel(20, 20) + tx.GetPixel(300, 200) + " cam " + cam.isActiveAndEnabled + cam.targetTexture + " mat " + fog.Mirror.sharedMaterial.mainTexture + " " + fog.Mirror.sharedMaterial.color);
-                System.IO.File.WriteAllBytes("E:/HauntedLobby/test/palm/rt" + Time.frameCount + ".png", ImageConversion.EncodeToPNG(tx));
-            }
+            cam.projectionMatrix = Matrix4x4.Frustum((c.x - w / 2) * k, (c.x + w / 2) * k, (c.y - h / 2) * k, (c.y + h / 2) * k, near, away + FarM);
             dark = Mathf.MoveTowards(dark, 0, dt / DarkSec);
             cam.enabled = true;
             fog.Mirror.enabled = true;
