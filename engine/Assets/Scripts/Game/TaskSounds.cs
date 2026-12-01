@@ -88,6 +88,23 @@ namespace Haunted.Game
 
         public static void Play(string kind, int pitch = -1) { Play(kind, pitch, true); }
 
+        /// <summary>One of your own sounds, higher or lower and at a volume. One at a time.</summary>
+        public static void PlayPitched(string kind, float volume, float pitch)
+        {
+            if (pitched == null)
+            {
+                var go = new GameObject("Task sounds pitched");
+                UnityEngine.Object.DontDestroyOnLoad(go);
+                pitched = go.AddComponent<AudioSource>();
+                pitched.spatialBlend = 0;
+            }
+            pitched.clip = BothEars(Clip(kind, -1));
+            pitched.pitch = pitch;
+            pitched.volume = volume * Out;
+            pitched.Play();
+        }
+        static AudioSource pitched;
+
         static void Play(string kind, int pitch, bool sound)
         {
             if (flat == null)
@@ -107,7 +124,7 @@ namespace Haunted.Game
         /// </summary>
         static float Scare(string kind)
         {
-            return kind == "sting" || kind == "slam" ? Options.ScareVolume / 100f : 1;
+            return kind == "sting" || kind == "mirrorSting" || kind == "slam" ? Options.ScareVolume / 100f : 1;
         }
 
         /// <summary>
@@ -247,7 +264,7 @@ namespace Haunted.Game
             // Unity fades every sound in over its first 64 samples or so (against clicks), which ate a
             // third of a tick (its loudness is in its first millisecond); a short silence takes the fade.
             // Not for the loop, which would then have a gap.
-            int lead = kind == "pulse" ? 0 : LeadSamples;
+            int lead = kind == "pulse" || kind == "rub" ? 0 : LeadSamples;
             clip = AudioClip.Create(key, buf.Length + lead, 1, rate, false);
             var data = new float[buf.Length + lead];
             for (int i = 0; i < buf.Length; i++) data[lead + i] = (float)Math.Max(-1, Math.Min(1, buf[i]));
@@ -358,6 +375,58 @@ namespace Haunted.Game
                         double at = 0.2 + dice.NextDouble() * 4.1, loud = 0.1 + 0.22 * dice.NextDouble() * dice.NextDouble();
                         Noise(b, Filter.BandPass, Fixed(1600 + 3800 * dice.NextDouble()), 2.5, Tone(loud, 0.018, at), at, at + 0.02);
                     }
+                    return b;
+                }
+                // The mirror (GDD 26.18): a wet palm on glass, laid on, rubbing (a loop) and squeaking; one laid on from the other side; and what comes of it.
+                case "palmOn":
+                {
+                    var b = New(0.16);
+                    Noise(b, Filter.LowPass, Exp(900, 300, 0, 0.12), 0.8, Tone(0.5, 0.12, 0), 0, 0.14);
+                    Noise(b, Filter.BandPass, Fixed(2400), 1.2, Tone(0.08, 0.08, 0.01), 0.01, 0.1);
+                    return b;
+                }
+                case "rub":
+                {
+                    // Longer than it is, and its end faded into its start: no seam.
+                    var b = New(1.8);
+                    Noise(b, Filter.BandPass, t => 620 + 90 * Math.Sin(2 * Math.PI * 1.5 * t), 0.7, t => 0.5, 0, 1.8);
+                    Noise(b, Filter.BandPass, Fixed(2300), 1.4, t => 0.12, 0, 1.8);
+                    int over = (int)(0.3 * rate), len = b.Length - over;
+                    var loop = new double[len];
+                    for (int i = 0; i < len; i++)
+                    {
+                        double k = i < over ? i / (double)over : 1;
+                        loop[i] = b[i] * Math.Sqrt(k) + (i < over ? b[len + i] * Math.Sqrt(1 - k) : 0);
+                    }
+                    return loop;
+                }
+                case "squeak":
+                {
+                    // Skin that sticks and slips: a thin tone bent up and down, broken up.
+                    var b = New(0.22);
+                    Func<double, double> bend = t => 1150 + 420 * Math.Sin(Math.PI * Math.Min(1, t / 0.18));
+                    Func<double, double> loud = t => (t < 0.02 ? t / 0.02 : Math.Max(0, 1 - (t - 0.02) / 0.17)) * (0.65 + 0.35 * Math.Sin(2 * Math.PI * 74 * t));
+                    Osc(b, Wave.Triangle, bend, t => 0.09 * loud(t), 0, 0.2);
+                    Osc(b, Wave.Sine, t => bend(t) * 2.02, t => 0.03 * loud(t), 0, 0.2);
+                    Noise(b, Filter.BandPass, bend, 4, t => 0.12 * loud(t), 0, 0.2);
+                    return b;
+                }
+                case "glassPalm":
+                {
+                    var b = New(0.7);
+                    Noise(b, Filter.LowPass, Exp(420, 120, 0, 0.2), 1, Tone(0.9, 0.22, 0), 0, 0.24);
+                    Osc(b, Wave.Sine, Exp(96, 60, 0, 0.3), Tone(0.5, 0.35, 0), 0, 0.4);
+                    Osc(b, Wave.Sine, Fixed(1870), Tone(0.03, 0.6, 0.01), 0.01, 0.65);
+                    return b;
+                }
+                case "mirrorSting":
+                {
+                    // A hand's blow on the glass, its ring, and a breath torn in: nothing of the hunt's.
+                    var b = New(1.6);
+                    Noise(b, Filter.LowPass, Exp(900, 110, 0, 0.3), 0.9, Tone(1.3, 0.35, 0), 0, 0.4);
+                    Osc(b, Wave.Sine, Exp(72, 38, 0, 0.6), Tone(0.8, 0.7, 0), 0, 0.8);
+                    foreach (var f in new double[] { 1244, 1319, 1865, 2794 }) Osc(b, Wave.Sine, Exp(f, f * 0.985, 0, 1.4), Tone(0.09, 1.4, 0.005), 0.005, 1.5);
+                    Noise(b, Filter.BandPass, Exp(900, 3400, 0.02, 0.5), 2.2, t => t < 0.3 ? ExpAt(0.02, 0.7, 0.02, 0.3, t) : ExpAt(0.7, 0.0001, 0.3, 0.8, t), 0.02, 0.8);
                     return b;
                 }
                 case "tick": return Simple(Wave.Triangle, Fixed(1800), 0.12, 0.03);

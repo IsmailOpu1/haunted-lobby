@@ -240,6 +240,8 @@ namespace Haunted.Game
         DressedRooms dressed;
         /// <summary>Your torch dims up close, as the browser's (flashlight.ts BeamAdaptation).</summary>
         BeamAdaptation beam;
+        /// <summary>How bright your torch is now, 0 (off) to 1.</summary>
+        float beamNow;
         RoomTour tour;
 
         Menus menus;
@@ -1567,6 +1569,7 @@ namespace Haunted.Game
  beam.Bodies = ray => others != null ? others.NearestBody(ray) : float.PositiveInfinity;
                 float flicker = haunting.Update(now, Time.deltaTime, feet, me.Camera);
                 PlaySounds(now, Time.deltaTime);
+                beamNow = flashlightWas ? flicker : 0;
                 me.Brightness = flicker * beam.Update(Time.deltaTime, me.Camera);
                 // game.ts: the torch in your hand, not while working a task, holding up the camera, or as a Wisp.
                 var mine = night.Me;
@@ -1601,6 +1604,7 @@ namespace Haunted.Game
         void LateUpdate()
         {
             if (others != null) others.LateUpdate(me != null ? me.Camera : null);
+            if (hands.Active) hands.Task.LateUpdate(Time.deltaTime);
             if (haunting != null && me != null) haunting.LateUpdate(me.Camera.transform.position, Time.deltaTime);
             if (heldTest != null && me != null)
             {
@@ -1960,6 +1964,16 @@ namespace Haunted.Game
                     room.Send("taskNoise");
                 },
                 Held = held,
+                Eye = me.Camera,
+                Character = () => night.Me != null ? Cast(night.Me.name, night.Me.character) : null,
+                FloorY = () => Coords.Place(world, me.State.X, me.State.Z).y,
+                Beam = () => beamNow,
+                Lean = at => me.LeanTo = at,
+                Face = me.Face,
+                Shake = me.Shake,
+                AlwaysScare = tryTask != null,
+                MayScare = () => night.End == null && string.IsNullOrEmpty(room.State.meeting) && !haunting.Hunting && !haunting.Warned(Time.realtimeSinceStartupAsDouble),
+                TakeScare = () => tryTask != null ? Scares.On : scares.Take(Time.realtimeSinceStartupAsDouble),
             }, trial);
             stations.SetBusy(id);
             hands.Start(task, me.Yaw, me.Pitch);
@@ -2010,6 +2024,7 @@ namespace Haunted.Game
             foreach (var l in night.TaskLooks)
             {
                 if (l.By == room.SessionId || (hands.Active && l.StationId == openStation)) continue;
+                if (stations.Hands(l.StationId) is MirrorModel mirror) { ShowMirrorLook(l, mirror, near, work); continue; }
                 var model = stations.Hands(l.StationId) as LetterModel;
                 if (model == null) continue;
                 // What you did yourself you know best.
@@ -2032,8 +2047,23 @@ namespace Haunted.Game
                 looksShown.Remove(id);
                 var model = stations.Hands(id) as LetterModel;
                 if (model != null && model.Kept == null && id != openStation) model.Fancy().Rest(0, 0);
+                if (stations.Hands(id) is MirrorModel mirror && mirror.Kept == null && id != openStation) mirror.Rest();
             }
             stations.Refresh();
+        }
+
+        /// <summary>A friend's palm wipes the fog off as they work; half wiped, the glass stays so.</summary>
+        void ShowMirrorLook(Night.TaskLook l, MirrorModel model, HashSet<string> near, Dictionary<string, RemotePlayers.Work> work)
+        {
+            if (l.By != "") work[l.By] = new RemotePlayers.Work { At = model.Glass.transform, Wipe = true, Pressed = l.Wiping, U = (float)(l.U * HandsConfig.N("wipe", "reachXM")), V = (float)(l.V * HandsConfig.N("wipe", "reachYM")), Starts = l.Starts };
+            // What you did yourself you know best.
+            else if (model.Kept != null) return;
+            near.Add(l.StationId);
+            bool first = !looksShown.TryGetValue(l.StationId, out var s);
+            if (first) looksShown[l.StationId] = s = new Night.TaskLook();
+            if (s.Fog == l.Fog) return;
+            s.Fog = l.Fog;
+            model.Fancy().Follow(l.Fog, first);
         }
 
         /// <summary>Back in the waiting room, nothing of last night's work is left.</summary>
@@ -2041,6 +2071,7 @@ namespace Haunted.Game
         {
             foreach (var t in map.Tasks)
             {
+                if (stations.Hands(t.Id) is MirrorModel mirror && mirror.Kept != null) { mirror.Kept = null; mirror.Rest(); }
                 var model = stations.Hands(t.Id) as LetterModel;
                 if (model == null || model.Kept == null) continue;
                 model.Kept = null;
@@ -2146,6 +2177,7 @@ namespace Haunted.Game
             {
                 var letter = t.Trial ? stations.Hands(t.StationId) as LetterModel : null;
                 if (letter != null) letter.Fancy();
+                if (t.Trial && stations.Hands(t.StationId) is MirrorModel mirror) mirror.Fancy();
             }
             var relics = Json.Obj(config, "relics");
             var search = Json.Obj(relics, "search");

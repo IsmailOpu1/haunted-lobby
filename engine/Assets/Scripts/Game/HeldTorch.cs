@@ -210,12 +210,15 @@ namespace Haunted.Game
         /// in this camera's space. hand: where your other hand grips it, in its own space, or null.
         /// Returns the hand, to move its fingers (null: a character without one).
         /// </summary>
-        public RiggedHand Work(Transform tool, Vector3? hand)
+        public RiggedHand Work(Transform tool, Vector3? hand) { return Work(tool, hand, "lighter", tool); }
+
+        /// <summary>kind: what the hand closes round; grip: what it hangs from, somewhere in the tool.</summary>
+        public RiggedHand Work(Transform tool, Vector3? hand, string kind, Transform grip)
         {
             working = tool;
             workingPieces.Clear();
-            var fingers = hand.HasValue ? RiggedHand.Make(wearing, model, tool) : null;
-            if (hand.HasValue && fingers == null) AddHand(tool, hand.Value);
+            var fingers = hand.HasValue ? RiggedHand.Make(wearing, model, grip, kind) : null;
+            if (hand.HasValue && fingers == null && kind == "lighter") AddHand(tool, hand.Value);
             tool.SetParent(root, false);
             Dress(tool.gameObject, workingPieces);
             return fingers;

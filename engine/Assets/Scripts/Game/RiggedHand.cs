@@ -23,6 +23,11 @@ namespace Haunted.Game
         Place[] from, to, now;
         float share = 1, sec = 1;
         string grip;
+        readonly Transform root, fore, wrist;
+        Vector3 foreAt;
+        Quaternion foreTurn, wristTurn;
+        /// <summary>A wrist bends no further than this to bring the forearm where it comes from (degrees).</summary>
+        const float WristMaxDeg = 42;
 
         /// <summary>The hand of this character, dressed in the held torch hand's own materials; null if it has none.
         /// kind: what it closes round: the lighter by its own grips, anything else by its shape (Grasp).</summary>
@@ -38,7 +43,7 @@ namespace Haunted.Game
         RiggedHand(GameObject source, Grips list, GameObject torchHand, Transform parent, string character, string kind)
         {
             // Mirrored by a parent of its own: the model's root may be its skeleton, with a scale of its own.
-            var root = new GameObject("Other hand").transform;
+            root = new GameObject("Other hand").transform;
             root.SetParent(parent, false);
             var model = Object.Instantiate(source, root, false).transform;
             foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
@@ -79,6 +84,31 @@ namespace Haunted.Game
                 model.localPosition = turn * (model.localPosition - at);
             }
             root.localScale = new Vector3(-1, 1, 1);
+            all.TryGetValue("RightForeArm", out fore);
+            all.TryGetValue("RightHand", out wrist);
+            if (fore == null || wrist == null) return;
+            foreAt = fore.localPosition;
+            foreTurn = fore.localRotation;
+            wristTurn = wrist.localRotation;
+        }
+
+        /// <summary>The forearm comes from this elbow (the world), as far as a wrist bends; the hand stays as it lies.</summary>
+        public void Forearm(Vector3 elbow)
+        {
+            if (fore == null || wrist == null) return;
+            fore.localPosition = foreAt;
+            fore.localRotation = foreTurn;
+            wrist.localRotation = wristTurn;
+            // In the space the bones stand in: mirrored and stretched as it is, its own turns are true.
+            var space = fore.parent;
+            var hand = fore.localRotation * wrist.localRotation;
+            var pivot = space.InverseTransformPoint(wrist.position);
+            var now = fore.localPosition - pivot;
+            var want = space.InverseTransformPoint(elbow) - pivot;
+            var turn = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(now, want), WristMaxDeg);
+            fore.localRotation = turn * fore.localRotation;
+            fore.localPosition = pivot + turn * now;
+            wrist.localRotation = Quaternion.Inverse(fore.localRotation) * hand;
         }
 
         /// <summary>"mixamorig:RightHand" is RightHand, however the importer wrote the prefix.</summary>

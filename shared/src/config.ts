@@ -152,7 +152,7 @@ export const config = {
       // at clearPct. Friends are sent the fog as cols by rows, lookHz times a second. Once it is
       // scareAtPct clear your reflection may go wrong (scareChance): it stops copying you for stillSec,
       // lays its palm on the glass over palmSec and lunges for lungeSec.
-      wipe: { cols: 12, rows: 16, fineCols: 96, fineRows: 144, widthM: 0.6, heightM: 0.9, reachXM: 0.2, reachYM: 0.3, brushXM: 0.12, brushYM: 0.15, mPerPx: 0.0011, followPerSec: 12, maxHandMPerSec: 1.2, maxMPerSec: 0.5, paceSec: 0.15, clearPerM: 16, smearPerM: 1.2, clearPct: 88, settleSec: 0.4, lookHz: 10, startsMax: 999, scareAtPct: 55, scareChance: 0.6, stillSec: 1.3, palmSec: 0.9, lungeSec: 0.45 },
+      wipe: { cols: 12, rows: 16, fineCols: 96, fineRows: 144, widthM: 0.6, heightM: 0.9, reachXM: 0.2, reachYM: 0.3, brushXM: 0.12, brushYM: 0.15, mPerPx: 0.0011, followPerSec: 12, maxHandMPerSec: 1.2, maxMPerSec: 0.55, paceSec: 0.15, clearPerM: 16, smearPerM: 1.2, clearPct: 86, settleSec: 0.4, lookHz: 10, startsMax: 999, scareAtPct: 55, scareChance: 0.6, stillSec: 1.3, palmSec: 0.9, lungeSec: 0.45 },
       // Press the sprung lid down (pressPx of dragging) and hold it shut pressSec until it clicks. Then
       // turn each latch a quarter (degPerPx, at most maxDegPerSec), each within popSec of the last,
       // or the lid bursts open again.

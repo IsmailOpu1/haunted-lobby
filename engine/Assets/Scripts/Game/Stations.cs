@@ -45,7 +45,16 @@ namespace Haunted.Game
         public Action<int[]> SetSockets;
         public Action<FacePoint[], bool[]> SetPlugs;
     }
-    public class MirrorModel : HandsModel { public GameObject Glass; public Action<int[], double> SetFog; }
+    public class MirrorModel : HandsModel
+    {
+        public GameObject Glass;
+        public Action<int[], double> SetFog;
+        /// <summary>The new mirror's fog, laid on the glass the first time it is asked for, and what you have done of it so far (GDD 26.18).</summary>
+        public Func<FoggedGlass> Fancy;
+        public WipeLogic Kept;
+        /// <summary>Nobody has begun it, or it is done: the new fog as it then is.</summary>
+        public Action Rest;
+    }
     public class TrunkModel : HandsModel { public GameObject Lid; public List<GameObject> Latches; public Action<double, double[], double> SetTrunk; }
     public class PianoModel : HandsModel { public List<GameObject> Keys; public GameObject Card; public Action<PianoCard, int> SetPiano; }
     public class SheetsModel : HandsModel { public GameObject Flap; public Action<int, double> SetSheet; }
@@ -1260,14 +1269,14 @@ namespace Haunted.Game
             var glass = Shape(g, Plane(w, h), Vector3.one, glassMat, 0, MIRROR_Y, -0.02, "glass");
             var faceMat = Mat(Color.white, Look.UnlitClear, 0);
             faceMat.mainTexture = FaceTexture();
-            Shape(g, Plane(0.26, 0.33), Vector3.one, faceMat, 0.06, MIRROR_Y + 0.14, -0.018);
+            var oldFace = Shape(g, Plane(0.26, 0.33), Vector3.one, faceMat, 0.06, MIRROR_Y + 0.14, -0.018);
             // The fog: one texel for each patch of glass. Linear, as three reads a DataTexture: as sRGB
             // its 200 grey came out 0.58, not 0.78, and the torch-lit fog a quarter darker (step D2).
             var fogTex = new Texture2D(cols, rows, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             var fogMat = Mat(Color.white, Look.Clear, 1);
             fogMat.mainTexture = fogTex;
             fogMat.SetFloat("_Smoothness", 0.2f);
-            Shape(g, Plane(w, h), Vector3.one, fogMat, 0, MIRROR_Y, -0.016);
+            var oldFog = Shape(g, Plane(w, h), Vector3.one, fogMat, 0, MIRROR_Y, -0.016);
             if (!dressed) Box(g, 0.9, 0.8, 0.4, WOOD, 0, 0.4, 0.1); // dresser
             var pixels = new Color32[cols * rows];
             Action<int[], double> setFog = (patches, showFace) =>
@@ -1281,7 +1290,33 @@ namespace Haunted.Game
                 if (faceMat.HasProperty("_BaseColor")) faceMat.SetColor("_BaseColor", c);
             };
             setFog(Enumerable.Repeat(1, cols * rows).ToArray(), 0);
-            return new StationView { Root = g, Hands = new MirrorModel { Kind = "mirror", Root = g, Glass = glass, SetFog = setFog } };
+            FoggedGlass fancy = null;
+            bool isDone = false;
+            return new StationView
+            {
+                Root = g,
+                SetDone = done =>
+                {
+                    if (done == isDone) return;
+                    isDone = done;
+                    if (fancy != null) fancy.Rest(done ? 0 : 1);
+                },
+                Tick = time => { if (fancy != null) fancy.Update(Time.deltaTime); },
+                Hands = new MirrorModel
+                {
+                    Kind = "mirror", Root = g, Glass = glass, SetFog = setFog,
+                    Rest = () => { if (fancy != null) fancy.Rest(isDone ? 0 : 1); },
+                    Fancy = () =>
+                    {
+                        if (fancy != null) return fancy;
+                        Show(oldFog, false);
+                        Show(oldFace, false);
+                        fancy = new FoggedGlass(glass.transform, Plane(w, h));
+                        if (isDone) fancy.Rest(0);
+                        return fancy;
+                    },
+                },
+            };
         }
 
         /// <summary>

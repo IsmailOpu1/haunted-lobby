@@ -52,6 +52,29 @@ namespace Haunted.Game
         const float WorkZoom = 0.77f;
         const float FovLerpPerSec = 6;
         bool fovSet;
+        /// <summary>Your eyes lean to here (only a look: you stand where you stood), or null.</summary>
+        public Vector3? LeanTo;
+        /// <summary>How long they take there and back, and how quickly they follow.</summary>
+        const float LeanSec = 0.6f, LeanFollowPerSec = 7, FacePerSec = 7, FaceDoneRad = 0.01f, FaceLetGoPx = 2.5f;
+        float lean;
+        Vector3 leanAt;
+        Vector3? face;
+
+        /// <summary>The view turns here by itself, until the player moves the mouse.</summary>
+        public void Face(Vector3 at) { face = at; }
+        public void LetGoFace() { face = null; }
+
+        void TurnToFace(float dt)
+        {
+            if (!face.HasValue) return;
+            if (!Working) { face = null; return; }
+            var d = (face.Value - Camera.transform.position).normalized;
+            double wantYaw = System.Math.Atan2(-d.x, d.z), dy = System.Math.Atan2(System.Math.Sin(wantYaw - Yaw), System.Math.Cos(wantYaw - Yaw)), dp = System.Math.Asin(Mathf.Clamp(d.y, -1, 1)) - Pitch;
+            double k = 1 - System.Math.Exp(-FacePerSec * dt);
+            Yaw += dy * k;
+            Pitch += dp * k;
+            if (lean >= 1 && System.Math.Abs(dy) + System.Math.Abs(dp) < FaceDoneRad) face = null;
+        }
 
         public LocalPlayer(Hotel hotel, MovementConfig move, object config)
         {
@@ -157,6 +180,7 @@ namespace Haunted.Game
                 if (HandMove != null) HandMove(d.x, -d.y);
                 return;
             }
+            if (d.magnitude > FaceLetGoPx) face = null;
             double turn = Sensitivity * DegPerCountPerSensitivity * Mathf.Deg2Rad;
             Yaw -= d.x * turn;
             // Input System's y grows upward; the browser's movementY grows downward.
@@ -185,6 +209,7 @@ namespace Haunted.Game
         {
             if (!hasPrediction) return;
             Look();
+            TurnToFace(dt);
             accumulator += dt;
             while (accumulator >= simDt)
             {
@@ -225,6 +250,9 @@ namespace Haunted.Game
             float wantEye = Mode == MoveMode.Crawl ? downedEyeHeight : predicted.Crouching ? crouchEyeHeight : eyeHeight;
             eyeNow = Mathf.MoveTowards(eyeNow, wantEye, 4 * dt);
             Camera.transform.position = Vector3.Lerp(a, b, alpha) + correction + Vector3.up * eyeNow;
+            lean = Mathf.MoveTowards(lean, LeanTo.HasValue ? 1 : 0, dt / LeanSec);
+            if (LeanTo.HasValue) leanAt = lean <= dt / LeanSec ? LeanTo.Value : Vector3.Lerp(leanAt, LeanTo.Value, 1 - Mathf.Exp(-LeanFollowPerSec * dt));
+            Camera.transform.position = Vector3.Lerp(Camera.transform.position, leanAt, lean * lean * (3 - 2 * lean));
             Camera.transform.rotation = Coords.Look(Yaw, Pitch);
             if (shakeLeft > 0)
             {

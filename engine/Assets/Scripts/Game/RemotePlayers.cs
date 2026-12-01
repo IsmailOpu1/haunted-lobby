@@ -214,6 +214,10 @@ namespace Haunted.Game
             /// <summary>How far the drawn body has stepped from where the server has it, to reach what it works at.</summary>
             public Vector3 Step;
             public Work Job;
+            public bool Wiping;
+            public Vector3 Pane;
+            public float FaceWipe;
+            public int StartsWas = -1;
             public bool Reaching, Kneeling, WasKneeling;
             /// <summary>How high the name is drawn from (metres).</summary>
             public float NameAt;
@@ -381,6 +385,10 @@ namespace Haunted.Game
             public Transform At;
             public bool Lit, Open, Caught;
             public int Strikes;
+            /// <summary>A bare palm on the glass At instead: whether it is on it, and where (metres from its middle).</summary>
+            public bool Wipe, Pressed;
+            public float U, V;
+            public int Starts;
         }
 
         /// <summary>Nothing solid between two simulation points (the game's collision); for looks only.</summary>
@@ -392,6 +400,8 @@ namespace Haunted.Game
             foreach (var kv in views) kv.Value.Job = work.TryGetValue(kv.Key, out var w) ? w : null;
         }
 
+        /// <summary>At a mirror they stand nearer, move along a little with the hand, and face it.</summary>
+        const float WipeOffM = 0.56f, WipeSideShare = 0.45f, WipeStart = 0.9f, FaceWipePerSec = 4;
         const float StandOffM = 0.79f, StandSlackM = 0.03f, StepMps = 1.2f, StepBackMaxM = 0.35f, StepInMaxM = 1.4f, NearlyThereM = 0.12f, LowWorkM = 0.95f, KneelSec = 0.5f;
         /// <summary>How near the drawn body comes to a thing it takes or gives, how fast, and how low it must be to kneel for it.</summary>
         const float FetchOffM = 0.46f, FetchMps = 1.7f, LowFetchM = 0.5f, WalksOnM = 0.4f, ReachSec = 0.42f, LowReachSec = 0.62f, ComeSec = 0.16f, FallG = 9.8f, GiveHighM = 1.06f, AwaySec = 3;
@@ -416,7 +426,14 @@ namespace Haunted.Game
                 if (d > FetchOffM) goal = away / d * Mathf.Max(FetchOffM - d, -StepInMaxM);
                 if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
             }
-            if (job != null)
+            if (job != null && job.Wipe)
+            {
+                goal = job.At.position - job.At.forward * WipeOffM + job.At.right * (job.U * WipeSideShare) - pos;
+                goal.y = 0;
+                goal = Vector3.ClampMagnitude(goal, StepInMaxM);
+                if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
+            }
+            else if (job != null)
             {
                 var away = pos - job.At.position;
                 away.y = 0;
@@ -426,7 +443,10 @@ namespace Haunted.Game
             }
             v.Step = v.PoseKnown ? Vector3.MoveTowards(v.Step, goal, (v.Fetching ? FetchMps : StepMps) * dt) : goal;
             bool there = (v.Step - goal).magnitude < NearlyThereM;
-            v.Reaching = job != null && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
+            v.Reaching = job != null && !job.Wipe && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
+            v.Wiping = job != null && job.Wipe && there;
+            if (v.Wiping) { v.ReachAt = job.At.position + job.At.right * job.U + job.At.up * job.V; v.Pane = -job.At.forward; }
+            v.FaceWipe = Mathf.MoveTowards(v.FaceWipe, v.Wiping ? 1 : 0, dt * FaceWipePerSec);
             // Down on their haunches until they are done with it, and not while still walking.
             v.Kneeling = job != null && there && job.At.position.y - pos.y < LowWorkM || job == null && v.Fetching && v.FetchAt.y - pos.y < LowFetchM;
             return v.Step;
@@ -454,7 +474,7 @@ namespace Haunted.Game
             if (job == null || !job.Lit) v.LitAt = Time.timeAsDouble;
             string act = alive ? v.State.Action ?? "" : "", holds = alive ? v.State.Holding ?? "" : "";
             v.Poured = act == "salt" ? Mathf.MoveTowards(v.Poured, 1, dt / PourSec) : 0;
-            string thing = job != null ? "lighter" : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" ? "camera" : holds;
+            string thing = job != null ? (job.Wipe ? "" : "lighter") : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" ? "camera" : holds;
             if (!alive || Array.IndexOf(BodyPose.Kinds, thing) < 0) thing = "";
             var w = new BodyPose.Wanted
             {
@@ -462,9 +482,15 @@ namespace Haunted.Game
                 Aim = holds == "cameraUp", Pour = act == "salt" ? v.Poured : -1, Place = act == "placeRelic", PlaceAt = RelicSlot,
                
                 Facing = root.rotation, PitchDeg = (float)(v.Pitch * Mathf.Rad2Deg),
+                Wipe = v.Wiping, Pressed = job != null && job.Pressed, Pane = v.Pane,
                 Work = v.Reaching, At = v.ReachAt, Open = job != null && job.Open,
                 Settled = job != null && job.Lit && Time.timeAsDouble - v.LitAt > HandsConfig.N("lighter", "settleSec"), Strikes = job != null ? job.Strikes : 0,
             };
+            if (v.FaceWipe > 0 && v.Pane != Vector3.zero) w.Facing = Quaternion.Slerp(root.rotation, Quaternion.LookRotation(-v.Pane), v.FaceWipe);
+            // They start at what they see in the glass.
+            int starts = job != null && job.Wipe ? job.Starts : -1;
+            if (starts > v.StartsWas && v.StartsWas >= 0 && v.PoseKnown) v.Pose.Scare(WipeStart, 0, false, 0);
+            v.StartsWas = starts;
             if (!v.PoseKnown) { v.Pose.Snap(w); v.PoseKnown = true; v.Coming = ""; v.OnLeft = null; v.Fetching = false; DropLies(v); }
             // In its slot: the hand is empty, there is nothing to put in the bag.
             if (v.ActionWas == "placeRelic" && act != "placeRelic" && v.ProgressWas > DoneShare && !v.State.Relic && v.Pose.InHand == "relic") v.Pose.Hand.PutDown();

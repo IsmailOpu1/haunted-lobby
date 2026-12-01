@@ -36,6 +36,17 @@ namespace Haunted.Game
         public Action Noise;
         /// <summary>What your hands hold, for a tool drawn as the torch is.</summary>
         public HeldTorch Held;
+        /// <summary>The view, your character, how high the floor is under you, and how bright your torch is (0: off).</summary>
+        public Camera Eye;
+        public Func<string> Character;
+        public Func<float> FloorY, Beam;
+        /// <summary>Your eyes come here while you work (null: back), and your view turns here once.</summary>
+        public Action<Vector3?> Lean;
+        public Action<Vector3> Face;
+        /// <summary>A fright only you see: nothing worse is on, its turn is taken (Scares), and it comes whatever the dice say (trying a task).</summary>
+        public Func<bool> MayScare, TakeScare;
+        public bool AlwaysScare;
+        public Action<float, float> Shake;
     }
 
     public abstract class HandsTask
@@ -55,6 +66,8 @@ namespace Haunted.Game
         public virtual bool LetsGo { get { return false; } }
         /// <summary>You stopped, done or not: what is kept is put by here.</summary>
         public virtual void Leave() { }
+        /// <summary>After the clips have posed every body.</summary>
+        public virtual void LateUpdate(float dt) { }
         /// <summary>How it looks to friends (the server's taskLook), or null.</summary>
         public virtual Dictionary<string, object> Shown { get { return null; } }
 
@@ -97,6 +110,7 @@ namespace Haunted.Game
         public static HandsTask Create(HandsModel model, HandsEvents events, bool trial = false)
         {
             if (trial && model.Kind == "letter") return new LighterLetterTask((LetterModel)model, events);
+            if (trial && model.Kind == "mirror") return new PalmMirrorTask((MirrorModel)model, events);
             switch (model.Kind)
             {
                 case "candelabra": return new CandelabraTask((CandelabraModel)model, events);
