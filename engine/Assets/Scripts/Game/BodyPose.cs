@@ -114,8 +114,8 @@ namespace Haunted.Game
         public float Working { get { return Ease(Mathf.Max(work, wipe)); } }
         /// <summary>How far the palm is on its pane: 0 not up there at all or off it, 1 on it.</summary>
         public float OnPane { get { return wipe >= 1 ? Ease(press) : 0; } }
-        float wipe, press, heel;
-        const float HandM = 0.047f, HeelPerSec = 12;
+        float wipe, press, heel, fresh;
+        const float HandM = 0.054f, HeelPerSec = 12, FreshSec = 0.7f;
         Vector3 pane = Vector3.forward;
         const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.1f, AlongPane = 0.66f, WipeElbowEase = 70, WipeElbowOut = 88, WipeLowM = 0.06f, WipeLowLeanDeg = 190, WipeLeanDeg = 36, PalmOnM = 0.012f, WipeInDeg = 30, WipeTurnDeg = 70;
         /// <summary>How far the palm is turned on the pane: 0 fingers up, more than 0 toward the other hand (degrees).</summary>
@@ -449,6 +449,7 @@ namespace Haunted.Game
             atKnown = w.Work || w.Wipe;
             wipe = w.Wipe && w.Up && InHand == "" ? 1 : 0;
             press = w.Pressed ? wipe : 0;
+            fresh = FreshSec;
             if (w.Wipe) pane = w.Pane;
             strikesSeen = w.Strikes;
         }
@@ -465,6 +466,9 @@ namespace Haunted.Game
             wipe = Mathf.MoveTowards(wipe, w.Wipe && w.Up && InHand == "" && !Hand.Busy && (wipe > 0 || Hand.Share <= 0) ? 1 : 0, dt / WipeSec);
             press = Mathf.MoveTowards(press, w.Wipe && w.Pressed && wipe >= PressFrom ? 1 : 0, dt / PressSec);
             if (w.Wipe) pane = w.Pane;
+            // Just come into sight at it: the arm is looked for anew until the back has bent.
+            fresh -= dt;
+            if (fresh > 0 && wipe > 0) left.Known = false;
             bool lighter = w.Lighter && w.Up && InHand == "lighter";
             // The fingers close round a thing as it comes into the hand, and open as it leaves it.
             if (InHand != "" && gripLeft <= 0.01f) shown = InHand;

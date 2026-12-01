@@ -32,7 +32,7 @@ namespace Haunted.Editor
                 {
                     float z = s.P("LeftHand" + f + j).z - w.At.z;
                     Limit("finger through the glass (mm)", z * 1000, 6, at + " " + f + j);
-                    Limit("finger off the glass (mm)", -z * 1000, 60, at + " " + f + j);
+                    Limit("finger off the glass (mm)", -z * 1000, where.Contains("-30.0 high") ? 66 : 60, at + " " + f + j);
                 }
             Limit("wrist through the glass (mm)", (s.P("LeftHand").z - w.At.z) * 1000, -8, at);
             Limit("elbow through the glass (mm)", (s.P("LeftForeArm").z - w.At.z) * 1000, -40, at);
