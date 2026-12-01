@@ -192,6 +192,15 @@ namespace Haunted.Game
             PlayClipAt(Clip(kind, -1), floor + Vector3.up * up, refM, 1, Scare(kind), 1, 0);
         }
 
+        /// <summary>A sound as it is played, to be measured (SoundCheck).</summary>
+        public static float[] Samples(string kind, int pitch)
+        {
+            var clip = Clip(kind, pitch);
+            var b = new float[clip.samples];
+            clip.GetData(b, 0);
+            return b;
+        }
+
         /// <summary>A note of a piano there.</summary>
         public static void PlayNoteAt(string kind, int pitch, Vector3 at, float refM) { PlayClipAt(Clip(kind, pitch), at, refM, 1, 1, 1, 0); }
 
