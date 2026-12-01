@@ -19,7 +19,7 @@ namespace Haunted.Game
         const int HighTall = 900, LowTall = 640;
         const float FarM = 9, OffGlassM = 0.015f, HeightM = 1.8f;
         /// <summary>Your torch, come back off the glass onto you.</summary>
-        const float BackLight = 1.9f, BackM = 0.6f, BackRangeM = 3.6f, BackAngle = 95, AwayLight = 0.16f;
+        const float BackLight = 1.9f, BackM = 0.6f, BackRangeM = 3.6f, BackAngle = 95, AwayLight = 0.16f, WashLight = 0.3f, WashDark = 0.03f;
         const float UnderLight = 0.08f, LungeBack = 0.07f, LungeHeadM = 0.25f, FaceLight = 0.28f, LungeLeanDeg = 36, FaceUpM = 0.09f, FacePerSec = 26, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f, PalmSide = -0.19f, StepM = 0.1f;
         /// <summary>The camera that takes the reflection: the picture's last touches are the main view's to make (HauntedPost, HauntedAO).</summary>
         public static Camera Taking;
@@ -31,7 +31,7 @@ namespace Haunted.Game
         readonly BodyTorch torch;
         readonly Camera cam;
         readonly RenderTexture picture;
-        readonly Light back, under;
+        readonly Light back, under, wash;
         readonly Transform head;
         readonly float w, h;
         float side, stand, t = -1, dark;
@@ -92,6 +92,7 @@ namespace Haunted.Game
             back.spotAngle = BackAngle;
             back.innerSpotAngle = BackAngle * 0.4f;
             under = MakeLight(LightType.Point, 1.6f);
+            wash = MakeLight(LightType.Point, 2.2f);
             fog.Mirror.sharedMaterial.mainTexture = picture;
         }
 
@@ -117,6 +118,7 @@ namespace Haunted.Game
             Object.Destroy(cam.gameObject);
             Object.Destroy(back.gameObject);
             Object.Destroy(under.gameObject);
+            Object.Destroy(wash.gameObject);
             body.Destroy();
             Object.Destroy(picture);
         }
@@ -176,6 +178,9 @@ namespace Haunted.Game
             dark = Mathf.MoveTowards(dark, 0, dt / DarkSec);
             cam.enabled = true;
             fog.Mirror.enabled = true;
+            // What comes back off the room onto the glass and your hand: the fog is seen away from the torch's spot too.
+            wash.transform.position = eye + Vector3.up * 0.15f - glass.right * 0.2f;
+            wash.intensity = Mathf.Lerp(WashDark, WashLight, lit) * (1 - dark);
             back.transform.SetPositionAndRotation(glass.position - front * BackM + Vector3.up * 0.05f, Quaternion.LookRotation(front + Vector3.down * 0.05f));
             back.intensity = Mathf.Lerp(AwayLight, BackLight, lit) * (1 - dark) * (Wrong ? Mathf.Lerp(0.7f, LungeBack, lunging) : 1);
             under.transform.position = head != null ? head.position - Vector3.up * 0.28f + root.forward * 0.36f : root.position + Vector3.up * 1.2f + root.forward * 0.2f;

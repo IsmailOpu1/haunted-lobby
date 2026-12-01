@@ -59,7 +59,7 @@ namespace Haunted.Game
             fog.SetFloat("_Smoothness", 0.2f);
             // Not as white as it is: a torch is held right up to it, and it would be one glare.
             fog.SetColor("_BaseColor", new Color(NearShade, NearShade, NearShade, 1));
-            Piece("Fog", plane, fog, -0.004f);
+            Piece("Fog", plane, fog, -0.004f).renderingLayerMask |= HeldTorch.LightLayer;
             Mirror = Piece("Reflection", plane, Mat(new Color(0.8f, 0.82f, 0.82f), Look.Unlit), -0.0012f);
             // Taken from behind the glass: the other way round seen from in front.
             Mirror.sharedMaterial.mainTextureScale = new Vector2(-1, 1);
