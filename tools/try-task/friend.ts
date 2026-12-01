@@ -302,6 +302,86 @@ for (let i = 0; env.FRIEND_SHOW === "walk"; i++) {
   await walk(HERE.x, HERE.z);
   await pause(1.5);
 }
+
+/** The mirror in the Bridal Suite, upstairs, and where they stand to show it. */
+const MIRROR = { x: 99.3, z: 12, stand: { x: 98.2, z: 12 }, back: { x: 97.6, z: 11.2 }, watcher: { x: 97.7, z: 13.2 } };
+const w = config.tasks.hands.wipe;
+
+/** Wipes the fog off as a careful player does, steps away half way and comes back to it, and starts once at what is in the glass. */
+async function wipe(fog: number[], path: { i: number }, until: number, startsAt: number) {
+  use();
+  for (let i = 0; i < 100 && !opened; i++) await pause(0.05);
+  if (!opened) return note("the mirror did not open");
+  note("at the mirror");
+  done = false;
+  let u = path.i ? -1 : 0;
+  let v = 1;
+  let starts = 0;
+  let sent = 0;
+  let before = Date.now();
+  const began = Date.now();
+  const look = (wiping: boolean) => send("taskLook", { wiping, u, v, starts, fog: fog.map((f) => Math.round(f * 255).toString(16).padStart(2, "0")).join("") });
+  // Across and back, a row lower each time.
+  while (opened) {
+    await pause(0.016);
+    const dt = (Date.now() - before) / 1000;
+    before = Date.now();
+    const sec = (Date.now() - began) / 1000;
+    const wiping = sec > 1.5 && !(sec > 4.5 && sec < 5.2);
+    if (wiping && path.i < 6) {
+      const side = path.i % 2 ? -1 : 1;
+      const goal = 1 - (2 * path.i) / 5;
+      const step = dt * w.maxMPerSec * 0.75;
+      if (Math.abs(v - goal) > 0.02) v += Math.sign(goal - v) * Math.min(Math.abs(goal - v), step / w.reachYM);
+      else if (Math.abs(u - side) > 0.02) u += Math.sign(side - u) * Math.min(Math.abs(side - u), step / w.reachXM);
+      else path.i++;
+      for (let r = 0; r < w.rows; r++)
+        for (let c = 0; c < w.cols; c++) {
+          const x = ((c + 0.5) / w.cols - 0.5) * w.widthM - u * w.reachXM;
+          const y = (0.5 - (r + 0.5) / w.rows) * w.heightM - v * w.reachYM;
+          const in_ = 1 - (x / w.brushXM) ** 2 - (y / w.brushYM) ** 2;
+          if (in_ > 0) fog[r * w.cols + c] *= Math.max(0, 1 - Math.min(1, in_ * 3) * step * w.clearPerM);
+        }
+    }
+    if (startsAt && sec > startsAt && !starts) { starts = 1; note("starts"); }
+    const over = path.i >= until;
+    if (Date.now() - sent > 1000 / w.lookHz) {
+      sent = Date.now();
+      look(wiping && !over);
+    }
+    if (over) {
+      look(false);
+      if (until < 6) { await pause(0.3); send("taskCancel"); break; }
+      await pause(0.6);
+      send("taskDone", { stationId: "task-mirror" });
+      break;
+    }
+  }
+  await pause(0.8);
+  note(done ? "wiped it clean" : "left it half wiped");
+}
+
+while (env.FRIEND_SHOW === "mirror") {
+  room.send("debug", { giveTask: "task-mirror" });
+  room.send("debug", { teleport: MIRROR.back });
+  await pause(0.6);
+  if (!state().flashlightOn) send("flashlight");
+  await look(turn(MIRROR.watcher.x, MIRROR.watcher.z), 0);
+  await pause(1);
+  const fog = Array.from({ length: w.cols * w.rows }, () => 1);
+  const path = { i: 0 };
+  for (const [until, startsAt] of [[3, 0], [6, 5]]) {
+    await walk(MIRROR.stand.x, MIRROR.stand.z);
+    await look(turn(MIRROR.x, MIRROR.z), 0, 0.6);
+    await wipe(fog, path, until, startsAt);
+    await pause(0.5);
+    await walk(MIRROR.back.x, MIRROR.back.z);
+    await look(turn(MIRROR.watcher.x, MIRROR.watcher.z), 0);
+    await pause(2);
+  }
+  note("again");
+}
+
 for (;;) {
   room.send("debug", { giveTask: "task-letter" });
   room.send("debug", { teleport: { x: -20.5, z: -0.8 } });

@@ -2082,7 +2082,7 @@ namespace Haunted.Game
 
         void UpdateHands(float dt)
         {
-            if (hands.Active && taskState == "open" && hands.Shown != null && Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N("lighter", "lookHz"))
+            if (hands.Active && taskState == "open" && hands.Shown != null && Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Active && hands.Shown != null && hands.Shown.ContainsKey("wiping") ? "wipe" : "lighter", "lookHz"))
             {
                 lookSentAt = Time.realtimeSinceStartupAsDouble;
                 room.Send("taskLook", hands.Shown);
