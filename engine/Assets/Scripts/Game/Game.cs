@@ -1939,7 +1939,15 @@ namespace Haunted.Game
                 taskState = "none";
             };
             night.TaskNoise += (x, z, kind) => others.StartleAt(x, z, NoiseStartM, NoiseStart);
-            night.TaskNoise += (x, z, kind) => TaskSounds.PlayAt(TaskSounds.NoiseOf(kind), Coords.Place(world, x, z));
+            night.TaskNoise += (x, z, kind) =>
+            {
+                string sound = TaskSounds.NoiseOf(kind);
+                // The new piano's wrong key sounds as a piano does, to them as to the one who pressed it.
+                if (kind == "piano")
+                    foreach (var d in map.Tasks)
+                        if (stations.Hands(d.Id) is PianoModel p && p.Board != null && Math.Abs(d.At.X - x) + Math.Abs(d.At.Z - z) < 2) sound = "sourPiano";
+                TaskSounds.PlayAt(sound, Coords.Place(world, x, z));
+            };
         }
 
         /// <summary>Starts hands-on work on a station or a place to search (GDD 26.5).</summary>
@@ -2092,8 +2100,9 @@ namespace Haunted.Game
                 int k = Mathf.Clamp(Mathf.RoundToInt((float)l.Key), 0, board.Count - 1);
                 down[0] = new KeyValuePair<double, int>(t + FriendHoldSec, k);
                 bool sour = l.Wrongs > s.Wrongs;
-                TaskSounds.PlayNoteAt(sour ? "sourPiano" : kind, k, at, PianoRefM);
+                // A wrong key is heard by everyone near already: it is a noise (Night.TaskNoise).
                 if (sour) board.Shiver();
+                else TaskSounds.PlayNoteAt(kind, k, at, PianoRefM);
             }
             if (l.Notes > s.Notes)
             {

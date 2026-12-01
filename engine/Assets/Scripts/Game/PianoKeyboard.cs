@@ -23,6 +23,7 @@ namespace Haunted.Game
         public readonly Transform Root;
         readonly Transform[] keys;
         readonly Material[] fronts;
+        readonly Color[] ivories;
         readonly float[] down, glow;
         readonly bool[] held, lit;
         float shiver;
@@ -33,6 +34,7 @@ namespace Haunted.Game
             int count = HandsConfig.I("piano", "keys");
             keys = new Transform[count];
             fronts = new Material[count];
+            ivories = new Color[count];
             down = new float[count];
             glow = new float[count];
             held = new bool[count];
@@ -63,6 +65,7 @@ namespace Haunted.Game
                     var pivot = Group(Root, "Key " + k, x, TopY, BackZ);
                     fronts[k] = new Material(Mat(made.color, Look.StandardGlow));
                     fronts[k].SetFloat("_Smoothness", 0.55f);
+                    ivories[k] = made.color;
                     var go = new GameObject("White");
                     go.transform.SetParent(pivot, false);
                     go.AddComponent<MeshFilter>().sharedMesh = White();
@@ -201,7 +204,9 @@ namespace Haunted.Game
                 float d = down[i] * down[i] * (3 - 2 * down[i]) * SinkM;
                 if (shiver > 0) d += Mathf.Abs(Mathf.Sin(shiver * 71 + i * 2.3f)) * ShiverM * shiver / ShiverSec;
                 keys[i].localRotation = Quaternion.Euler(-Mathf.Atan2(d, PressZ - BackZ) * Mathf.Rad2Deg, 0, 0);
-                fronts[i].SetColor("_EmissionColor", Hex(0xc07a28) * (0.42f * glow[i]));
+                // By the torch's light a glow alone is lost: the ivory itself turns amber.
+                fronts[i].SetColor("_BaseColor", Color.Lerp(ivories[i], Hex(0xe08a2a), 0.75f * glow[i]));
+                fronts[i].SetColor("_EmissionColor", Hex(0xc07a28) * (0.3f * glow[i]));
             }
         }
     }

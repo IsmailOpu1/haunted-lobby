@@ -382,6 +382,80 @@ while (env.FRIEND_SHOW === "mirror") {
   note("again");
 }
 
+/** The piano in the Ballroom, its keys along the west wall, and where they stand to show it. */
+const PIANO = { x: -22.55, z: -13, stand: { x: -21.35, z: -13 }, back: { x: -20.6, z: -12.3 }, watcher: { x: -20.9, z: -11.9 } };
+const p = config.tasks.hands.piano;
+
+/** Plays rounds from..to: the piano plays the tune, then the friend does; one wrong key where asked. */
+async function play(from: number, to: number, wrongIn: number) {
+  use();
+  for (let i = 0; i < 100 && !opened; i++) await pause(0.05);
+  if (!opened) return note("the piano did not open");
+  note("at the piano");
+  done = false;
+  const tune = [3, 5, 2, 6, 4, 7];
+  const l = { key: 3.5, presses: 0, wrongs: 0, notes: 0, note: 0, round: from };
+  const tell = () => send("taskLook", { ...l });
+  const go = async (key: number, sec: number) => {
+    const k0 = l.key;
+    const start = Date.now();
+    for (let t = 0; t < 1; ) {
+      await pause(1 / p.lookHz);
+      t = Math.min(1, (Date.now() - start) / 1000 / sec);
+      l.key = k0 + (key - k0) * t * t * (3 - 2 * t);
+      tell();
+    }
+  };
+  tell();
+  await pause(0.6);
+  for (let round = from; round < to; round++) {
+    const count = p.firstNotes + round;
+    for (let tries = round === wrongIn ? 0 : 1; tries < 2; tries++) {
+      l.round = round;
+      await pause(p.listenPauseSec);
+      for (let i = 0; i < count; i++) {
+        l.note = tune[i]!;
+        l.notes++;
+        tell();
+        await pause(p.notePlaySec);
+      }
+      for (let i = 0; i < count; i++) {
+        const wrong = tries === 0 && i === 2;
+        await go(wrong ? 1 : tune[i]!, 0.45);
+        l.presses++;
+        if (wrong) l.wrongs++;
+        tell();
+        if (wrong) send("taskNoise");
+        await pause(0.35);
+        if (wrong) { note("a wrong key"); await pause(p.wrongPauseSec); break; }
+      }
+    }
+  }
+  if (to < p.rounds) send("taskCancel");
+  else send("taskDone", { stationId: "task-piano" });
+  await pause(0.8);
+  note(done ? "played it all" : "left it half played");
+}
+
+while (env.FRIEND_SHOW === "piano") {
+  room.send("debug", { giveTask: "task-piano" });
+  room.send("debug", { teleport: PIANO.back });
+  await pause(0.6);
+  if (!state().flashlightOn) send("flashlight");
+  await look(turn(PIANO.watcher.x, PIANO.watcher.z), 0);
+  await pause(1);
+  for (const [from, to, wrongIn] of [[0, 2, 1], [2, 3, 9]] as const) {
+    await walk(PIANO.stand.x, PIANO.stand.z);
+    await look(turn(PIANO.x, PIANO.z), -0.45, 0.6);
+    await play(from, to, wrongIn);
+    await pause(0.5);
+    await walk(PIANO.back.x, PIANO.back.z);
+    await look(turn(PIANO.watcher.x, PIANO.watcher.z), 0);
+    await pause(2);
+  }
+  note("again");
+}
+
 for (;;) {
   room.send("debug", { giveTask: "task-letter" });
   room.send("debug", { teleport: { x: -20.5, z: -0.8 } });

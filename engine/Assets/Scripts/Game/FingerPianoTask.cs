@@ -13,7 +13,7 @@ namespace Haunted.Game
         /// <summary>You lean over the keys: your eyes come this far over their tops and out from where they are pressed, and go a little with your hand.</summary>
         const float EyeUpM = 0.68f, EyeOutM = 0.5f, EyeAlong = 0.35f, FaceUpM = 0.1f;
         /// <summary>The first finger waits this far over its key; the hand goes along with a little weight, and tips as it presses.</summary>
-        const float HoverM = 0.02f, LiftM = 0.016f, FollowPerSec = 15, PressPerSec = 17, RisePerSec = 8, TipDeg = 5, SwayDeg = 9, SwayMps = 0.35f;
+        const float HoverM = 0.02f, LiftM = 0.012f, WaitBackM = 0.085f, FollowPerSec = 15, PressPerSec = 17, RisePerSec = 8, TipDeg = 5, SwayDeg = 9, SwayMps = 0.35f;
         /// <summary>The hand is raised before a press this long, and starts back this far at a sour note.</summary>
         const float HoldSec = 0.14f, RaiseSec = 0.55f, RaiseM = 0.3f, StartM = 0.075f, StartSec = 0.6f, InDeg = 7;
         /// <summary>Where the elbow is, from your eyes: right, up, forward.</summary>
@@ -156,7 +156,7 @@ namespace Haunted.Game
             waiting = Mathf.MoveTowards(waiting, logic.Listening ? 1 : 0, dt * 2.5f);
             float w = waiting * waiting * (3 - 2 * waiting);
             float off = Mathf.Lerp(HoverM + LiftM * w + 0.0015f * Mathf.Sin(breath * 1.7f), 0, e) + StartM * jump;
-            var at = board.Spot(key, off) - board.Root.TransformDirection(Shapes.P(0, 0, -0.03 * w - 0.07 * jump));
+            var at = board.Spot(key, off) - board.Root.TransformDirection(Shapes.P(0, 0, -WaitBackM * w - 0.07 * jump));
             var r = board.Root;
             // Fingers along the keys, a little in toward the middle.
             var turn = Quaternion.LookRotation(-r.TransformDirection(Shapes.P(0, 0, 1)), r.up) * Quaternion.Euler(TipDeg * e - 7 * jump - 4 * w, InDeg, -sway * 0.6f) * Quaternion.Euler(0, sway, 0);
