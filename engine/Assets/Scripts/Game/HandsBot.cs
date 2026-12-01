@@ -161,7 +161,7 @@ namespace Haunted.Game
 
         static Vector3 Centre(GameObject g) { return g.GetComponent<Renderer>().bounds.center; }
 
-        void Press() { Hands.Press(true); Me.HandDown = true; }
+        void Press() { Me.LetGoFace(); Hands.Press(true); Me.HandDown = true; }
         void Release() { vx = vy = 0; if (Me.HandDown) { Hands.Press(false); Me.HandDown = false; } }
 
         IEnumerator Grab(GameObject part) { yield return Aim(Centre(part)); yield return null; Press(); yield return null; }
@@ -199,6 +199,7 @@ namespace Haunted.Game
             if (task is BoilerTask) return Boiler((BoilerTask)task);
             if (task is RosesTask) return Roses((RosesTask)task);
             if (task is SwitchboardTask) return Switchboard((SwitchboardTask)task);
+            if (task is PalmMirrorTask) return Palm((PalmMirrorTask)task);
             if (task is MirrorTask) return Mirror((MirrorTask)task);
             if (task is TrunkTask) return Trunk((TrunkTask)task);
             if (task is PianoTask) return Piano((PianoTask)task);
@@ -421,6 +422,45 @@ namespace Haunted.Game
                 Release();
                 yield return Wait(0.3);
             }
+        }
+
+        /// <summary>The palm taken to there, as steadily as a careful player.</summary>
+        IEnumerator PalmTo(PalmMirrorTask t, double u, double v, double mPerSec)
+        {
+            double wantU = t.logic.U, wantV = t.logic.V, mPerPx = HandsConfig.N("wipe", "mPerPx");
+            while (!t.logic.Clear && (Math.Abs(t.logic.U - u) > 0.006 || Math.Abs(t.logic.V - v) > 0.006))
+            {
+                double du = u - wantU, dv = v - wantV, d = Math.Sqrt(du * du + dv * dv), step = Math.Min(d, mPerSec * Dt);
+                if (d > 1e-9) { du *= step / d; dv *= step / d; }
+                wantU += du;
+                wantV += dv;
+                Hands.Move(du / mPerPx, -dv / mPerPx);
+                yield return null;
+            }
+        }
+
+        IEnumerator Palm(PalmMirrorTask t)
+        {
+            var shots = new[] { 0.5, 1.5, 3, 5, 7, 8.2, 8.6, 9, 9.2, 9.4, 9.6, 9.8, 10, 10.2, 10.4, 10.6, 10.8, 11, 11.5, 12, 13, 14 };
+            int shot = 0;
+            double began = Time.timeAsDouble;
+            void Look(string what = null) { if (what != null || shot < shots.Length && Time.timeAsDouble - began >= shots[shot]) Shot(ShotDir + "/palm-" + (what ?? shots[shot++].ToString("00.0", System.Globalization.CultureInfo.InvariantCulture)) + ".png"); }
+            yield return Wait(1);
+            Look("rest");
+            yield return Wait(0.3);
+            Press();
+            yield return null;
+            double w = HandsConfig.N("wipe", "reachXM"), h = HandsConfig.N("wipe", "reachYM"), speed = HandsConfig.N("wipe", "maxMPerSec") * 0.8;
+            began = Time.timeAsDouble;
+            while (!t.Done)
+            {
+                for (int i = 0; i <= 5 && !t.logic.Clear; i++)
+                    foreach (int side in i % 2 == 0 ? new[] { -1, 1 } : new[] { 1, -1 })
+                        for (var to = PalmTo(t, side * w, h - 2 * h * i / 5, speed); to.MoveNext(); Look()) yield return null;
+                Look();
+                yield return null;
+            }
+            Release();
         }
 
         IEnumerator Mirror(MirrorTask t)

@@ -1,4 +1,5 @@
 using System;
+using Haunted.Sim;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
