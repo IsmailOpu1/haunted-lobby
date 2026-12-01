@@ -339,7 +339,7 @@ Each step ends with tests passing, a commit, and a build for the owner to play.
 | **0** | Safe ground: branch `tasks-v2`; the frozen browser client out of the typecheck and tests; a server version check | tests pass; a copy too old for the server is told to update |
 | **1** | Inventory and errand items: server, then Unity | two copies pick up, show, drop, give and lose items correctly |
 | **2** | Practice room and rating card | the owner can start it alone |
-| **3** | **One task to full quality: T3, the letter with the lighter** | **the owner rates it 4 or 5 before any other task is built** |
+| **3** | **One task to full quality: T3, the letter with the lighter** | **the owner rates it 4 or 5 before any other task is built.** Rated 4, 2026-12-01 |
 | **4** | Creaks, friends' steps, the doll (small, quick wins) | the owner plays it. **Done 2026-12-01: the owner on the doll and the friend's steps: "Yes, both good"** |
 | **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated |
 | **6** | Rain and storm; then pictures, bed, shadow | the owner plays each; smooth on Low |
