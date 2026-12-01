@@ -528,13 +528,18 @@ namespace Haunted.Game
             }
         }
 
+        bool leftPiano;
+
         /// <summary>A wrong note in the second round (-pianoSour), then the right ones; pictures of each kind of moment.</summary>
         IEnumerator Finger(FingerPianoTask t)
         {
             var l = t.logic;
+            bool left = leftPiano;
+            leftPiano = true;
             bool sour = Environment.CommandLine.Contains("-pianoSour"), soured = !sour;
             int slow = Environment.CommandLine.Contains("-pianoSlow") ? 6 : 1, shown = 0;
             double listened = 0;
+            Debug.Log("Hands test: the piano is at round " + l.Round + ", step " + l.Step);
             yield return Wait(0.3);
             Shot(ShotDir + "/piano-coming.png");
             yield return Wait(0.6);
@@ -547,6 +552,7 @@ namespace Haunted.Game
                     yield return null;
                     continue;
                 }
+                if (l.Round == 1 && l.Step == 2 && !left && Environment.CommandLine.Contains("-pianoLeave")) { left = true; Send("taskCancel", null); yield return Wait(1); Shot(ShotDir + "/piano-left.png"); yield break; }
                 bool wrong = !soured && l.Round == 1 && l.Step == 2;
                 int key = l.Tune[l.Step];
                 if (wrong) { soured = true; key = (key + 1) % t.Board.Count; }
