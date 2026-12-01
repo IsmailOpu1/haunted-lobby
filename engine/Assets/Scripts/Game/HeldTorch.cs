@@ -56,6 +56,11 @@ namespace Haunted.Game
         GameObject model;
         readonly List<Material> lens = new List<Material>();
         readonly List<Material> made = new List<Material>();
+        /// <summary>What colour a toned material was.</summary>
+        static readonly Dictionary<Material, Color> untinted = new Dictionary<Material, Color>();
+
+        /// <summary>This held hand material's own colour, without the tone for the torch's close light.</summary>
+        public static bool Untinted(Material m, out Color color) { return untinted.TryGetValue(m, out color); }
         string wearing;
         Vector3 lensLocal = new Vector3(0, 0, 0.12f);
         float phase, lagYaw, lagPitch;
@@ -265,7 +270,7 @@ namespace Haunted.Game
             if (source == null) return;
             wearing = character;
             if (model != null) Object.Destroy(model);
-            foreach (var m in made) Object.Destroy(m);
+            foreach (var m in made) { untinted.Remove(m); Object.Destroy(m); }
             made.Clear();
             lens.Clear();
             pieces.Clear();
@@ -327,6 +332,7 @@ namespace Haunted.Game
                         if (m.HasProperty(BaseColorFactor))
                         {
                             int times = sources[i] != null && wearers.TryGetValue(sources[i], out int n) ? n : 1;
+                            untinted[m] = m.GetColor(BaseColorFactor);
                             var col = m.GetColor(BaseColorFactor).linear;
                             for (int k = 0; k < times; k++) col = new Color(col.r * SkinTint.r, col.g * SkinTint.g, col.b * SkinTint.b, col.a);
                             m.SetColor(BaseColorFactor, col.gamma);

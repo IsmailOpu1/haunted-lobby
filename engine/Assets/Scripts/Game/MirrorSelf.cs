@@ -139,6 +139,9 @@ namespace Haunted.Game
             if (Wrong) { t = -1; under.intensity = 0; }
         }
 
+        /// <summary>A test run's own (-softLight), never kept.</summary>
+        static readonly bool TestSoft = Array.IndexOf(Environment.GetCommandLineArgs(), "-softLight") >= 0;
+
         static float N(string key) { return (float)HandsConfig.N("wipe", key); }
         static float Ease(float x) { x = Mathf.Clamp01(x); return x * x * (3 - 2 * x); }
 
@@ -230,7 +233,11 @@ namespace Haunted.Game
             up = headUp;
             wanted.LeanDeg = LungeLeanDeg * fast;
             lunging = fast;
-            under.intensity = FaceLight * (Options.Photosensitive ? 0.6f : 1);
+            // Photosensitive: a soft glow that comes and goes, and no sudden dark (GDD 23).
+            bool soft = Options.Photosensitive || TestSoft;
+            float glow = soft ? 0.6f * Ease(l * 1.5f) : 1;
+            if (soft) dark = Ease((l - 0.5f) * 2);
+            under.intensity = FaceLight * glow * (soft ? 1 - dark : 1);
             if (l < 1) return;
             t = -1;
             under.intensity = 0;

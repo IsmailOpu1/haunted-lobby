@@ -48,6 +48,7 @@ namespace Haunted.Game
             palm = new GameObject("Palm").transform;
             palm.SetParent(Tool, false);
             if (e.Held != null) hand = e.Held.Work(Tool, Vector3.zero, "glass", palm);
+            if (hand != null) hand.OwnColours();
             string who = e.Character != null ? e.Character() : null;
             self = string.IsNullOrEmpty(who) ? null : MirrorSelf.Make(fog, who);
             if (self != null) self.Lunged = () => { logic.Starts++; if (events.Shake != null) events.Shake(0.5f, 0.03f); };
@@ -71,6 +72,7 @@ namespace Haunted.Game
             logic.Left();
             model.Kept = logic.Done ? null : logic;
             if (logic.Done) fog.Mist();
+            if (hand != null) hand.Drop();
             if (self != null) self.Destroy();
             Object.Destroy(rub.gameObject);
             if (events.Lean != null) events.Lean(null);

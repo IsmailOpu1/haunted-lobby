@@ -19,6 +19,7 @@ namespace Haunted.Game
         struct Place { public Vector3 At; public Quaternion Turn; }
 
         readonly List<Transform> bones = new List<Transform>();
+        readonly List<Material> own = new List<Material>();
         readonly Dictionary<string, Place[]> grips = new Dictionary<string, Place[]>();
         Place[] from, to, now;
         float share = 1, sec = 1;
@@ -30,6 +31,32 @@ namespace Haunted.Game
         const float WristMaxDeg = 42;
         /// <summary>The forearm is drawn this much longer, away from the hand: where it ends is out of view.</summary>
         const float ForearmLong = 2f;
+
+        /// <summary>In its own colours, as the body beside it in a mirror has them: not toned for the torch's close light.</summary>
+        public void OwnColours()
+        {
+            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var worn = r.sharedMaterials;
+                for (int i = 0; i < worn.Length; i++)
+                {
+                    if (worn[i] == null || !HeldTorch.Untinted(worn[i], out var color)) continue;
+                    worn[i] = new Material(worn[i]);
+                    worn[i].SetColor(BaseColorFactor, color);
+                    own.Add(worn[i]);
+                }
+                r.sharedMaterials = worn;
+            }
+        }
+
+        static readonly int BaseColorFactor = Shader.PropertyToID("baseColorFactor");
+
+        /// <summary>Its own colours are thrown away with it.</summary>
+        public void Drop()
+        {
+            foreach (var m in own) Object.Destroy(m);
+            own.Clear();
+        }
 
         /// <summary>The hand of this character, dressed in the held torch hand's own materials; null if it has none.
         /// kind: what it closes round: the lighter by its own grips, anything else by its shape (Grasp).</summary>
