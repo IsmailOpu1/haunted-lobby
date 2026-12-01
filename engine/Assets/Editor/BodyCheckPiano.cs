@@ -29,8 +29,8 @@ namespace Haunted.Editor
             var tip = s.P("LeftHandIndex4");
             Limit("finger beside its key (mm)", Mathf.Abs(tip.x - w.At.x) * 1000, 11, at);
             Limit("finger off along its key (mm)", Mathf.Abs(tip.z - w.At.z) * 1000, 22, at);
-            Limit("finger over its key (mm)", (tip.y - w.At.y) * 1000, down ? 16 : 40, at);
-            Limit("finger into its key (mm)", (w.At.y - tip.y) * 1000, down ? 4 : -8, at);
+            Limit("finger over its key (mm)", (tip.y - w.At.y) * 1000, down ? 11 : 40, at);
+            Limit("finger into its key (mm)", (w.At.y - tip.y) * 1000, down ? 5 : -8, at);
             foreach (var f in Digits)
                 if (f != "Index") Limit("other finger on the keys (mm)", (w.At.y - s.P("LeftHand" + f + "4").y) * 1000, -6, at + " " + f);
             Limit("wrist in the keys (mm)", (w.At.y - s.P("LeftHand").y) * 1000, -30, at);
@@ -58,6 +58,7 @@ namespace Haunted.Editor
                 OnKeys(s, w, where, false);
                 if (!s.Low) Inside(s, where, true, true, 1);
                 w.Presses = 1;
+                w.At.y -= PianoKeyboard.SinkM;
                 for (int i = 0; i < 4; i++) { Clip(s, "idle", 0.2f); s.Pose.Apply(w, 0.025f); }
                 Joints(s, where + " down", true, false, true, true);
                 OnKeys(s, w, where + " down", true);

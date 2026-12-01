@@ -123,7 +123,7 @@ namespace Haunted.Game
         float pressAge = 9, sourAge = 9;
         Vector3 nudge, lensWas;
         Vector3? torchWas;
-        const float NudgeMaxM = 0.05f, NudgePerSec = 9;
+        const float NudgeMaxM = 0.05f, NudgePerSec = 34, KeySinkPerSec = 45;
         /// <summary>How far the finger is down, 0 to 1: with the key, a moment on it, and slower up.</summary>
         float Pressing { get { return pressAge < PlayDownSec ? Ease(pressAge / PlayDownSec) : 1 - Ease(Mathf.Clamp01((pressAge - PlayHeldSec) / PlayUpSec)); } }
         /// <summary>How far the hand has started back from a sour note: quick there, slow again.</summary>
@@ -508,7 +508,7 @@ namespace Haunted.Game
             scare += dt;
             work = Mathf.MoveTowards(work, lighter && w.Work ? 1 : 0, dt / WorkSec);
             pitch += (w.PitchDeg - pitch) * (1 - Mathf.Exp(-14 * dt));
-            if (w.Work || w.Wipe || w.Play) { at = atKnown && !w.Exact ? Vector3.Lerp(at, w.At, 1 - Mathf.Exp(-12 * dt)) : w.At; atKnown = true; }
+            if (w.Work || w.Wipe || w.Play) { float high = at.y; at = atKnown && !w.Exact ? Vector3.Lerp(at, w.At, 1 - Mathf.Exp(-12 * dt)) : w.At; if (w.Play && atKnown && !w.Exact) at.y = Mathf.Lerp(high, w.At.y, 1 - Mathf.Exp(-KeySinkPerSec * dt)); atKnown = true; }
             else if (work <= 0 && wipe <= 0) atKnown = false;
             if (strikesSeen >= 0 && w.Strikes > strikesSeen && lighter && w.Work) { strikeAge = 0; StruckNow = true; }
             strikesSeen = w.Strikes;
