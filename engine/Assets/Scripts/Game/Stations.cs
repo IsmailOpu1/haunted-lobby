@@ -58,7 +58,20 @@ namespace Haunted.Game
         public Action Mist;
     }
     public class TrunkModel : HandsModel { public GameObject Lid; public List<GameObject> Latches; public Action<double, double[], double> SetTrunk; }
-    public class PianoModel : HandsModel { public List<GameObject> Keys; public GameObject Card; public Action<PianoCard, int> SetPiano; }
+    public class PianoModel : HandsModel
+    {
+        public List<GameObject> Keys;
+        public GameObject Card;
+        public Action<PianoCard, int> SetPiano;
+        /// <summary>The new piano's keyboard, laid in place of the big keys the first time it is asked for (GDD 26.18).</summary>
+        public Func<PianoKeyboard> Fancy;
+        public PianoKeyboard Board;
+        /// <summary>The new piano: what you have played of it so far, who hears it now, and how often it was pressed and played.</summary>
+        public PianoLogic Kept;
+        public Play Sound;
+        public Action Sour;
+        public int Presses, Wrongs, Notes, Note;
+    }
     public class SheetsModel : HandsModel { public GameObject Flap; public Action<int, double> SetSheet; }
     public class CradleModel : HandsModel { public GameObject Basket; public Doll Doll; public Action<double, double, bool> SetCradle; }
     public class LockboxModel : HandsModel { public GameObject Dial; public Action<double, int, bool> SetDial; }
@@ -975,13 +988,14 @@ namespace Haunted.Game
             }
             int count = HandsConfig.I("piano", "keys");
             var keys = new List<GameObject>();
+            var blacks = new List<GameObject>();
             double width = PIANO_KEYS_M / count;
             for (int i = 0; i < count; i++)
             {
                 double x = (i - (count - 1) / 2.0) * width;
                 keys.Add(Box(g, width - 0.012, 0.04, 0.26, PIANO_KEY, x, PIANO_KEY_Y, 0.4, "key:" + i));
                 // The black keys between, as on a real piano (no gap after the third and seventh).
-                if (i < count - 1 && i % 7 != 2 && i % 7 != 6) Box(g, width * 0.5, 0.03, 0.15, 0x0d0a08, x + width / 2, PIANO_KEY_Y + 0.03, 0.34);
+                if (i < count - 1 && i % 7 != 2 && i % 7 != 6) blacks.Add(Box(g, width * 0.5, 0.03, 0.15, 0x0d0a08, x + width / 2, PIANO_KEY_Y + 0.03, 0.34));
             }
             // The card on the music stand: what the piano wants from you. Click it to hear the tune again.
             if (!dressed) Box(g, 0.9, 0.42, 0.02, 0x1e1410, 0, PIANO_CARD_Y, 0.24);
@@ -1025,7 +1039,15 @@ namespace Haunted.Game
                 if (c.Mode == "play") hintText.text = "Click this card to hear it again";
             };
             setPiano(new PianoCard { Mode = "listen" }, -1);
-            return new StationView { Root = g, Hands = new PianoModel { Kind = "piano", Root = g, Keys = keys, Card = card, SetPiano = setPiano } };
+            var model = new PianoModel { Kind = "piano", Root = g, Keys = keys, Card = card, SetPiano = setPiano };
+            model.Fancy = () =>
+            {
+                if (model.Board != null) return model.Board;
+                foreach (var k in keys) k.SetActive(false);
+                foreach (var b in blacks) b.SetActive(false);
+                return model.Board = new PianoKeyboard(g.transform);
+            };
+            return new StationView { Root = g, Hands = model };
         }
 
         /// <summary>

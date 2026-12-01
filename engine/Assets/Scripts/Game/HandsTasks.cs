@@ -70,6 +70,8 @@ namespace Haunted.Game
         public virtual void LateUpdate(float dt) { }
         /// <summary>How it looks to friends (the server's taskLook), or null.</summary>
         public virtual Dictionary<string, object> Shown { get { return null; } }
+        /// <summary>When this changes, friends are told at once and not at the next turn.</summary>
+        public virtual int Beats { get { return 0; } }
 
         protected static readonly System.Random Dice = new System.Random();
         protected static double Random() { return Dice.NextDouble(); }
@@ -111,6 +113,7 @@ namespace Haunted.Game
         {
             if (trial && model.Kind == "letter") return new LighterLetterTask((LetterModel)model, events);
             if (trial && model.Kind == "mirror") return new PalmMirrorTask((MirrorModel)model, events);
+            if (trial && model.Kind == "piano") return new FingerPianoTask((PianoModel)model, events);
             switch (model.Kind)
             {
                 case "candelabra": return new CandelabraTask((CandelabraModel)model, events);

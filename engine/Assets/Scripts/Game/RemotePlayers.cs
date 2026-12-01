@@ -214,7 +214,7 @@ namespace Haunted.Game
             /// <summary>How far the drawn body has stepped from where the server has it, to reach what it works at.</summary>
             public Vector3 Step;
             public Work Job;
-            public bool Wiping;
+            public bool Wiping, Playing;
             public Vector3 Pane;
             public float FaceWipe;
             public int StartsWas = -1;
@@ -389,6 +389,11 @@ namespace Haunted.Game
             public bool Wipe, Pressed;
             public float U, V;
             public int Starts;
+            /// <summary>A finger on the piano's keys instead: the key it is over and how often it has pressed.</summary>
+            public bool Play;
+            public PianoKeyboard Board;
+            public double Key;
+            public int Presses, Wrongs;
         }
 
         /// <summary>Nothing solid between two simulation points (the game's collision); for looks only.</summary>
@@ -433,6 +438,15 @@ namespace Haunted.Game
                 goal = Vector3.ClampMagnitude(goal, StepInMaxM);
                 if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
             }
+            else if (job != null && job.Play)
+            {
+                // At the middle of the tune's keys, their left shoulder to them, along a little with the hand.
+                float mid = PianoKeyboard.Along((job.Board.Count - 1) / 2.0), along = PianoKeyboard.Along(job.Key) - mid;
+                goal = job.Board.Root.TransformPoint(Shapes.P(mid + BodyPose.PlaySideM + along * BodyPose.PlayAlong, 0, PianoKeyboard.PressZ + BodyPose.PlayOffM)) - pos;
+                goal.y = 0;
+                goal = Vector3.ClampMagnitude(goal, StepInMaxM);
+                if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
+            }
             else if (job != null)
             {
                 var away = pos - job.At.position;
@@ -443,12 +457,14 @@ namespace Haunted.Game
             }
             v.Step = v.PoseKnown ? Vector3.MoveTowards(v.Step, goal, (v.Fetching ? FetchMps : StepMps) * dt) : goal;
             bool there = (v.Step - goal).magnitude < NearlyThereM;
-            v.Reaching = job != null && !job.Wipe && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
+            v.Reaching = job != null && !job.Wipe && !job.Play && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
             v.Wiping = job != null && job.Wipe && there;
             if (v.Wiping) { v.ReachAt = job.At.position + job.At.right * job.U + job.At.up * job.V; v.Pane = -job.At.forward; }
-            v.FaceWipe = Mathf.MoveTowards(v.FaceWipe, v.Wiping ? 1 : 0, dt * FaceWipePerSec);
+            v.Playing = job != null && job.Play && there;
+            if (v.Playing) { v.ReachAt = job.Board.Spot(job.Key); v.Pane = -job.Board.Root.forward; }
+            v.FaceWipe = Mathf.MoveTowards(v.FaceWipe, v.Wiping || v.Playing ? 1 : 0, dt * FaceWipePerSec);
             // Down on their haunches until they are done with it, and not while still walking.
-            v.Kneeling = job != null && there && job.At.position.y - pos.y < LowWorkM || job == null && v.Fetching && v.FetchAt.y - pos.y < LowFetchM;
+            v.Kneeling = job != null && !job.Play && there && job.At.position.y - pos.y < LowWorkM || job == null && v.Fetching && v.FetchAt.y - pos.y < LowFetchM;
             return v.Step;
         }
 
@@ -474,7 +490,7 @@ namespace Haunted.Game
             if (job == null || !job.Lit) v.LitAt = Time.timeAsDouble;
             string act = alive ? v.State.Action ?? "" : "", holds = alive ? v.State.Holding ?? "" : "";
             v.Poured = act == "salt" ? Mathf.MoveTowards(v.Poured, 1, dt / PourSec) : 0;
-            string thing = job != null ? (job.Wipe ? "" : "lighter") : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" ? "camera" : holds;
+            string thing = job != null ? (job.Wipe || job.Play ? "" : "lighter") : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" ? "camera" : holds;
             if (!alive || Array.IndexOf(BodyPose.Kinds, thing) < 0) thing = "";
             var w = new BodyPose.Wanted
             {
@@ -482,6 +498,7 @@ namespace Haunted.Game
                 Aim = holds == "cameraUp", Pour = act == "salt" ? v.Poured : -1, Place = act == "placeRelic", PlaceAt = RelicSlot,
                
                 Facing = root.rotation, PitchDeg = (float)(v.Pitch * Mathf.Rad2Deg),
+                Play = v.Playing, Presses = job != null && job.Play ? job.Presses : 0, Wrongs = job != null && job.Play ? job.Wrongs : 0,
                 Wipe = v.Wiping, Pressed = job != null && job.Pressed, Pane = v.Pane,
                 Work = v.Reaching, At = v.ReachAt, Open = job != null && job.Open,
                 Settled = job != null && job.Lit && Time.timeAsDouble - v.LitAt > HandsConfig.N("lighter", "settleSec"), Strikes = job != null ? job.Strikes : 0,

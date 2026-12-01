@@ -199,6 +199,7 @@ namespace Haunted.Game
             if (task is BoilerTask) return Boiler((BoilerTask)task);
             if (task is RosesTask) return Roses((RosesTask)task);
             if (task is SwitchboardTask) return Switchboard((SwitchboardTask)task);
+            if (task is FingerPianoTask) return Finger((FingerPianoTask)task);
             if (task is PalmMirrorTask) return Palm((PalmMirrorTask)task);
             if (task is MirrorTask) return Mirror((MirrorTask)task);
             if (task is TrunkTask) return Trunk((TrunkTask)task);
@@ -524,6 +525,49 @@ namespace Haunted.Game
                 double waited = 0;
                 while (l.Step == before && l.Round == round && !l.Listening && waited < 1) { waited += Dt; yield return null; }
                 yield return Wait(0.1);
+            }
+        }
+
+        /// <summary>A wrong note in the second round (-pianoSour), then the right ones; pictures of each kind of moment.</summary>
+        IEnumerator Finger(FingerPianoTask t)
+        {
+            var l = t.logic;
+            bool sour = Environment.CommandLine.Contains("-pianoSour"), soured = !sour;
+            int slow = Environment.CommandLine.Contains("-pianoSlow") ? 6 : 1, shown = 0;
+            double listened = 0;
+            yield return Wait(0.3);
+            Shot(ShotDir + "/piano-coming.png");
+            yield return Wait(0.6);
+            while (!t.Done)
+            {
+                if (l.Listening)
+                {
+                    listened += Dt;
+                    if (l.Showing >= 0 && shown < 2 && listened > 0.5) { shown++; listened = 0; Shot(ShotDir + "/piano-listen" + shown + ".png"); }
+                    yield return null;
+                    continue;
+                }
+                bool wrong = !soured && l.Round == 1 && l.Step == 2;
+                int key = l.Tune[l.Step];
+                if (wrong) { soured = true; key = (key + 1) % t.Board.Count; }
+                while (Math.Abs(t.Key - key) > 0.12)
+                {
+                    yield return Aim(t.Board.Spot(key));
+                    yield return null;
+                    if (t.Done || l.Listening) break;
+                }
+                if (l.Listening) continue;
+                int step = l.Step, round = l.Round;
+                string at = round + "-" + step;
+                bool pictures = round != 2 && (step < 4) && shown < 20;
+                if (pictures) Shot(ShotDir + "/piano-" + at + "-over.png");
+                Press();
+                yield return Wait(0.07);
+                if (pictures) Shot(ShotDir + "/piano-" + at + "-down.png");
+                yield return Wait(0.05);
+                Release();
+                if (wrong) for (int i = 0; i < 6; i++) { Shot(ShotDir + "/piano-sour" + i + ".png"); yield return Wait(0.12); }
+                yield return Wait(0.25 * slow);
             }
         }
 

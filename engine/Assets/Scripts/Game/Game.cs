@@ -2013,6 +2013,7 @@ namespace Haunted.Game
         /// <summary>How near and how much friends start at things, where your hands are, how high the relic door's slots (looks only).</summary>
         const float SlamStartM = 9, FlashStartM = 6, NoiseStartM = 2.2f, NoiseStart = 0.6f, HuntStart = 0.8f, MyHandsM = 0.35f, GiveHighM = 1.1f, SlotHighM = 1.3f;
         double lookSentAt;
+        int beatsSent;
         /// <summary>How friends' tasks look here, smoothed between the server's words (GDD 26.18).</summary>
         readonly Dictionary<string, Night.TaskLook> looksShown = new Dictionary<string, Night.TaskLook>();
 
@@ -2025,6 +2026,7 @@ namespace Haunted.Game
             {
                 if (l.By == room.SessionId || (hands.Active && l.StationId == openStation)) continue;
                 if (stations.Hands(l.StationId) is MirrorModel mirror) { ShowMirrorLook(l, mirror, near, work); continue; }
+                if (stations.Hands(l.StationId) is PianoModel piano) { ShowPianoLook(l, piano, near, work); continue; }
                 var model = stations.Hands(l.StationId) as LetterModel;
                 if (model == null) continue;
                 // What you did yourself you know best.
@@ -2040,6 +2042,7 @@ namespace Haunted.Game
                 model.Fancy().Rest(l.Heat, l.Burned);
                 model.Fancy().Set(s.Sway, s.Heat, l.Burned >= 1 ? 1 : s.Burned, l.By != "" && l.Heat >= 1);
             }
+            PianosRest(dt);
             others.ShowWork(work);
             if (looksShown.Count == near.Count) return;
             foreach (var id in looksShown.Keys.Where(k => !near.Contains(k)).ToList())
@@ -2066,12 +2069,63 @@ namespace Haunted.Game
             model.Fancy().Follow(l.Fog, first);
         }
 
+        /// <summary>How long a friend's finger or the piano itself holds a key down here, and how near the piano its notes are at their loudest.</summary>
+        const double FriendHoldSec = 0.14;
+        const float PianoRefM = 2.5f, PianoNoteUpM = 0.2f;
+        readonly Dictionary<string, KeyValuePair<double, int>[]> pianoKeys = new Dictionary<string, KeyValuePair<double, int>[]>();
+
+        /// <summary>A friend plays: their hand over the keys, each key as it goes down, and every note from the piano.</summary>
+        void ShowPianoLook(Night.TaskLook l, PianoModel model, HashSet<string> near, Dictionary<string, RemotePlayers.Work> work)
+        {
+            near.Add(l.StationId);
+            if (l.By == "") { looksShown.Remove(l.StationId); near.Remove(l.StationId); return; }
+            var board = model.Fancy();
+            work[l.By] = new RemotePlayers.Work { At = board.Root, Play = true, Board = board, Key = l.Key, Presses = l.Presses, Wrongs = l.Wrongs };
+            if (!looksShown.TryGetValue(l.StationId, out var s)) looksShown[l.StationId] = s = new Night.TaskLook { Presses = l.Presses, Wrongs = l.Wrongs, Notes = l.Notes };
+            double t = Time.realtimeSinceStartupAsDouble;
+            if (!pianoKeys.TryGetValue(l.StationId, out var down)) pianoKeys[l.StationId] = down = new KeyValuePair<double, int>[2];
+            var at = board.Spot(l.Key) + Vector3.up * PianoNoteUpM;
+            string kind = "piano" + Mathf.Clamp(l.Round, 0, 3);
+            if (l.Presses > s.Presses)
+            {
+                int k = Mathf.Clamp(Mathf.RoundToInt((float)l.Key), 0, board.Count - 1);
+                down[0] = new KeyValuePair<double, int>(t + FriendHoldSec, k);
+                bool sour = l.Wrongs > s.Wrongs;
+                TaskSounds.PlayNoteAt(sour ? "sourPiano" : kind, k, at, PianoRefM);
+                if (sour) board.Shiver();
+            }
+            if (l.Notes > s.Notes)
+            {
+                down[1] = new KeyValuePair<double, int>(t + HandsConfig.N("piano", "noteShowSec"), l.Note);
+                TaskSounds.PlayNoteAt(kind, l.Note, at, PianoRefM);
+            }
+            s.Presses = l.Presses;
+            s.Wrongs = l.Wrongs;
+            s.Notes = l.Notes;
+        }
+
+        /// <summary>The pianos' keys go down and come up again, but for the one you are at.</summary>
+        void PianosRest(float dt)
+        {
+            double t = Time.realtimeSinceStartupAsDouble;
+            foreach (var d in map.Tasks)
+            {
+                if (hands.Active && d.Id == openStation) continue;
+                var board = (stations.Hands(d.Id) as PianoModel)?.Board;
+                if (board == null) continue;
+                pianoKeys.TryGetValue(d.Id, out var down);
+                board.Set(down != null && down[0].Key > t ? down[0].Value : -1, down != null && down[1].Key > t ? down[1].Value : -1);
+                board.Update(dt);
+            }
+        }
+
         /// <summary>Back in the waiting room, nothing of last night's work is left.</summary>
         void ForgetWork()
         {
             foreach (var t in map.Tasks)
             {
                 if (stations.Hands(t.Id) is MirrorModel mirror && mirror.Kept != null) { mirror.Kept = null; mirror.Rest(); }
+                if (stations.Hands(t.Id) is PianoModel piano) { piano.Kept = null; piano.Presses = piano.Wrongs = piano.Notes = 0; }
                 var model = stations.Hands(t.Id) as LetterModel;
                 if (model == null || model.Kept == null) continue;
                 model.Kept = null;
@@ -2082,8 +2136,9 @@ namespace Haunted.Game
 
         void UpdateHands(float dt)
         {
-            if (hands.Active && taskState == "open" && hands.Shown != null && Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Active && hands.Shown != null && hands.Shown.ContainsKey("wiping") ? "wipe" : "lighter", "lookHz"))
+            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : "lighter", "lookHz")))
             {
+                beatsSent = hands.Task.Beats;
                 lookSentAt = Time.realtimeSinceStartupAsDouble;
                 room.Send("taskLook", hands.Shown);
             }
@@ -2178,6 +2233,7 @@ namespace Haunted.Game
                 var letter = t.Trial ? stations.Hands(t.StationId) as LetterModel : null;
                 if (letter != null) letter.Fancy();
                 if (t.Trial && stations.Hands(t.StationId) is MirrorModel mirror) mirror.Fancy();
+                if (t.Trial && stations.Hands(t.StationId) is PianoModel piano) piano.Fancy();
             }
             var relics = Json.Obj(config, "relics");
             var search = Json.Obj(relics, "search");

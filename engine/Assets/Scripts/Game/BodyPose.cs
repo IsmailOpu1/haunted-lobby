@@ -38,6 +38,10 @@ namespace Haunted.Game
             /// <summary>The bare left palm on a pane: on it or just off it, at At; Pane: the way the pane faces. Exact: At is not smoothed.</summary>
             public bool Wipe, Pressed, Exact;
             public Vector3 Pane;
+            /// <summary>The bare left hand on a keyboard: its first finger over the key at At (Pane: out of the keyboard, toward them), how
+            /// often it has pressed, and how often that was wrong.</summary>
+            public bool Play;
+            public int Presses, Wrongs;
             /// <summary>The back bends forward at least this far at the pane (degrees).</summary>
             public float LeanDeg;
         }
@@ -109,11 +113,25 @@ namespace Haunted.Game
 
         /// <summary>The grip of nothing: a flat palm on a pane.</summary>
         public const string Glass = "glass";
+        /// <summary>And of a key: the first finger on it, the others lifted.</summary>
+        public const string Keys = "keys";
+        /// <summary>Where they stand to play: right of the key their hand is at, this far out from where it is pressed, and how much they go along with the hand (metres, metres, share).</summary>
+        public const float PlaySideM = 0.13f, PlayOffM = 0.43f, PlayAlong = 0.3f;
+        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.6f, SourM = 0.07f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 38, PlayTipDeg = 7;
+        bool keys;
+        int pressesSeen = -1, wrongsSeen = -1;
+        float pressAge = 9, sourAge = 9;
+        Vector3 nudge;
+        const float NudgeMaxM = 0.05f, NudgePerSec = 9;
+        /// <summary>How far the finger is down, 0 to 1: with the key, a moment on it, and slower up.</summary>
+        float Pressing { get { return pressAge < PlayDownSec ? Ease(pressAge / PlayDownSec) : 1 - Ease(Mathf.Clamp01((pressAge - PlayHeldSec) / PlayUpSec)); } }
+        /// <summary>How far the hand has started back from a sour note: quick there, slow again.</summary>
+        float Sour { get { return sourAge < SourSec ? Mathf.Sin(Mathf.PI * Mathf.Pow(sourAge / SourSec, 0.45f)) : 0; } }
 
         /// <summary>The share of the working pose the body has taken: 0 carrying, 1 at it.</summary>
         public float Working { get { return Ease(Mathf.Max(work, wipe)); } }
         /// <summary>How far the palm is on its pane: 0 not up there at all or off it, 1 on it.</summary>
-        public float OnPane { get { return wipe >= 1 ? Ease(press) : 0; } }
+        public float OnPane { get { return wipe >= 1 && !keys ? Ease(press) : 0; } }
         float wipe, press, heel, fresh;
         const float HandM = 0.054f, HeelPerSec = 12, FreshSec = 0.7f;
         Vector3 pane = Vector3.forward;
@@ -185,7 +203,7 @@ namespace Haunted.Game
             FitLeft(bones, list);
             TorchAt = Place("Torch in hand", right.Hand, holds["torch"]);
             LighterAt = Place("Lighter in hand", left.Hand, holds["hold"]);
-            foreach (var kind in new List<string>(Kinds) { Glass })
+            foreach (var kind in new List<string>(Kinds) { Glass, Keys })
             {
                 places[kind] = LighterAt;
                 grips[kind] = holds["hold"];
@@ -331,7 +349,7 @@ namespace Haunted.Game
                 // Nor does it, or the forearm by it, go into the body (the torch's arm hangs clear, but for at work).
                 + (a.Side < 0 ? 1 : Ease(Mathf.Max(work, wipe))) * (Sq(shape.Depth(elbow, a.Thick, outward, out _, out _) / IntoBodyM) + Sq(shape.Depth(elbow + f * (a.ForeLen * ForeAt), a.Thick, outward, out _, out _) / IntoBodyM))
                 // Nor through the pane the palm is on; and the forearm comes along it, not straight at it: a wrist does not bend that far.
-                + (wipe > 0 && a.Side < 0 ? wipe * (Sq(Mathf.Max(0, PaneClearM - Vector3.Dot(elbow - at, pane)) / 0.02f) + Sq(Mathf.Max(0, -Vector3.Dot(f, pane) - AlongPane) / 0.08f)) : 0)
+                + (wipe > 0 && !keys && a.Side < 0 ? wipe * (Sq(Mathf.Max(0, PaneClearM - Vector3.Dot(elbow - at, pane)) / 0.02f) + Sq(Mathf.Max(0, -Vector3.Dot(f, pane) - AlongPane) / 0.08f)) : 0)
                 + Sq(Over(s.Flex, WristFlexMax) / 4) + Sq(Over(s.SideBend, WristSideMax) / 4) + Sq(Over(twist, ForearmTwistMax) / 6) + Sq(Over(swivel - 25, Mathf.Lerp(45, WipeElbowOut, out_)) / 6);
             float flex = Mathf.Clamp(s.Flex, -WristFlexMax, WristFlexMax), side = Mathf.Clamp(s.SideBend, -WristSideMax, WristSideMax);
             var kept = Quaternion.AngleAxis(s.Twist, a.ForeDir);
@@ -446,11 +464,16 @@ namespace Haunted.Game
             thumb = w.Open && !w.Settled ? work : 0;
             pitch = w.PitchDeg;
             at = w.At;
-            atKnown = w.Work || w.Wipe;
-            wipe = w.Wipe && w.Up && InHand == "" ? 1 : 0;
+            atKnown = w.Work || w.Wipe || w.Play;
+            keys = w.Play;
+            pressesSeen = w.Presses;
+            wrongsSeen = w.Wrongs;
+            pressAge = sourAge = 9;
+            nudge = Vector3.zero;
+            wipe = (w.Wipe || w.Play) && w.Up && InHand == "" ? 1 : 0;
             press = w.Pressed ? wipe : 0;
             fresh = FreshSec;
-            if (w.Wipe) pane = w.Pane;
+            if (w.Wipe || w.Play) pane = w.Pane;
             strikesSeen = w.Strikes;
         }
 
@@ -463,9 +486,17 @@ namespace Haunted.Game
             faces = w.Facing;
             // The palm comes off the pane before the hand takes anything, and goes to it only empty.
             Hand.Tick(w.Up, wipe > 0 ? "" : w.Thing ?? "", dt);
-            wipe = Mathf.MoveTowards(wipe, w.Wipe && w.Up && InHand == "" && !Hand.Busy && (wipe > 0 || Hand.Share <= 0) ? 1 : 0, dt / WipeSec);
+            wipe = Mathf.MoveTowards(wipe, (w.Play && (keys || wipe <= 0) || w.Wipe && (!keys || wipe <= 0)) && w.Up && InHand == "" && !Hand.Busy && (wipe > 0 || Hand.Share <= 0) ? 1 : 0, dt / WipeSec);
             press = Mathf.MoveTowards(press, w.Wipe && w.Pressed && wipe >= PressFrom ? 1 : 0, dt / PressSec);
-            if (w.Wipe) pane = w.Pane;
+            if (w.Play && (keys || wipe <= 0)) keys = true;
+            else if (w.Wipe && wipe <= 0) keys = false;
+            if (w.Wipe || w.Play) pane = w.Pane;
+            pressAge += dt;
+            sourAge += dt;
+            if (w.Play && pressesSeen >= 0 && w.Presses > pressesSeen) pressAge = 0;
+            if (w.Play && wrongsSeen >= 0 && w.Wrongs > wrongsSeen) sourAge = -PlayHeldSec * 0.5f;
+            pressesSeen = w.Presses;
+            wrongsSeen = w.Wrongs;
             // Just come into sight at it: the arm is looked for anew until the back has bent.
             fresh -= dt;
             if (fresh > 0 && wipe > 0) left.Known = false;
@@ -476,7 +507,7 @@ namespace Haunted.Game
             scare += dt;
             work = Mathf.MoveTowards(work, lighter && w.Work ? 1 : 0, dt / WorkSec);
             pitch += (w.PitchDeg - pitch) * (1 - Mathf.Exp(-14 * dt));
-            if (w.Work || w.Wipe) { at = atKnown && !w.Exact ? Vector3.Lerp(at, w.At, 1 - Mathf.Exp(-12 * dt)) : w.At; atKnown = true; }
+            if (w.Work || w.Wipe || w.Play) { at = atKnown && !w.Exact ? Vector3.Lerp(at, w.At, 1 - Mathf.Exp(-12 * dt)) : w.At; atKnown = true; }
             else if (work <= 0 && wipe <= 0) atKnown = false;
             if (strikesSeen >= 0 && w.Strikes > strikesSeen && lighter && w.Work) { strikeAge = 0; StruckNow = true; }
             strikesSeen = w.Strikes;
@@ -503,10 +534,10 @@ namespace Haunted.Game
             Bend(spine1, Vector3.up, twist * 0.35f);
             Bend(spine2, Vector3.up, twist * 0.35f);
             float shortBy = busy > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * 0.9f) : 0;
-            float wantLean = Mathf.Min(LeanMaxDeg, shortBy * 130) * busy;
+            float wantLean = Mathf.Min(keys && wipe > 0 ? PlayLeanDeg : LeanMaxDeg, shortBy * 130) * busy;
             if (w.LeanDeg > 0) { wantLean = Mathf.Max(wantLean, w.LeanDeg); lean = Mathf.Max(lean, w.LeanDeg); }
             // Low on the pane they bend to it.
-            wantLean = Mathf.Max(wantLean, Mathf.Min(WipeLeanDeg, (left.Upper.position.y - at.y - WipeLowM) * WipeLowLeanDeg) * wiping);
+            if (!keys) wantLean = Mathf.Max(wantLean, Mathf.Min(WipeLeanDeg, (left.Upper.position.y - at.y - WipeLowM) * WipeLowLeanDeg) * wiping);
             if (Hand.Reaching) wantLean = Mathf.Max(wantLean, Mathf.Min(ReachLeanDeg, Mathf.Max(0, (Hand.At - left.Upper.position).magnitude - left.Reach * 0.85f) * 110) * all);
             lean = dt > 0 ? Mathf.Lerp(lean, wantLean, 1 - Mathf.Exp(-8 * dt)) : wantLean;
             Bend(spine, rightward, lean * 0.4f);
@@ -521,6 +552,9 @@ namespace Haunted.Game
             Bend(spine1, rightward, -StartBackDeg * 0.5f * jump);
             Bend(spine2, rightward, StartBackDeg * 0.3f * jump);
             Bend(spine2, Vector3.up, scareTurn * 6 * jump);
+
+            // A sour note: they draw back from the keys a little.
+            if (keys && wiping > 0 && sourAge > 0) Bend(spine2, rightward, -SourHeadDeg * Sour * wiping);
 
             // The head and back follow the look: a little of it the back, the rest the neck and head, from
             // wherever the clip had them.
@@ -571,7 +605,7 @@ namespace Haunted.Game
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
                 var upper = new Vector3(Mathf.Lerp(0.22f, 0.5f, down) + aside + StartAside * jump, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
                 // At work the elbow goes back: the hand must be well behind what it lights.
-                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * 0.3f, -0.95f, -0.55f - 0.35f * wiping * Mathf.Clamp01((lean - 16) / 14)), share);
+                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * 0.3f, -0.95f, -0.55f - 0.35f * (keys ? 0 : wiping) * Mathf.Clamp01((lean - 16) / 14)), share);
                 var wrist = upper.normalized * right.UpperLen + new Vector3(Mathf.Lerp(-0.1f, 0.16f, down) + WorkAside * share + aside * Mathf.Lerp(0.5f, 0.1f, share), Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
                 wrist = right.Upper.position + face * wrist;
                 var s = Best(right, (float roll, out Vector3 p, out Quaternion h) =>
@@ -589,10 +623,10 @@ namespace Haunted.Game
             float shield = Ease(guard);
             float used = Mathf.Max(Mathf.Max(Hand.Share, shield), Ease(wipe)) * all;
             if (gripLeft > 0.01f) LeftFingers();
-            else if (wipe > 0) Fingers(left, grips[Glass], wiping);
+            else if (wipe > 0) Fingers(left, grips[keys ? Keys : Glass], wiping);
             if (used > 0)
             {
-                string kind = Hand.Grips != "" ? Hand.Grips : wipe > 0 ? Glass : shown != "" ? shown : "lighter";
+                string kind = Hand.Grips != "" ? Hand.Grips : wipe > 0 ? keys ? Keys : Glass : shown != "" ? shown : "lighter";
                 var hold = grips[kind];
                 // From one thing's grip to another's the wrist turns over, it does not jump.
                 regrip = kind == gripOf ? regrip + dt : 0;
@@ -616,8 +650,14 @@ namespace Haunted.Game
                 if (wipe > 0)
                 {
                     float there = Hand.Share > 0 ? Ease(wipe) : 1;
-                    point = Vector3.Lerp(point, at + pane * (PalmOnM + heel + PalmOffM * (1 - Ease(press))), there);
-                    tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(Vector3.up, pane), there);
+                    if (keys)
+                    {
+                        float down_ = Pressing, sour = sourAge > 0 ? Sour : 0;
+                        point = Vector3.Lerp(point, at + nudge + Vector3.up * (PlayHoverM * (1 - down_) + SourM * sour) + pane * (SourM * sour), there);
+                        tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(-pane, Vector3.up) * Quaternion.Euler(PlayTipDeg * (down_ - sour), 0, 0), there);
+                    }
+                    else point = Vector3.Lerp(point, at + pane * (PalmOnM + heel + PalmOffM * (1 - Ease(press))), there);
+                    if (!keys) tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(Vector3.up, pane), there);
                     // Its fingers point up, or toward the other hand where it wipes low: never down.
                     upright = there;
                 }
@@ -628,7 +668,7 @@ namespace Haunted.Game
                 tilt = Quaternion.Slerp(tilt, Quaternion.Euler(0, 0, -35), shield);
                 Aim aimNow = (float roll, out Vector3 p, out Quaternion h) =>
                 {
-                    var thing = face * tilt * Quaternion.AngleAxis(Mathf.Lerp(Mathf.DeltaAngle(0, roll) * (1 - fixedTurn), WipeTurn(roll), upright), Vector3.up);
+                    var thing = face * tilt * Quaternion.AngleAxis(Mathf.Lerp(Mathf.DeltaAngle(0, roll) * (1 - fixedTurn), keys ? PlayInDeg + PlayTurnDeg * Mathf.Sin(roll * Mathf.Deg2Rad) : WipeTurn(roll), upright), Vector3.up);
                     h = thing * Quaternion.Inverse(heldTurn);
                     p = point - thing * heldTip - h * heldAt * unit;
                 };
@@ -636,9 +676,12 @@ namespace Haunted.Game
                 PalmTurn = WipeTurn(left.Roll);
                 // Where the wrist cannot lay the palm flat, the heel of the hand comes off and the fingers stay on it.
                 aimNow(left.Roll, out _, out var flat);
-                float lift = wipe > 0 ? HandM * Mathf.Sin(Mathf.Deg2Rad * Mathf.Min(40, Quaternion.Angle(flat, s.Hand))) : 0;
+                float lift = wipe > 0 && !keys ? HandM * Mathf.Sin(Mathf.Deg2Rad * Mathf.Min(40, Quaternion.Angle(flat, s.Hand))) : 0;
                 heel = dt > 0 ? Mathf.Lerp(heel, lift, 1 - Mathf.Exp(-HeelPerSec * dt)) : lift;
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
+                // Where a wrist does not bend so far, the hand goes on until the finger is over its key.
+                var miss = wipe >= 1 && keys && !Short ? point - (s.Wrist + s.Hand * (heldAt * unit)) : Vector3.zero;
+                nudge = Vector3.ClampMagnitude(Vector3.Lerp(nudge, wipe >= 1 && keys ? nudge + miss : Vector3.zero, dt > 0 ? 1 - Mathf.Exp(-NudgePerSec * dt) : 1), NudgeMaxM);
                 Put(left, s, used, face * Vector3.forward, dt);
                 KeepOut(left, wipe > 0 && Hand.Share <= 0 ? Mathf.Clamp01(60 * used * (1 - used)) : 4 * used * (1 - used), dt, ref left.OutAgain, ref left.UpAgain, KeepOutAgainPerSec);
             }

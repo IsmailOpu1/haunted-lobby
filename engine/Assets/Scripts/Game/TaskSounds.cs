@@ -192,6 +192,9 @@ namespace Haunted.Game
             PlayClipAt(Clip(kind, -1), floor + Vector3.up * up, refM, 1, Scare(kind), 1, 0);
         }
 
+        /// <summary>A note of a piano there.</summary>
+        public static void PlayNoteAt(string kind, int pitch, Vector3 at, float refM) { PlayClipAt(Clip(kind, pitch), at, refM, 1, 1, 1, 0); }
+
         /// <summary>
         /// A clip from a point (world space), as a Web Audio panner with the "inverse" distance model
         /// gives it: refM / (refM + rolloff * (max(d, refM) - refM)). volume is its own loudness
@@ -252,9 +255,33 @@ namespace Haunted.Game
             return stereo;
         }
 
+        /// <summary>
+        /// A hammered string: a knock of the hammer, then partials a little wide of the octave as a stiff string's
+        /// are, the high ones gone first. Two strings to a note, apart by less each tune played back (0 to 3).
+        /// </summary>
+        static double[] Piano(double step, int round)
+        {
+            double f = PIANO_BASE_HZ * Math.Pow(2, step / 12.0), cents = new[] { 11, 7, 4, 1.2 }[round];
+            var b = New(1.9);
+            for (int s = 0; s < 2; s++)
+                for (int n = 1; n <= 9; n++)
+                {
+                    double at = f * n * Math.Sqrt(1 + 0.0005 * n * n) * Math.Pow(2, (s == 0 ? -cents : cents) / 2400);
+                    if (at > rate * 0.45) break;
+                    double level = 0.105 * Math.Pow(n, -1.25) * (1 - 0.35 * (n % 7 == 0 ? 1 : 0)), len = 1.8 / (1 + 0.32 * (n - 1));
+                    Osc(b, Wave.Sine, Fixed(at), Tone(level, len, 0), 0, Math.Min(1.9, len + 0.02));
+                }
+            Noise(b, Filter.BandPass, Fixed(Math.Min(2600, f * 6)), 1.2, Tone(0.16, 0.03, 0), 0, 0.04);
+            Noise(b, Filter.LowPass, Fixed(180), 1, Tone(0.22, 0.05, 0), 0, 0.07);
+            // The strings take the blow over a few milliseconds.
+            int rise = (int)(0.003 * rate);
+            for (int n = 0; n < rise; n++) b[n] *= n / (double)rise;
+            return b;
+        }
+
         static AudioClip Clip(string kind, int pitch)
         {
-            if (kind != "note") pitch = 0;
+            if (kind != "note" && kind != "sourPiano" && !kind.StartsWith("piano", StringComparison.Ordinal)) pitch = 0;
             int step = PIANO_SCALE[Math.Max(0, pitch) % PIANO_SCALE.Length];
             string key = kind.StartsWith("step:", StringComparison.Ordinal) ? kind : kind + ":" + step;
             AudioClip clip;
@@ -438,6 +465,23 @@ namespace Haunted.Game
                     var b = New(1.22);
                     Osc(b, Wave.Triangle, Fixed(f), Tone(0.22, 1.2, 0), 0, 1.22);
                     Osc(b, Wave.Sine, Fixed(f * 2), Tone(0.06, 0.8, 0), 0, 0.82);
+                    return b;
+                }
+                case "piano0":
+                case "piano1":
+                case "piano2":
+                case "piano3": return Piano(step, kind[5] - '0');
+                case "sourPiano":
+                {
+                    // The key you pressed with its neighbours, every string loose, and the frame humming after.
+                    var b = Piano(step, 0);
+                    foreach (var off in new[] { 1.05, -1.1, 6.2 })
+                    {
+                        var c = Piano(step + off, 0);
+                        for (int n = 0; n < b.Length; n++) b[n] += c[n] * 0.7;
+                    }
+                    Noise(b, Filter.LowPass, Exp(300, 90, 0, 0.4), 1, Tone(0.35, 0.5, 0), 0, 0.5);
+                    for (int n = 0; n < b.Length; n++) b[n] = 0.62 * Math.Tanh(b[n] * 1.7);
                     return b;
                 }
                 case "badNote":

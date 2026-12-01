@@ -96,7 +96,7 @@ namespace Haunted.Game
         public class ItemNear { public string Id, Kind; public double X, Z, HeightM; }
         public List<ItemNear> ItemsNear = new List<ItemNear>();
         /// <summary>How a task someone near you works on, or left half done, looks (GDD 26.18).</summary>
-        public class TaskLook { public string StationId, By; public bool Lit, Open; public int Strikes; public double Heat, Burned, Sway; /** The mirror's. */ public bool Wiping; public double U, V; public int Starts; public string Fog = ""; }
+        public class TaskLook { public string StationId, By; public bool Lit, Open; public int Strikes; public double Heat, Burned, Sway; /** The mirror's. */ public bool Wiping; public double U, V; public int Starts; public string Fog = ""; /** The piano's. */ public double Key; public int Presses = -1, Wrongs, Notes, Note, Round; }
         public List<TaskLook> TaskLooks = new List<TaskLook>();
         /// <summary>The fetched items in your bag: id to kind, in the order the server lists them.</summary>
         public List<KeyValuePair<string, string>> BagItems = new List<KeyValuePair<string, string>>();
@@ -284,6 +284,11 @@ namespace Haunted.Game
                     if (i.Contains("fog"))
                     {
                         list.Add(new TaskLook { StationId = (string)i["stationId"], By = (string)i["by"], Wiping = (bool)i["wiping"], U = Num(i["u"]), V = Num(i["v"]), Starts = (int)Num(i["starts"]), Fog = (string)i["fog"] });
+                        continue;
+                    }
+                    if (i.Contains("presses"))
+                    {
+                        list.Add(new TaskLook { StationId = (string)i["stationId"], By = (string)i["by"], Key = Num(i["key"]), Presses = (int)Num(i["presses"]), Wrongs = (int)Num(i["wrongs"]), Notes = (int)Num(i["notes"]), Note = (int)Num(i["note"]), Round = (int)Num(i["round"]) });
                         continue;
                     }
                     list.Add(new TaskLook { StationId = (string)i["stationId"], By = (string)i["by"], Lit = (bool)i["lit"], Open = i.Contains("open") && (bool)i["open"], Strikes = i.Contains("strikes") ? (int)Num(i["strikes"]) : 0, Heat = Num(i["heat"]), Burned = Num(i["burned"]), Sway = Num(i["sway"]) });
