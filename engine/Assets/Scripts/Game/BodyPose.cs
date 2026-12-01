@@ -344,7 +344,7 @@ namespace Haunted.Game
         }
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
-        const float ArmDegPerSec = 850, ElbowAcross = 0.14f, SoftReach = 0.1f, SwingOutDeg = 29, StartAside = 0.16f, HangStartDeg = 15, HangReachDeg = 5;
+        const float ArmDegPerSec = 850, ElbowAcross = 0.14f, SoftReach = 0.1f, SwingOutDeg = 29, StartAside = 0.16f, HangStartDeg = 15, HangReachDeg = 5, HangWipeDeg = 6;
         const float WorkAside = 0.052f, ClearM = 0.006f, IntoBodyM = 0.022f, ForeAt = 0.35f, KeepOutMaxDeg = 34, WristThick = 0.03f, KnucklesThick = 0.03f, KnucklesAt = 0.35f, ThumbThick = 0.02f, KeepOutPerSec = 24, KeepOutAgainPerSec = 13, LiftMaxDeg = 60;
 
         static float Sq(float x) { return x * x; }
@@ -544,7 +544,7 @@ namespace Haunted.Game
             float pointing = Ease(gripRight) * all;
             // An empty hand hangs a little further out while the back jerks or turns: clear of an apron or a wide trouser leg.
             right.Upper.rotation = Quaternion.AngleAxis(right.Side * (HangStartDeg * jump + HangReachDeg * Hand.Share * all) * (1 - pointing), face * Vector3.forward) * right.Upper.rotation;
-            left.Upper.rotation = Quaternion.AngleAxis(left.Side * HangStartDeg * jump * (1 - Hand.Share), face * Vector3.forward) * left.Upper.rotation;
+            left.Upper.rotation = Quaternion.AngleAxis(left.Side * (HangStartDeg * jump * (1 - Hand.Share) + HangWipeDeg * Ease(wipe * 6)), face * Vector3.forward) * left.Upper.rotation;
             KeepOut(right, 1 - pointing, dt, ref right.Out, ref right.Up);
             KeepOut(left, 1, dt, ref left.Out, ref left.Up);
             if (gripRight > 0) Fingers(right, holds["torch"], Ease(gripRight));
