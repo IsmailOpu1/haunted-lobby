@@ -116,8 +116,8 @@ namespace Haunted.Game
         /// <summary>And of a key: the first finger on it, the others lifted.</summary>
         public const string Keys = "keys";
         /// <summary>Where they stand to play: right of the key their hand is at, this far out from where it is pressed, and how much they go along with the hand (metres, metres, share).</summary>
-        public const float PlaySideM = 0.13f, PlayOffM = 0.46f, PlayAlong = 0.3f;
-        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.6f, SourM = 0.07f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 44, PlayTipDeg = 3, PlaySlopeDeg = 18, PlayRollDeg = 10, PlayReach = 0.74f;
+        public const float PlaySideM = 0.13f, PlayOffM = 0.5f, PlayAlong = 0.3f;
+        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.6f, SourM = 0.07f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 48, PlayTipDeg = 3, PlaySlopeDeg = 18, PlayRollDeg = 10, PlayReach = 0.74f;
         bool keys;
         int pressesSeen = -1, wrongsSeen = -1;
         float pressAge = 9, sourAge = 9;
@@ -535,7 +535,7 @@ namespace Haunted.Game
             Bend(spine1, Vector3.up, twist * 0.35f);
             Bend(spine2, Vector3.up, twist * 0.35f);
             float shortBy = busy > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * (keys && wipe > 0 ? PlayReach : 0.9f)) : 0;
-            float wantLean = Mathf.Min(keys && wipe > 0 ? PlayLeanDeg : LeanMaxDeg, shortBy * 130) * busy;
+            float wantLean = Mathf.Min(keys && wipe > 0 ? PlayLeanDeg : LeanMaxDeg, shortBy * (keys ? 220 : 130)) * busy;
             if (w.LeanDeg > 0) { wantLean = Mathf.Max(wantLean, w.LeanDeg); lean = Mathf.Max(lean, w.LeanDeg); }
             // Low on the pane they bend to it.
             if (!keys) wantLean = Mathf.Max(wantLean, Mathf.Min(WipeLeanDeg, (left.Upper.position.y - at.y - WipeLowM) * WipeLowLeanDeg) * wiping);
