@@ -79,7 +79,7 @@ namespace Haunted.Game
             cam.depth = -20;
             cam.useOcclusionCulling = false;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = Color.black;
+            cam.backgroundColor = Color.blue * .3f;
             cam.cullingMask = HauntedHeld.WorldMask | 1 << Layer;
             cam.gameObject.AddComponent<UniversalAdditionalCameraData>().renderShadows = false;
             Taking = cam;
@@ -163,7 +163,7 @@ namespace Haunted.Game
             cam.nearClipPlane = away;
             cam.farClipPlane = away + FarM;
             cam.projectionMatrix = Matrix4x4.Frustum(c.x - w / 2, c.x + w / 2, c.y - h / 2, c.y + h / 2, away, away + FarM);
-            if (Time.frameCount % 60 == 0) Debug.Log("DBG mirror eye " + eye + " glass " + glass.position + " front " + front + " body " + body.Root.transform.position + " cam " + cam.transform.position + " near " + away + " back " + back.intensity + " lit " + lit + " c " + c + " floor " + floorY);
+            if (Time.frameCount % 60 == 0) Debug.Log("DBG mirror eye " + eye + " glass " + glass.position + " front " + front + " body " + body.Root.transform.position + " cam " + cam.transform.position + " near " + away + " back " + back.intensity + " lit " + lit + " c " + c + " floor " + floorY + " seen " + body.Root.GetComponentInChildren<SkinnedMeshRenderer>().isVisible + " " + body.Root.GetComponentInChildren<SkinnedMeshRenderer>().bounds + " pos " + body.Root.GetComponentInChildren<SkinnedMeshRenderer>().enabled + " far " + cam.farClipPlane + " " + cam.projectionMatrix);
             dark = Mathf.MoveTowards(dark, 0, dt / DarkSec);
             cam.enabled = true;
             fog.Mirror.enabled = true;

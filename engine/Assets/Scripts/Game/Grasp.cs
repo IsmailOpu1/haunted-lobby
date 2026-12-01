@@ -62,6 +62,8 @@ namespace Haunted.Game
             {
                 if (g.name != kind) continue;
                 var made = new Fit { PerM = g.perM, At = At(g.at), Turn = Turn(g.turn) };
+                // A pane's own axes: z the way the fingers point, y out of it toward the hand.
+                if (kind == BodyPose.Glass) made.Turn *= Quaternion.LookRotation(Vector3.up, Vector3.back);
                 foreach (var b in g.bones) if (b.name != "RightHand") made.Fingers[b.name] = Turn(b.r);
                 return made;
             }

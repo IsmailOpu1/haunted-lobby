@@ -108,9 +108,7 @@ namespace Haunted.Game
             var turn = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(now, want), WristMaxDeg);
             fore.localRotation = turn * fore.localRotation;
             fore.localPosition = pivot + turn * now;
-            var before = wrist.GetChild(0).position - wrist.position;
             wrist.localRotation = Quaternion.Inverse(fore.localRotation) * hand;
-            if (Time.frameCount % 60 == 0) { var mid = wrist.Find("mixamorig:RightHandMiddle1"); Debug.Log("DBG hand turn " + turn.eulerAngles + " fingers " + (root.parent.InverseTransformPoint(mid.position) - root.parent.InverseTransformPoint(wrist.position)).ToString("F3") + " cam " + root.parent.parent.InverseTransformPoint(mid.position).ToString("F3") + " wrist " + root.parent.parent.InverseTransformPoint(wrist.position).ToString("F3") + " fore " + root.parent.parent.InverseTransformPoint(fore.position).ToString("F3") + " elbow " + root.parent.parent.InverseTransformPoint(elbow).ToString("F3") + " palmrot " + root.parent.localEulerAngles + " space " + space.name + " fp " + fore.parent.name); }
         }
 
         /// <summary>"mixamorig:RightHand" is RightHand, however the importer wrote the prefix.</summary>
