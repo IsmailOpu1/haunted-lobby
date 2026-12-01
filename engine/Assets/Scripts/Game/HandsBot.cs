@@ -559,7 +559,7 @@ namespace Haunted.Game
                     // Just off the card and off the keys: nothing happens. On it: the tune again, and no key pressed.
                     carded = true;
                     int presses = t.model.Presses, wrongs = t.model.Wrongs, notes = t.model.Notes;
-                    yield return Aim(Centre(t.model.Card) + t.Board.Root.right * 0.3f);
+                    yield return Aim(Centre(t.model.Card) + t.Board.Root.right * 0.6f);
                     Press(); yield return Wait(0.2); Release(); yield return Wait(0.2);
                     Debug.Log("Hands test: beside the card: presses " + (t.model.Presses - presses) + ", wrongs " + (t.model.Wrongs - wrongs) + ", listening " + l.Listening);
                     yield return Aim(Centre(t.model.Card));
