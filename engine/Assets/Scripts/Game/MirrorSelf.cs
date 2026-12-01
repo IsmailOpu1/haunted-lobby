@@ -164,6 +164,16 @@ namespace Haunted.Game
             cam.farClipPlane = away + FarM;
             cam.projectionMatrix = Matrix4x4.Frustum(c.x - w / 2, c.x + w / 2, c.y - h / 2, c.y + h / 2, away, away + FarM);
             if (Time.frameCount % 60 == 0) Debug.Log("DBG mirror eye " + eye + " glass " + glass.position + " front " + front + " body " + body.Root.transform.position + " cam " + cam.transform.position + " near " + away + " back " + back.intensity + " lit " + lit + " c " + c + " floor " + floorY + " seen " + body.Root.GetComponentInChildren<SkinnedMeshRenderer>().isVisible + " " + body.Root.GetComponentInChildren<SkinnedMeshRenderer>().bounds + " pos " + body.Root.GetComponentInChildren<SkinnedMeshRenderer>().enabled + " far " + cam.farClipPlane + " " + cam.projectionMatrix);
+            if (Time.frameCount % 200 == 0)
+            {
+                var old = RenderTexture.active;
+                RenderTexture.active = picture;
+                var tx = new Texture2D(picture.width, picture.height, TextureFormat.RGBAFloat, false);
+                tx.ReadPixels(new Rect(0, 0, picture.width, picture.height), 0, 0);
+                RenderTexture.active = old;
+                Debug.Log("DBG px " + tx.GetPixel(300, 450) + tx.GetPixel(300, 700) + tx.GetPixel(20, 20) + tx.GetPixel(300, 200) + " cam " + cam.isActiveAndEnabled + cam.targetTexture + " mat " + fog.Mirror.sharedMaterial.mainTexture + " " + fog.Mirror.sharedMaterial.color);
+                System.IO.File.WriteAllBytes("E:/HauntedLobby/test/palm/rt" + Time.frameCount + ".png", ImageConversion.EncodeToPNG(tx));
+            }
             dark = Mathf.MoveTowards(dark, 0, dt / DarkSec);
             cam.enabled = true;
             fog.Mirror.enabled = true;
