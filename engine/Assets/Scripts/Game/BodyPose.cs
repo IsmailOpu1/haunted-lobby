@@ -121,7 +121,8 @@ namespace Haunted.Game
         bool keys;
         int pressesSeen = -1, wrongsSeen = -1;
         float pressAge = 9, sourAge = 9;
-        Vector3 nudge;
+        Vector3 nudge, lensWas;
+        Vector3? torchWas;
         const float NudgeMaxM = 0.05f, NudgePerSec = 9;
         /// <summary>How far the finger is down, 0 to 1: with the key, a moment on it, and slower up.</summary>
         float Pressing { get { return pressAge < PlayDownSec ? Ease(pressAge / PlayDownSec) : 1 - Ease(Mathf.Clamp01((pressAge - PlayHeldSec) / PlayUpSec)); } }
@@ -587,7 +588,8 @@ namespace Haunted.Game
                 var torch = holds["torch"];
                 float lit = Mathf.Lerp(Mathf.Clamp(pitch * 0.3f - 34, -55, -15), Mathf.Clamp(pitch, -TorchDownMax, 75), Ease(aim));
                 // At work it is pointed at the work, not along the look: the hand is far below the eyes.
-                var to = Quaternion.Inverse(face) * (at - TorchAt.position);
+                bool sure = keys && wipe > 0 && torchWas.HasValue;
+                var to = Quaternion.Inverse(face) * (at - (sure ? root.TransformPoint(torchWas.Value) : TorchAt.position));
                 float flat = new Vector2(to.x, to.z).magnitude, share = Ease(Mathf.Max(work, wipe)) * Ease(aim) * (to.z > 0.1f ? 1 : 0);
                 float workPitch = Mathf.Clamp(Mathf.Atan2(to.y, flat) * Mathf.Rad2Deg, -TorchDownMax, TorchWorkUp);
                 float workTurn = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -TorchTurnMax, TorchTurnMax);
@@ -597,7 +599,7 @@ namespace Haunted.Game
                 torchKnown = share > 0;
                 lit = Mathf.Lerp(lit, torchPitch, share);
                 var beam = face * Quaternion.Euler(-lit, torchTurn * share, 0);
-                Beam = Quaternion.Slerp(Quaternion.Euler(-w.PitchDeg, 0, 0), Quaternion.Inverse(face) * Quaternion.LookRotation(at + Vector3.up * 0.06f - TorchAt.TransformPoint(0, 0, BodyTorch.LensM)), share);
+                Beam = Quaternion.Slerp(Quaternion.Euler(-w.PitchDeg, 0, 0), Quaternion.Inverse(face) * Quaternion.LookRotation(at + Vector3.up * 0.06f - (sure ? root.TransformPoint(lensWas) : TorchAt.TransformPoint(0, 0, BodyTorch.LensM))), share);
                 Beam = face * Beam;
                 // The upper arm hangs; the forearm slants as the torch lies in the hand. Looking down, the elbow
                 // comes forward and out, or the hand would be in the leg. Past TorchDownMax a wrist does not follow.
@@ -614,9 +616,12 @@ namespace Haunted.Game
                     h = HandFor(torch, beam * Quaternion.AngleAxis(roll, Vector3.forward));
                 });
                 Put(right, s, pointing, face * Vector3.forward, 0);
+                // Where it ends up, for the next frame: over keys it is far from where the arm would hang.
+                torchWas = root.InverseTransformPoint(TorchAt.position);
+                lensWas = root.InverseTransformPoint(TorchAt.TransformPoint(0, 0, BodyTorch.LensM));
                 KeepOut(right, 4 * pointing * (1 - pointing), dt, ref right.OutAgain, ref right.UpAgain, KeepOutAgainPerSec);
             }
-            else { right.Known = false; Beam = face * Quaternion.Euler(-w.PitchDeg, 0, 0); }
+            else { torchWas = null; right.Known = false; Beam = face * Quaternion.Euler(-w.PitchDeg, 0, 0); }
 
             // The left hand carries its thing in front, and takes it to what it works at.
             guard = Mathf.MoveTowards(guard, shielding && scare > 0 && scare < StartSec + StartHoldSec + GuardSec ? 1 : 0, dt / (shielding && scare < 1 ? GuardUpSec : GuardDownSec));
@@ -680,7 +685,7 @@ namespace Haunted.Game
                 heel = dt > 0 ? Mathf.Lerp(heel, lift, 1 - Mathf.Exp(-HeelPerSec * dt)) : lift;
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
                 // Where a wrist does not bend so far, the hand goes on until the finger is over its key.
-                var miss = wipe >= 1 && keys && !Short ? point - (s.Wrist + s.Hand * (heldAt * unit)) : Vector3.zero;
+                var miss = wipe >= 1 && keys && !Short ? point - nudge - (s.Wrist + s.Hand * (heldAt * unit)) : Vector3.zero;
                 nudge = Vector3.ClampMagnitude(Vector3.Lerp(nudge, wipe >= 1 && keys ? nudge + miss : Vector3.zero, dt > 0 ? 1 - Mathf.Exp(-NudgePerSec * dt) : 1), NudgeMaxM);
                 Put(left, s, used, face * Vector3.forward, dt);
                 KeepOut(left, wipe > 0 && Hand.Share <= 0 ? Mathf.Clamp01(60 * used * (1 - used)) : 4 * used * (1 - used), dt, ref left.OutAgain, ref left.UpAgain, KeepOutAgainPerSec);
