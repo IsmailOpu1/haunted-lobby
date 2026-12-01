@@ -114,15 +114,16 @@ namespace Haunted.Game
         public float Working { get { return Ease(Mathf.Max(work, wipe)); } }
         /// <summary>How far the palm is on its pane: 0 not up there at all or off it, 1 on it.</summary>
         public float OnPane { get { return wipe >= 1 ? Ease(press) : 0; } }
-        float wipe, press;
+        float wipe, press, heel;
+        const float HandM = 0.1f, HeelPerSec = 12;
         Vector3 pane = Vector3.forward;
-        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f, AlongPane = 0.66f, WipeElbowEase = 70, WipeElbowOut = 88, WipeLowM = 0.06f, WipeLowLeanDeg = 190, WipeLeanDeg = 40, PalmOnM = 0.012f, WipeInDeg = 30, WipeTurnDeg = 70;
+        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f, AlongPane = 0.66f, WipeElbowEase = 70, WipeElbowOut = 88, WipeLowM = 0.06f, WipeLowLeanDeg = 190, WipeLeanDeg = 36, PalmOnM = 0.012f, WipeInDeg = 30, WipeTurnDeg = 70;
         /// <summary>How far the palm is turned on the pane: 0 fingers up, more than 0 toward the other hand (degrees).</summary>
         public float PalmTurn { get; private set; }
         /// <summary>How near the glass they stand to wipe it, and how far along it from its middle (metres): along with the hand, and
         /// low on it more to the hand's own side, so that the forearm comes along the glass and not straight at it.</summary>
         public const float WipeOffM = 0.45f;
-        public static float WipeSide(float u, float v) { return u * 0.75f - Mathf.Lerp(0.22f, -0.12f, Mathf.InverseLerp(-0.3f, 0.3f, v)); }
+        public static float WipeSide(float u, float v) { return u * 0.85f - Mathf.Lerp(0.18f, -0.12f, Mathf.InverseLerp(-0.3f, 0.3f, v)); }
         static float WipeTurn(float roll) { return WipeInDeg + WipeTurnDeg * Mathf.Sin(roll * Mathf.Deg2Rad); }
         public bool HoldsTorch { get { return gripRight > 0.01f; } }
         public bool HoldsLighter { get { return InHand == "lighter"; } }
@@ -611,7 +612,7 @@ namespace Haunted.Game
                 if (wipe > 0)
                 {
                     float there = Hand.Share > 0 ? Ease(wipe) : 1;
-                    point = Vector3.Lerp(point, at + pane * (PalmOnM + PalmOffM * (1 - Ease(press))), there);
+                    point = Vector3.Lerp(point, at + pane * (PalmOnM + heel + PalmOffM * (1 - Ease(press))), there);
                     tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(Vector3.up, pane), there);
                     // Its fingers point up, or toward the other hand where it wipes low: never down.
                     upright = there;
@@ -621,13 +622,18 @@ namespace Haunted.Game
                 point -= Vector3.up * dip;
                 point = Vector3.Lerp(point, head.position + face * new Vector3(0, 0.07f, 0.34f), shield) + face * new Vector3(-0.03f, 0, 0.07f) * (4 * shield * (1 - shield));
                 tilt = Quaternion.Slerp(tilt, Quaternion.Euler(0, 0, -35), shield);
-                var s = Best(left, (float roll, out Vector3 p, out Quaternion h) =>
+                Aim aimNow = (float roll, out Vector3 p, out Quaternion h) =>
                 {
                     var thing = face * tilt * Quaternion.AngleAxis(Mathf.Lerp(Mathf.DeltaAngle(0, roll) * (1 - fixedTurn), WipeTurn(roll), upright), Vector3.up);
                     h = thing * Quaternion.Inverse(heldTurn);
                     p = point - thing * heldTip - h * heldAt * unit;
-                });
+                };
+                var s = Best(left, aimNow);
                 PalmTurn = WipeTurn(left.Roll);
+                // Where the wrist cannot lay the palm flat, the heel of the hand comes off and the fingers stay on it.
+                aimNow(left.Roll, out _, out var flat);
+                float lift = wipe > 0 ? HandM * Mathf.Sin(Mathf.Deg2Rad * Mathf.Min(40, Quaternion.Angle(flat, s.Hand))) : 0;
+                heel = dt > 0 ? Mathf.Lerp(heel, lift, 1 - Mathf.Exp(-HeelPerSec * dt)) : lift;
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
                 Put(left, s, used, face * Vector3.forward, dt);
                 KeepOut(left, 4 * used * (1 - used), dt, ref left.OutAgain, ref left.UpAgain, KeepOutAgainPerSec);
