@@ -43,6 +43,8 @@ namespace Haunted.Game
         public bool Wrong { get { return t >= 0; } }
         /// <summary>How far you are drawn to it while it looks at you: 0 to 1, and back as it comes.</summary>
         public float Draws { get { return !Wrong ? 0 : Ease(t / (N("stillSec") + N("palmSec") * 0.8f)); } }
+        /// <summary>How far its palm is turned on the glass (BodyPose.PalmTurn).</summary>
+        public float PalmTurn { get { return posed ? pose.PalmTurn : 0; } }
         /// <summary>It comes at you: a start, for you and for friends to see.</summary>
         public Action Lunged = () => { };
 
@@ -85,6 +87,7 @@ namespace Haunted.Game
             cam.cullingMask = HauntedHeld.WorldMask & ~(1 << HauntedHeld.LabelLayer) | 1 << Layer;
             cam.gameObject.AddComponent<UniversalAdditionalCameraData>().renderShadows = false;
             Taking = cam;
+            fog.Near(true);
             back = MakeLight(LightType.Spot, BackRangeM);
             back.spotAngle = BackAngle;
             back.innerSpotAngle = BackAngle * 0.4f;
@@ -107,6 +110,7 @@ namespace Haunted.Game
 
         public void Destroy()
         {
+            fog.Near(false);
             fog.Mirror.enabled = false;
             fog.Mirror.sharedMaterial.mainTexture = null;
             if (Taking == cam) Taking = null;

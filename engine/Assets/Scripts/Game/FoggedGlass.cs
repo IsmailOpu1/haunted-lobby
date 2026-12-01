@@ -11,7 +11,7 @@ namespace Haunted.Game
     /// </summary>
     public class FoggedGlass
     {
-        const float FogAlpha = 0.9f, FilmAlpha = 0.035f, TrailClear = 0.75f, RedrawSec = 1 / 30f, FollowPerSec = 9;
+        const float FogAlpha = 0.9f, FilmAlpha = 0.035f, TrailClear = 0.75f, RedrawSec = 1 / 30f, FollowPerSec = 9, NearShade = 0.35f;
         const int MostDrops = 10;
         const float DropEveryM = 0.11f, DropR = 0.0022f, DropMps = 0.11f;
         /// <summary>Breath that comes from the other side: how wide, and how long it takes to go.</summary>
@@ -30,6 +30,7 @@ namespace Haunted.Game
         public readonly Transform Glass;
         /// <summary>Where the reflection is drawn, hidden until there is one.</summary>
         public readonly MeshRenderer Mirror;
+        readonly Material fogMat;
         float sinceDrawn, run, breath;
         Vector2 breathAt;
         bool dirty = true, following;
@@ -57,6 +58,7 @@ namespace Haunted.Game
             var fog = Mat(Color.white, Look.Clear, 1);
             fog.mainTexture = texture;
             fog.SetFloat("_Smoothness", 0.2f);
+            fogMat = fog;
             Piece("Fog", plane, fog, -0.004f);
             Mirror = Piece("Reflection", plane, Mat(new Color(0.8f, 0.82f, 0.82f), Look.Unlit), -0.0012f);
             // Taken from behind the glass: the other way round seen from in front.
@@ -90,6 +92,13 @@ namespace Haunted.Game
             r.sharedMaterial = mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return r;
+        }
+
+        /// <summary>Your own torch is held right up to it: dimmer, or it would be one white glare.</summary>
+        public void Near(bool near)
+        {
+            float k = near ? NearShade : 1;
+            fogMat.SetColor("_BaseColor", new Color(k, k, k, 1));
         }
 
         /// <summary>At once as it is there: every frame while you wipe it.</summary>
@@ -216,7 +225,7 @@ namespace Haunted.Game
                     // Half wiped, the cloudier parts stay longer: streaks, not an even grey.
                     float soft = Mathf.Clamp01(f * 1.25f - (1 - f) * (1 - n) * 0.5f);
                     float a = Mathf.Max(FogAlpha * soft * (0.86f + 0.14f * n) * (1 - TrailClear * trail[i]), FilmAlpha * n * (f > 0 ? 1 : 0.4f));
-                    byte g = (byte)(138 + 18 * n);
+                    byte g = (byte)(190 + 22 * n);
                     pixels[i] = new Color32(g, (byte)(g + 4), (byte)(g + 6), (byte)Mathf.RoundToInt(255 * a));
                 }
             texture.SetPixels32(pixels);

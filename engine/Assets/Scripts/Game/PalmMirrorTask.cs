@@ -29,7 +29,9 @@ namespace Haunted.Game
         readonly RiggedHand hand;
         readonly HandsEvents events;
         readonly AudioSource rub;
-        float pressed, raised, trail, squeakWait;
+        const float TurnShare = 0.85f, TurnPerSec = 10;
+        static float TurnPerFrame(float dt) { return 1 - Mathf.Exp(-TurnPerSec * dt); }
+        float turned, pressed, raised, trail, squeakWait;
         int changes = -1;
         double lastDir;
         bool was;
@@ -134,7 +136,10 @@ namespace Haunted.Game
         Quaternion Turn(float off)
         {
             var g = fog.Glass;
-            float lean = Mathf.Lerp(FingersIn, -FingersOut, ((float)logic.ShareU + 1) / 2) + trail;
+            float lean = Mathf.Lerp(FingersIn, -FingersOut, ((float)logic.ShareU + 1) / 2);
+            // As the reflection has it: low on the glass a hand lies more on its side.
+            if (self != null && !self.Wrong) turned = Mathf.Lerp(turned, self.PalmTurn * TurnShare, TurnPerFrame(Time.deltaTime));
+            lean = (self != null ? turned : lean) + trail;
             var up = Quaternion.AngleAxis(lean, -g.forward) * g.up;
             return Quaternion.AngleAxis(OffTipDeg * off, g.right) * Quaternion.LookRotation(up, -g.forward);
         }
