@@ -186,8 +186,22 @@ export interface MirrorLook {
   fog: string;
 }
 
+/**
+ * The piano's. key: the key their hand is over, from 0 (between two keys while it moves). presses: how often they
+ * pressed one; wrongs: how many of those were sour. notes, note: how many the piano has played by itself, and the last
+ * one's key. round: how many tunes are played back (it is that much better in tune).
+ */
+export interface PianoLook {
+  key: number;
+  presses: number;
+  wrongs: number;
+  notes: number;
+  note: number;
+  round: number;
+}
+
 /** by: who works on it now, or "". */
-export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook);
+export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook);
 
 /** id: the item's, the jar's or the relic's. x, z, heightM: where it lay or falls. to: who is given it. */
 export interface HandMove {
@@ -259,7 +273,7 @@ export interface ClientMessages {
   /** My noisy minigame went wrong (the baby cried, a wrong note). The ghost may hear it. */
   taskNoise: undefined;
   /** How the task you work on looks now, a few times a second (new tasks only). */
-  taskLook: LetterLook | MirrorLook;
+  taskLook: LetterLook | MirrorLook | PianoLook;
   /** Drop the relic I carry (G). */
   dropRelic: undefined;
   /** Choose what is in my hand: an item's id, "salt", "camera", "relic", or "" for nothing. */

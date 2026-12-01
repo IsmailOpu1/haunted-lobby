@@ -547,6 +547,16 @@ namespace Haunted.Sim
             wait = pauseSec;
         }
 
+        /// <summary>You stopped (the new piano): the rounds you have played are kept, and the tune of this one plays again.</summary>
+        public void Left()
+        {
+            if (Done) return;
+            Ring = 0;
+            Showing = -1;
+            Again = false;
+            Listen(HandsConfig.N("piano", "listenPauseSec"));
+        }
+
         /// <summary>pressed: the key pressed this frame, or -1. replay: you asked to hear the tune again.</summary>
         public void Update(double dt, int pressed, bool replay = false)
         {

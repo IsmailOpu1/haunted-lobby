@@ -15,6 +15,7 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const letter = map.tasks.find((t) => t.id === "task-letter")!;
 const trial = letter.trial!.errand!;
 const mirror = map.tasks.find((t) => t.id === "task-mirror")!;
+const piano = map.tasks.find((t) => t.id === "task-piano")!;
 const fogged = (hex: string) => hex.repeat(config.tasks.hands.wipe.cols * config.tasks.hands.wipe.rows);
 
 beforeAll(async () => {
@@ -447,6 +448,79 @@ describe("a task being tried (GDD 26.18)", () => {
       await waitFor(() => looks.length === 0);
       await waitFor(() => sim(a).tasks[0].done);
       shots.push(server.state.stations.get(mirror.id).done);
+      await leave();
+      return shots;
+    };
+    expect(await seen(true)).toEqual(await seen(false));
+  }, 30000);
+
+  it("friends nearby see the hand on the piano and its counts; what is nonsense counts as nothing; stepping away keeps the rounds", async () => {
+    const { seats, sim, put, press, leave } = await night(2, { trialTasks: true, task: piano.id });
+    const [a, b] = seats as [Seat, Seat];
+    let looks: any[] = [];
+    b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));
+    put(a, piano);
+    put(b, { x: piano.x + 2, z: piano.z });
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.opened[0]).toMatchObject({ stationId: piano.id, minigame: "piano" });
+    const good = { key: 2.5, presses: 4, wrongs: 1, notes: 9, note: 7, round: 1 };
+    a.room.send("taskLook", { ...good, lit: true, fog: "ff" });
+    await waitFor(() => looks.length === 1);
+    expect(looks[0]).toEqual({ stationId: piano.id, by: a.id, ...good });
+    a.room.send("taskLook", { key: 1e9, presses: -4, wrongs: NaN, notes: "x", note: 99, round: 1e9 });
+    await waitFor(() => looks[0]?.key === config.tasks.hands.piano.keys - 1);
+    expect(looks[0]).toEqual({ stationId: piano.id, by: a.id, key: 7, presses: 0, wrongs: 0, notes: 0, note: 7, round: config.tasks.hands.piano.rounds });
+    a.room.send("taskLook", good);
+    await waitFor(() => looks[0]?.round === 1);
+    a.room.send("taskCancel");
+    await waitFor(() => looks[0]?.by === "");
+    expect(looks[0]).toEqual({ stationId: piano.id, by: "", ...good });
+    press(a);
+    await waitFor(() => a.opened.length === 2);
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: piano.id });
+    await waitFor(() => looks.length === 0);
+    await leave();
+  }, 20000);
+
+  it("the piano opens as it always did in a real night, and shows friends nothing", async () => {
+    const { seats, server, put, press, leave } = await night(1, { task: piano.id });
+    const a = seats[0]!;
+    put(a, piano);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.opened[0]).toEqual({ stationId: piano.id, minigame: "piano", title: piano.name });
+    a.room.send("taskLook", { key: 1, presses: 1, wrongs: 0, notes: 0, note: 0, round: 0 });
+    await pause(100);
+    expect(server.taskLooks.size).toBe(0);
+    await leave();
+  }, 20000);
+
+  it("the possessed's fake playing looks to a friend exactly as a real one", async () => {
+    const seen = async (possessed: boolean) => {
+      const { seats, sim, put, press, leave } = await night(4, { trialTasks: true, possessed, task: piano.id });
+      const [a, b] = seats as [Seat, Seat];
+      sim(a).role = possessed ? "possessed" : "investigator";
+      let looks: any[] = [];
+      b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));
+      put(a, piano);
+      put(b, { x: piano.x + 2, z: piano.z });
+      const shots: any[] = [];
+      const note = () => shots.push(looks.map((l) => ({ ...l, by: l.by === a.id ? "them" : l.by })));
+      press(a);
+      await waitFor(() => a.opened.length === 1);
+      a.room.send("taskLook", { key: 3, presses: 5, wrongs: 1, notes: 8, note: 2, round: 1 });
+      await waitFor(() => looks.length === 1);
+      note();
+      a.room.send("taskCancel");
+      await waitFor(() => looks[0]?.by === "");
+      note();
+      press(a);
+      await waitFor(() => a.opened.length === 2);
+      sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+      a.room.send("taskDone", { stationId: piano.id });
+      await waitFor(() => looks.length === 0);
       await leave();
       return shots;
     };

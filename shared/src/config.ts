@@ -160,8 +160,9 @@ export const config = {
       // A puzzle (GDD 26.5): the piano plays a tune (a note every notePlaySec, its key down for
       // noteShowSec) after listenPauseSec; play it back. Each of the rounds adds a note to the
       // firstNotes. A key rings ringSec. A wrong key is a sour, noisy note, and after wrongPauseSec
-      // the tune plays again.
-      piano: { keys: 8, rounds: 3, firstNotes: 4, notePlaySec: 0.55, noteShowSec: 0.35, ringSec: 0.3, listenPauseSec: 0.8, wrongPauseSec: 1.2 },
+      // the tune plays again. The new piano, being tried (GDD 26.18), tells friends how it looks lookHz times
+      // a second (its counts stop at countMax), and each note it plays at once.
+      piano: { keys: 8, rounds: 3, firstNotes: 4, notePlaySec: 0.55, noteShowSec: 0.35, ringSec: 0.3, listenPauseSec: 0.8, wrongPauseSec: 1.2, lookHz: 10, countMax: 9999 },
       // Fold the sheet in half three times: grab it and pull (pxPerFold of dragging, at most
       // maxPerSec of a fold a second). Let go short of snapAt and it slides back (dropPerSec).
       sheets: { folds: 3, pxPerFold: 500, maxPerSec: 0.35, snapAt: 0.97, dropPerSec: 3 },

@@ -478,7 +478,7 @@ export const marrowHotelGreybox = buildMap({
           },
         },
         // At the piano's own place, its case flush with the west wall (22.9 is the wall's face).
-        task("task-piano", "Tune the piano", "Ballroom", "piano", -22.55, -13, false, true),
+        { ...task("task-piano", "Tune the piano", "Ballroom", "piano", -22.55, -13, false, true), trial: {} },
         // On the potting bench against the courtyard's west wall (its pump and pail on the bench).
         task("task-roses", "Water the dead roses", "Garden Courtyard", "roses", -8.65, -6),
         task("task-candelabra", "Light the candelabra", "Restaurant", "candelabra", 16, 12, true),
