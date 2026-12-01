@@ -121,9 +121,10 @@ namespace Haunted.Game
         bool keys;
         int pressesSeen = -1, wrongsSeen = -1;
         float pressAge = 9, sourAge = 9;
+        float playHang;
         Vector3 nudge, lensWas;
         Vector3? torchWas;
-        const float NudgeMaxM = 0.05f, NudgePerSec = 34, KeySinkPerSec = 45, PlaySoftReach = 0.03f, OthersUpDeg = 9, PlayAside = 0.9f, HangPlayDeg = 13;
+        const float NudgeMaxM = 0.05f, NudgePerSec = 34, KeySinkPerSec = 45, PlaySoftReach = 0.03f, OthersUpDeg = 9, PlayAside = 0.9f, HangPlayDeg = 8, HangEndSec = 0.3f;
         /// <summary>How far the finger is down, 0 to 1: with the key, a moment on it, and slower up.</summary>
         float Pressing { get { return pressAge < PlayDownSec ? Ease(pressAge / PlayDownSec) : 1 - Ease(Mathf.Clamp01((pressAge - PlayHeldSec) / PlayUpSec)); } }
         /// <summary>How far the hand has started back from a sour note: quick there, slow again.</summary>
@@ -493,6 +494,7 @@ namespace Haunted.Game
             if (w.Play && (keys || wipe <= 0)) keys = true;
             else if (w.Wipe && wipe <= 0) keys = false;
             if (w.Wipe || w.Play) pane = w.Pane;
+            playHang = Mathf.Max(keys ? Mathf.Clamp01(wipe * 7) : 0, playHang - dt / HangEndSec);
             pressAge += dt;
             sourAge += dt;
             if (w.Play && pressesSeen >= 0 && w.Presses > pressesSeen) pressAge = 0;
@@ -580,7 +582,7 @@ namespace Haunted.Game
             float pointing = Ease(gripRight) * all;
             // An empty hand hangs a little further out while the back jerks or turns: clear of an apron or a wide trouser leg.
             right.Upper.rotation = Quaternion.AngleAxis(right.Side * (HangStartDeg * jump + HangReachDeg * Hand.Share * all) * (1 - pointing), face * Vector3.forward) * right.Upper.rotation;
-            left.Upper.rotation = Quaternion.AngleAxis(left.Side * (HangStartDeg * jump * (1 - Hand.Share) + (keys ? HangPlayDeg : HangWipeDeg) * Ease(Mathf.Clamp01(wipe * (keys ? 7 : 14)))), face * Vector3.forward) * left.Upper.rotation;
+            left.Upper.rotation = Quaternion.AngleAxis(left.Side * (HangStartDeg * jump * (1 - Hand.Share) + (keys ? HangPlayDeg * Ease(playHang) : HangWipeDeg * Ease(Mathf.Clamp01(wipe * 14)))), face * Vector3.forward) * left.Upper.rotation;
             KeepOut(right, 1 - pointing, dt, ref right.Out, ref right.Up);
             KeepOut(left, 1, dt, ref left.Out, ref left.Up);
             if (gripRight > 0) Fingers(right, holds["torch"], Ease(gripRight));
