@@ -24,8 +24,6 @@ namespace Haunted.Editor
         static void OnKeys(Subject s, BodyPose.Wanted w, string where, bool down)
         {
             string at = s.Who + ", " + where;
-            if (where == "playing key 3" || where == "playing key 3 down")
-                Debug.Log("BodyCheck note: pia " + at + " mark " + ((s.Pose.PlaceOf(BodyPose.Keys).position - w.At) * 1000).ToString("0") + " tip " + ((s.P("LeftHandIndex4") - w.At) * 1000).ToString("0") + " short " + s.Pose.Short + " shoulder " + s.P("LeftArm").ToString("0.00") + " hand " + s.P("LeftHand").ToString("0.00") + " torch " + s.Pose.TorchAt.position.ToString("0.00") + " lens " + s.Pose.TorchAt.TransformPoint(0, 0, 0.12f).ToString("0.00") + " fwd " + s.Pose.TorchAt.forward.ToString("0.00") + " beam " + (s.Pose.Beam * Vector3.forward).ToString("0.00") + " lossy " + s.Pose.TorchAt.lossyScale.x.ToString("0.00") + " at " + w.At.ToString("0.00"));
             var tip = s.P("LeftHandIndex4");
             Limit("finger beside its key (mm)", Mathf.Abs(tip.x - w.At.x) * 1000, 11, at);
             Limit("finger off along its key (mm)", Mathf.Abs(tip.z - w.At.z) * 1000, 22, at);
@@ -71,6 +69,25 @@ namespace Haunted.Editor
             s.B["LeftArm"].rotation = Quaternion.AngleAxis(4, Vector3.up) * s.B["LeftArm"].rotation;
             Must(s, "a hand on the next key", () => OnKeys(s, on, "mistake", false));
             PlayMoves(s);
+            AfterPlaying(s);
+        }
+
+        /// <summary>The letter, worked at after playing, is worked at just as it would be without.</summary>
+        static void AfterPlaying(Subject s)
+        {
+            var work = Want(s, -25, true, true);
+            work.Work = work.Open = true;
+            work.At = new Vector3(0, 0.63f, 0.79f);
+            void On(BodyPose.Wanted w, int frames) { for (int i = 0; i < frames; i++) { Clip(s, "crouch-idle", 0.2f); s.Pose.Apply(w, 0.05f); } }
+            Settle(s, "crouch-idle", 0.2f, work);
+            On(work, 60);
+            Vector3 torch = s.Pose.TorchAt.position, shoulder = s.P("LeftArm"), hand = s.P("LeftHand");
+            Settle(s, "crouch-idle", 0.2f, PlayAt(s, 3, 0, 0));
+            On(Want(s, 0, true, false), 80);
+            On(work, 160);
+            Limit("torch elsewhere after playing (mm)", Vector3.Distance(torch, s.Pose.TorchAt.position) * 1000, 5, s.Who);
+            Limit("shoulder elsewhere after playing (mm)", Vector3.Distance(shoulder, s.P("LeftArm")) * 1000, 5, s.Who);
+            Limit("hand elsewhere after playing (mm)", Vector3.Distance(hand, s.P("LeftHand")) * 1000, 5, s.Who);
         }
 
         /// <summary>From the first frame to the last: up to the keys, along them and pressing, a sour note, and away. late: as it comes over the internet.</summary>
