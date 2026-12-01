@@ -116,14 +116,14 @@ namespace Haunted.Game
         /// <summary>And of a key: the first finger on it, the others lifted.</summary>
         public const string Keys = "keys";
         /// <summary>Where they stand to play: right of the key their hand is at, this far out from where it is pressed, and how much they go along with the hand (metres, metres, share).</summary>
-        public const float PlaySideM = 0.13f, PlayOffM = 0.5f, PlayAlong = 0.3f;
+        public const float PlaySideM = 0.13f, PlayOffM = 0.46f, PlayAlong = 0.3f;
         const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.6f, SourM = 0.07f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 48, PlayTipDeg = 3, PlaySlopeDeg = 18, PlayRollDeg = 10, PlayReach = 0.74f;
         bool keys;
         int pressesSeen = -1, wrongsSeen = -1;
         float pressAge = 9, sourAge = 9;
         Vector3 nudge, lensWas;
         Vector3? torchWas;
-        const float NudgeMaxM = 0.05f, NudgePerSec = 34, KeySinkPerSec = 45;
+        const float NudgeMaxM = 0.05f, NudgePerSec = 34, KeySinkPerSec = 45, PlaySoftReach = 0.03f;
         /// <summary>How far the finger is down, 0 to 1: with the key, a moment on it, and slower up.</summary>
         float Pressing { get { return pressAge < PlayDownSec ? Ease(pressAge / PlayDownSec) : 1 - Ease(Mathf.Clamp01((pressAge - PlayHeldSec) / PlayUpSec)); } }
         /// <summary>How far the hand has started back from a sour note: quick there, slow again.</summary>
@@ -310,7 +310,8 @@ namespace Haunted.Game
             var dir = d > 1e-4f ? to / d : -root.up;
             float nearest = Mathf.Sqrt(Mathf.Max(0, a.UpperLen * a.UpperLen + a.ForeLen * a.ForeLen + 2 * a.UpperLen * a.ForeLen * Mathf.Cos(ElbowMax * Mathf.Deg2Rad)));
             // Near its end the arm straightens ever more slowly, or the elbow would snap.
-            float soft = a.Reach * (1 - SoftReach);
+            // Over keys it is never near its end, and the finger must be right on them.
+            float soft = a.Reach * (1 - (keys && a.Side < 0 ? Mathf.Lerp(SoftReach, PlaySoftReach, Ease(wipe)) : SoftReach));
             if (d > soft) d = soft + (a.Reach - soft) * (1 - Mathf.Exp(-(d - soft) / (a.Reach - soft)));
             d = Mathf.Max(d, nearest);
             var s = new Solved { Wrist = shoulder + dir * d };
@@ -535,7 +536,7 @@ namespace Haunted.Game
             Bend(spine1, Vector3.up, twist * 0.35f);
             Bend(spine2, Vector3.up, twist * 0.35f);
             float shortBy = busy > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * (keys && wipe > 0 ? PlayReach : 0.9f)) : 0;
-            float wantLean = Mathf.Min(keys && wipe > 0 ? PlayLeanDeg : LeanMaxDeg, shortBy * (keys ? 220 : 130)) * busy;
+            float wantLean = Mathf.Min(keys && wipe > 0 ? PlayLeanDeg : LeanMaxDeg, shortBy * (keys ? 160 : 130)) * busy;
             if (w.LeanDeg > 0) { wantLean = Mathf.Max(wantLean, w.LeanDeg); lean = Mathf.Max(lean, w.LeanDeg); }
             // Low on the pane they bend to it.
             if (!keys) wantLean = Mathf.Max(wantLean, Mathf.Min(WipeLeanDeg, (left.Upper.position.y - at.y - WipeLowM) * WipeLowLeanDeg) * wiping);
