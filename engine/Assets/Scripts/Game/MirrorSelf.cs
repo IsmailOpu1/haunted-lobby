@@ -20,7 +20,7 @@ namespace Haunted.Game
         const float FarM = 9, BehindM = 0.03f, StandM = 0.56f, SideShare = 0.45f, HeightM = 1.8f;
         /// <summary>Your torch, come back off the glass onto you.</summary>
         const float BackLight = 1.5f, BackRangeM = 3, BackAngle = 95, AwayLight = 0.16f;
-        const float UnderLight = 0.35f, LungeBack = 0.22f, LungeM = 0.27f, LungeLowM = 0.03f, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f;
+        const float UnderLight = 0.35f, LungeBack = 0.3f, LungeM = 0.13f, LungeLeanDeg = 36, FaceUpM = 0.09f, FacePerSec = 26, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f, PalmSide = -0.19f;
         /// <summary>The camera that takes the reflection: the picture's last touches are the main view's to make (HauntedPost, HauntedAO).</summary>
         public static Camera Taking;
 
@@ -37,10 +37,12 @@ namespace Haunted.Game
         float side, t = -1, dark;
         bool posed, tapped, stung;
         BodyPose.Wanted wanted, frozen;
-        float frozenSide, headUp = float.NaN, lunging;
+        float frozenSide, headUp, lunging;
 
         /// <summary>It goes wrong now.</summary>
         public bool Wrong { get { return t >= 0; } }
+        /// <summary>How far you are drawn to it while it looks at you: 0 to 1, and back as it comes.</summary>
+        public float Draws { get { return !Wrong ? 0 : Ease(t / (N("stillSec") + N("palmSec") * 0.8f)); } }
         /// <summary>It comes at you: a start, for you and for friends to see.</summary>
         public Action Lunged = () => { };
 
@@ -152,7 +154,7 @@ namespace Haunted.Game
             };
             float shift = 0, up = 0;
             if (Wrong) Wrongly(eye, dt, ref shift, ref up);
-            else headUp = float.NaN;
+            else headUp = 0;
             var root = body.Root.transform;
             root.SetPositionAndRotation(glass.position + front * (StandM - shift) + glass.right * (Wrong ? frozenSide : side), Quaternion.LookRotation(-front));
             root.position = new Vector3(root.position.x, floorY + up, root.position.z);
@@ -187,7 +189,7 @@ namespace Haunted.Game
             if (t < still) return;
             // Its hand leaves yours and comes to the glass before your face.
             float reach = Ease((t - still) / (press * 0.6f));
-            var spot = glass.position + glass.up * 0.1f - glass.right * 0.06f;
+            var spot = glass.position - glass.up * 0.03f + glass.right * PalmSide;
             wanted.At = Vector3.Lerp(frozen.At, spot, reach);
             wanted.Pressed = true;
             shift = 0.06f * reach;
@@ -195,7 +197,7 @@ namespace Haunted.Game
             {
                 tapped = true;
                 TaskSounds.Play("glassPalm");
-                fog.Breathe(0, 0.14f);
+                fog.Breathe(PalmSide + 0.03f, 0.1f);
             }
             if (t < still + press) return;
             float l = (t - still - press) / lunge, fast = Ease(l * 3);
@@ -208,8 +210,14 @@ namespace Haunted.Game
             }
             shift += LungeM * fast;
             // Its face comes to yours, however tall it is.
-            if (float.IsNaN(headUp) && head != null) headUp = eye.y - LungeLowM - head.position.y - 0.08f;
-            up = float.IsNaN(headUp) ? 0 : headUp * fast;
+            if (head != null)
+            {
+                float k = 1 - Mathf.Exp(-FacePerSec * dt);
+                headUp += (eye.y - head.position.y - FaceUpM) * k;
+                frozenSide += Vector3.Dot(eye - head.position, glass.right) * k;
+            }
+            up = headUp;
+            wanted.LeanDeg = LungeLeanDeg * fast;
             lunging = fast;
             under.intensity = UnderLight * (Options.Photosensitive ? 0.6f : 1);
             if (l < 1) return;

@@ -12,7 +12,7 @@ namespace Haunted.Game
     public class PalmMirrorTask : HandsTask
     {
         /// <summary>You lean in to it: your eyes come this near the glass, at this height over its middle, and go a little with your hand.</summary>
-        const float EyeM = 0.74f, EyeUpM = 0.1f, EyeSide = 0.3f, EyeUpDown = 0.24f;
+        const float EyeM = 0.74f, EyeUpM = 0.1f, EyeSide = 0.3f, EyeUpDown = 0.24f, DrawnM = 0.54f, DrawnUpM = 0.12f;
         /// <summary>Off the glass the hand waits this far from it, lower, and tipped back.</summary>
         const float OffM = 0.09f, OffLowM = 0.04f, OffTipDeg = 16, PressPerSec = 9, RaiseSec = 0.5f, RaiseM = 0.34f;
         /// <summary>The fingers lean this far in toward the middle, and trail behind the way the hand goes (degrees).</summary>
@@ -117,7 +117,11 @@ namespace Haunted.Game
         {
             if (events.Lean == null) return;
             var g = fog.Glass;
-            events.Lean(g.position - g.forward * EyeM + g.right * ((float)logic.U * EyeSide) + g.up * (EyeUpM + (float)logic.V * EyeUpDown));
+            // When it stops copying you, you cannot help but look closer.
+            float near = self != null ? self.Draws : 0;
+            var at = new Vector3((float)logic.U * EyeSide, EyeUpM + (float)logic.V * EyeUpDown, EyeM);
+            at = Vector3.Lerp(at, new Vector3(0, DrawnUpM, DrawnM), near);
+            events.Lean(g.position - g.forward * at.z + g.right * at.x + g.up * at.y);
         }
 
         Vector3 Palm(float off)
