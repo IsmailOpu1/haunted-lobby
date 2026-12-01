@@ -72,7 +72,9 @@ namespace Haunted.Game
 
         // The sounds.
         AudioSource pulse;
-        double silentUntil, nextBeatAt;
+        // The hunt itself is told a moment after its silence is over.
+        const double HuntLateSec = 1;
+        double silentUntil, nextBeatAt, warnedUntil;
         bool hunting;
         readonly StepTracker steps = new StepTracker();
         readonly List<KeyValuePair<double, Action>> later = new List<KeyValuePair<double, Action>>();
@@ -89,6 +91,9 @@ namespace Haunted.Game
         public string Cue;
         /// <summary>Where the cue comes from (an arrow points there), or null for none (your heart).</summary>
         public Vector3? CueAt;
+        /// <summary>A hunt is coming: its silence, and the moment until it is told.</summary>
+        public bool Warned(double now) { return now < warnedUntil; }
+
         /// <summary>The pre-hunt silence is on (audio.ts silentUntil): no creaks, no distant steps.</summary>
         public bool Silent { get { return silentUntil > 0; } }
         /// <summary>A hunt is on (no distant steps then).</summary>
@@ -164,6 +169,7 @@ namespace Haunted.Game
             if (phase == "warning")
             {
                 silentUntil = now + Json.Num(Json.Obj(config, "ghost"), "preHuntSilenceSec");
+                warnedUntil = silentUntil + HuntLateSec;
                 TaskSounds.Level = 0;
             }
             else if (phase == "start")

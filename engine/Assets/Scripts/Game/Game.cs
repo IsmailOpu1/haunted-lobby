@@ -396,6 +396,7 @@ namespace Haunted.Game
                 int i = Array.IndexOf(args, key);
                 return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
             };
+            Options.TestScares = arg("-scares");
             serverUrl = arg("-server") ?? Release.Server;
             playerName = arg("-name") ?? playerName;
             codeFile = arg("-codeFile");
@@ -707,7 +708,6 @@ namespace Haunted.Game
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-speedTest") is int st && st >= 0 && st + 1 < Environment.GetCommandLineArgs().Length)
                 StartCoroutine(SpeedTestRun(Environment.GetCommandLineArgs()[st + 1], Array.IndexOf(Environment.GetCommandLineArgs(), "-speedShots") is int sh && sh >= 0 ? Environment.GetCommandLineArgs()[sh + 1] : null));
             if (shotsDir != null) StartCoroutine(MenuShots(shotsDir));
-            Options.TestScares = TestArg("-scares");
             if (TestArg("-titleShots") is string titleDir) StartCoroutine(TitleShots(titleDir));
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-menuInput") >= 0) StartCoroutine(MenuInput());
         }
@@ -2082,7 +2082,7 @@ namespace Haunted.Game
             house.KeepOnly(others.Ids);
             if (doll == null) doll = (stations.Hands("task-cradle") as CradleModel)?.Doll;
             if (doll != null)
-                doll.Update(now, me.Camera, mine != null && string.IsNullOrEmpty(room.State.meeting) && !haunting.Silent && !haunting.Hunting, openStation == "task-cradle", house, scares);
+                doll.Update(now, me.Camera, mine != null && string.IsNullOrEmpty(room.State.meeting) && !haunting.Warned(now) && !haunting.Hunting, openStation == "task-cradle", house, scares);
             if (soundTest != null && (now > 10 || soundTest.RecordOnly)) soundTest.Frame(now, ears, house);
         }
 
