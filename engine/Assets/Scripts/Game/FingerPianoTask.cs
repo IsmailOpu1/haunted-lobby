@@ -11,13 +11,13 @@ namespace Haunted.Game
     public class FingerPianoTask : HandsTask
     {
         /// <summary>You lean over the keys: your eyes come this far over their tops and out from where they are pressed, and go a little with your hand.</summary>
-        const float EyeUpM = 0.5f, EyeOutM = 0.43f, EyeAlong = 0.35f, FaceUpM = 0.1f;
+        const float EyeUpM = 0.68f, EyeOutM = 0.5f, EyeAlong = 0.35f, FaceUpM = 0.1f;
         /// <summary>The first finger waits this far over its key; the hand goes along with a little weight, and tips as it presses.</summary>
         const float HoverM = 0.02f, LiftM = 0.016f, FollowPerSec = 15, PressPerSec = 17, RisePerSec = 8, TipDeg = 5, SwayDeg = 9, SwayMps = 0.35f;
         /// <summary>The hand is raised before a press this long, and starts back this far at a sour note.</summary>
         const float HoldSec = 0.14f, RaiseSec = 0.55f, RaiseM = 0.3f, StartM = 0.075f, StartSec = 0.6f, InDeg = 7;
         /// <summary>Where the elbow is, from your eyes: right, up, forward.</summary>
-        static readonly Vector3 Elbow = new Vector3(-0.3f, -0.46f, 0.02f);
+        static readonly Vector3 Elbow = new Vector3(-0.27f, -0.5f, 0.04f);
         public readonly PianoModel model;
         public readonly PianoLogic logic;
         readonly PianoKeyboard board;
