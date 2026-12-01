@@ -117,7 +117,7 @@ namespace Haunted.Game
         public const string Keys = "keys";
         /// <summary>Where they stand to play: right of the key their hand is at, this far out from where it is pressed, and how much they go along with the hand (metres, metres, share).</summary>
         public const float PlaySideM = 0.13f, PlayOffM = 0.43f, PlayAlong = 0.3f;
-        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.6f, SourM = 0.07f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 38, PlayTipDeg = 7;
+        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.6f, SourM = 0.07f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 38, PlayTipDeg = 7, PlayRollDeg = 8, PlayReach = 0.8f;
         bool keys;
         int pressesSeen = -1, wrongsSeen = -1;
         float pressAge = 9, sourAge = 9;
@@ -533,7 +533,7 @@ namespace Haunted.Game
             Bend(spine, Vector3.up, twist * 0.3f);
             Bend(spine1, Vector3.up, twist * 0.35f);
             Bend(spine2, Vector3.up, twist * 0.35f);
-            float shortBy = busy > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * 0.9f) : 0;
+            float shortBy = busy > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * (keys && wipe > 0 ? PlayReach : 0.9f)) : 0;
             float wantLean = Mathf.Min(keys && wipe > 0 ? PlayLeanDeg : LeanMaxDeg, shortBy * 130) * busy;
             if (w.LeanDeg > 0) { wantLean = Mathf.Max(wantLean, w.LeanDeg); lean = Mathf.Max(lean, w.LeanDeg); }
             // Low on the pane they bend to it.
@@ -605,7 +605,7 @@ namespace Haunted.Game
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
                 var upper = new Vector3(Mathf.Lerp(0.22f, 0.5f, down) + aside + StartAside * jump, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
                 // At work the elbow goes back: the hand must be well behind what it lights.
-                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * 0.3f, -0.95f, -0.55f - 0.35f * (keys ? 0 : wiping) * Mathf.Clamp01((lean - 16) / 14)), share);
+                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * 0.3f, -0.95f, -0.55f - 0.35f * wiping * Mathf.Clamp01((lean - 16) / 14)), share);
                 var wrist = upper.normalized * right.UpperLen + new Vector3(Mathf.Lerp(-0.1f, 0.16f, down) + WorkAside * share + aside * Mathf.Lerp(0.5f, 0.1f, share), Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
                 wrist = right.Upper.position + face * wrist;
                 var s = Best(right, (float roll, out Vector3 p, out Quaternion h) =>
@@ -654,7 +654,7 @@ namespace Haunted.Game
                     {
                         float down_ = Pressing, sour = sourAge > 0 ? Sour : 0;
                         point = Vector3.Lerp(point, at + nudge + Vector3.up * (PlayHoverM * (1 - down_) + SourM * sour) + pane * (SourM * sour), there);
-                        tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(-pane, Vector3.up) * Quaternion.Euler(PlayTipDeg * (down_ - sour), 0, 0), there);
+                        tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(-pane, Vector3.up) * Quaternion.Euler(PlayTipDeg * (down_ - sour), 0, PlayRollDeg), there);
                     }
                     else point = Vector3.Lerp(point, at + pane * (PalmOnM + heel + PalmOffM * (1 - Ease(press))), there);
                     if (!keys) tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(Vector3.up, pane), there);
