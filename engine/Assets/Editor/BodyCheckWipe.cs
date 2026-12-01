@@ -8,7 +8,7 @@ namespace Haunted.Editor
     public static partial class BodyCheck
     {
         /// <summary>Where the glass is for a body at the middle of the room, as RemotePlayers and MirrorSelf stand it.</summary>
-        const float GlassUp = 1.45f, GlassOff = 0.5f, WipeShare = 0.75f;
+        const float GlassUp = 1.45f;
         const float WipeX = 0.2f, WipeY = 0.3f;
 
         static BodyPose.Wanted WipeAt(Subject s, float u, float v, bool pressed)
@@ -17,7 +17,7 @@ namespace Haunted.Editor
             w.Wipe = true;
             w.Pressed = pressed;
             w.Pane = Vector3.back;
-            w.At = new Vector3(u * (1 - WipeShare), GlassUp + v, GlassOff);
+            w.At = new Vector3(u - BodyPose.WipeSide(u, v), GlassUp + v, BodyPose.WipeOffM);
             return w;
         }
 

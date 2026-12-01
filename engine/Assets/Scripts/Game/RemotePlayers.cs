@@ -401,7 +401,7 @@ namespace Haunted.Game
         }
 
         /// <summary>At a mirror they stand nearer, move along a little with the hand, and face it.</summary>
-        const float WipeOffM = 0.5f, WipeSideShare = 0.75f, WipeStart = 0.9f, FaceWipePerSec = 4;
+        const float WipeStart = 0.9f, FaceWipePerSec = 4;
         const float StandOffM = 0.79f, StandSlackM = 0.03f, StepMps = 1.2f, StepBackMaxM = 0.35f, StepInMaxM = 1.4f, NearlyThereM = 0.12f, LowWorkM = 0.95f, KneelSec = 0.5f;
         /// <summary>How near the drawn body comes to a thing it takes or gives, how fast, and how low it must be to kneel for it.</summary>
         const float FetchOffM = 0.46f, FetchMps = 1.7f, LowFetchM = 0.5f, WalksOnM = 0.4f, ReachSec = 0.42f, LowReachSec = 0.62f, ComeSec = 0.16f, FallG = 9.8f, GiveHighM = 1.06f, AwaySec = 3;
@@ -428,7 +428,7 @@ namespace Haunted.Game
             }
             if (job != null && job.Wipe)
             {
-                goal = job.At.position - job.At.forward * WipeOffM + job.At.right * (job.U * WipeSideShare) - pos;
+                goal = job.At.position - job.At.forward * BodyPose.WipeOffM + job.At.right * BodyPose.WipeSide(job.U, job.V) - pos;
                 goal.y = 0;
                 goal = Vector3.ClampMagnitude(goal, StepInMaxM);
                 if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
