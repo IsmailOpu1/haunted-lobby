@@ -117,12 +117,12 @@ namespace Haunted.Game
         float wipe, press, heel;
         const float HandM = 0.052f, HeelPerSec = 12;
         Vector3 pane = Vector3.forward;
-        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.075f, AlongPane = 0.66f, WipeElbowEase = 70, WipeElbowOut = 88, WipeLowM = 0.06f, WipeLowLeanDeg = 190, WipeLeanDeg = 36, PalmOnM = 0.012f, WipeInDeg = 30, WipeTurnDeg = 70;
+        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.1f, AlongPane = 0.66f, WipeElbowEase = 70, WipeElbowOut = 88, WipeLowM = 0.06f, WipeLowLeanDeg = 190, WipeLeanDeg = 36, PalmOnM = 0.012f, WipeInDeg = 30, WipeTurnDeg = 70;
         /// <summary>How far the palm is turned on the pane: 0 fingers up, more than 0 toward the other hand (degrees).</summary>
         public float PalmTurn { get; private set; }
         /// <summary>How near the glass they stand to wipe it, and how far along it from its middle (metres): along with the hand, and
         /// low on it more to the hand's own side, so that the forearm comes along the glass and not straight at it.</summary>
-        public static float WipeOff(float v) { return Mathf.Lerp(0.43f, 0.55f, Mathf.InverseLerp(-0.1f, 0.3f, v)); }
+        public static float WipeOff(float v) { return Mathf.Lerp(0.435f, 0.46f, Mathf.InverseLerp(-0.1f, 0.3f, v)); }
         public static float WipeSide(float u, float v) { return u * 0.95f - Mathf.Lerp(0.21f, -0.12f, Mathf.InverseLerp(-0.3f, 0.3f, v)); }
         static float WipeTurn(float roll) { return WipeInDeg + WipeTurnDeg * Mathf.Sin(roll * Mathf.Deg2Rad); }
         public bool HoldsTorch { get { return gripRight > 0.01f; } }

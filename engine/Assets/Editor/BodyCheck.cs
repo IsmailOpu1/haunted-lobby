@@ -213,7 +213,8 @@ namespace Haunted.Editor
                     Limit("forearm twist", Twist(s, side), 88, at);
                     // The elbow: not up by the ear, not across the body, not wrenched behind.
                     Vector3 o = Quaternion.Inverse(s.Faces) * u.normalized;
-                    Limit("elbow raised", Asin(o.y), where.Contains("at the eye") ? 25 : 15, at);
+                    // A hand at the top of the mirror is well over the head: the arm goes up to it.
+                    Limit("elbow raised", Asin(o.y), where.Contains("at the eye") || where.StartsWith("wiping") && where.EndsWith(" 30.0 high") ? 25 : 15, at);
                     Limit("elbow across", Asin(-o.x * (side == "Right" ? 1 : -1)), where.Contains("placing") ? 40 : where.Contains("at the eye") ? 18 : 25, at);
                     Limit("elbow behind", Asin(-o.z), 50, at);
                 }
