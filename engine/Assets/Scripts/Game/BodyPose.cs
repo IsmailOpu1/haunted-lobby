@@ -116,7 +116,7 @@ namespace Haunted.Game
         public float OnPane { get { return wipe >= 1 ? Ease(press) : 0; } }
         float wipe, press;
         Vector3 pane = Vector3.forward;
-        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f, WipeInDeg = 30, WipeTurnDeg = 70;
+        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f, AlongPane = 0.66f, WipeLowM = 0.12f, WipeLowLeanDeg = 70, WipeInDeg = 30, WipeTurnDeg = 70;
         /// <summary>How far the palm is turned on the pane: 0 fingers up, more than 0 toward the other hand (degrees).</summary>
         public float PalmTurn { get; private set; }
         static float WipeTurn(float roll) { return WipeInDeg + WipeTurnDeg * Mathf.Sin(roll * Mathf.Deg2Rad); }
@@ -323,8 +323,8 @@ namespace Haunted.Game
                 + Sq(Mathf.Max(0, -Vector3.Dot(u, outward) - ElbowAcross) / 0.035f)
                 // Nor does it, or the forearm by it, go into the body (the torch's arm hangs clear, but for at work).
                 + (a.Side < 0 ? 1 : Ease(Mathf.Max(work, wipe))) * (Sq(shape.Depth(elbow, a.Thick, outward, out _, out _) / IntoBodyM) + Sq(shape.Depth(elbow + f * (a.ForeLen * ForeAt), a.Thick, outward, out _, out _) / IntoBodyM))
-                // Nor through the pane the palm is on.
-                + (wipe > 0 ? Sq(Mathf.Max(0, PaneClearM - Vector3.Dot(elbow - at, pane)) / 0.02f) : 0)
+                // Nor through the pane the palm is on; and the forearm comes along it, not straight at it: a wrist does not bend that far.
+                + (wipe > 0 && a.Side < 0 ? wipe * (Sq(Mathf.Max(0, PaneClearM - Vector3.Dot(elbow - at, pane)) / 0.02f) + Sq(Mathf.Max(0, -Vector3.Dot(f, pane) - AlongPane) / 0.08f)) : 0)
                 + Sq(Over(s.Flex, WristFlexMax) / 4) + Sq(Over(s.SideBend, WristSideMax) / 4) + Sq(Over(twist, ForearmTwistMax) / 6) + Sq(Over(swivel - 25, 45) / 6);
             float flex = Mathf.Clamp(s.Flex, -WristFlexMax, WristFlexMax), side = Mathf.Clamp(s.SideBend, -WristSideMax, WristSideMax);
             var kept = Quaternion.AngleAxis(s.Twist, a.ForeDir);
@@ -494,6 +494,8 @@ namespace Haunted.Game
             float shortBy = busy > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * 0.9f) : 0;
             float wantLean = Mathf.Min(LeanMaxDeg, shortBy * 130) * busy;
             if (w.LeanDeg > 0) { wantLean = Mathf.Max(wantLean, w.LeanDeg); lean = Mathf.Max(lean, w.LeanDeg); }
+            // Low on the pane they bend to it.
+            wantLean = Mathf.Max(wantLean, Mathf.Min(LeanMaxDeg, (left.Upper.position.y - at.y - WipeLowM) * WipeLowLeanDeg) * wiping);
             if (Hand.Reaching) wantLean = Mathf.Max(wantLean, Mathf.Min(ReachLeanDeg, Mathf.Max(0, (Hand.At - left.Upper.position).magnitude - left.Reach * 0.85f) * 110) * all);
             lean = dt > 0 ? Mathf.Lerp(lean, wantLean, 1 - Mathf.Exp(-8 * dt)) : wantLean;
             Bend(spine, rightward, lean * 0.4f);

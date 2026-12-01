@@ -11,7 +11,7 @@ namespace Haunted.Game
     /// </summary>
     public class FoggedGlass
     {
-        const float FogAlpha = 0.9f, FilmAlpha = 0.035f, TrailClear = 0.75f, RedrawSec = 1 / 30f, FollowPerSec = 9, NearShade = 0.35f;
+        const float FogAlpha = 0.9f, FilmAlpha = 0.035f, TrailClear = 0.75f, RedrawSec = 1 / 30f, FollowPerSec = 9, NearShade = 0.6f;
         const int MostDrops = 10;
         const float DropEveryM = 0.11f, DropR = 0.0022f, DropMps = 0.11f;
         /// <summary>Breath that comes from the other side: how wide, and how long it takes to go.</summary>
