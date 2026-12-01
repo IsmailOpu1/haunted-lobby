@@ -529,7 +529,6 @@ namespace Haunted.Game
         }
 
         bool leftPiano;
-        IEnumerator Later(float sec, string name) { yield return new WaitForSeconds(sec); Shot(ShotDir + name); }
 
         /// <summary>A wrong note in the second round (-pianoSour), then the right ones; pictures of each kind of moment.</summary>
         IEnumerator Finger(FingerPianoTask t)
@@ -554,7 +553,7 @@ namespace Haunted.Game
                     yield return null;
                     continue;
                 }
-                if (l.Round == 1 && l.Step == 2 && !left && Environment.CommandLine.Contains("-pianoLeave")) { left = true; Send("taskCancel", null); Me.StartCoroutine(Later(1, "/piano-left.png")); yield return Wait(1); yield break; }
+                if (l.Round == 1 && l.Step == 2 && !left && Environment.CommandLine.Contains("-pianoLeave")) { left = true; Send("taskCancel", null); yield return Wait(1); yield break; }
                 if (l.Round == 1 && l.Step == 1 && !carded && Environment.CommandLine.Contains("-pianoCard"))
                 {
                     // Just off the card and off the keys: nothing happens. On it: the tune again, and no key pressed.

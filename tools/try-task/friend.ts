@@ -384,6 +384,8 @@ while (env.FRIEND_SHOW === "mirror") {
 
 /** The piano in the Ballroom, its keys along the west wall, and where they stand to show it. */
 const PIANO = { x: -22.55, z: -13, stand: { x: -21.35, z: -13 }, back: { x: -20.6, z: -12.3 }, watcher: { x: -20.9, z: -11.9 } };
+const far = env.FRIEND_STAND?.split(",").map(Number);
+if (far) PIANO.stand = { x: far[0]!, z: far[1]! };
 const p = config.tasks.hands.piano;
 
 /** Plays rounds from..to: the piano plays the tune, then the friend does; one wrong key where asked. */
