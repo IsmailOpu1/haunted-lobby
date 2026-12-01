@@ -49,7 +49,7 @@ namespace Haunted.Game
     public class TrunkModel : HandsModel { public GameObject Lid; public List<GameObject> Latches; public Action<double, double[], double> SetTrunk; }
     public class PianoModel : HandsModel { public List<GameObject> Keys; public GameObject Card; public Action<PianoCard, int> SetPiano; }
     public class SheetsModel : HandsModel { public GameObject Flap; public Action<int, double> SetSheet; }
-    public class CradleModel : HandsModel { public GameObject Basket; public Action<double, double, bool> SetCradle; }
+    public class CradleModel : HandsModel { public GameObject Basket; public Doll Doll; public Action<double, double, bool> SetCradle; }
     public class LockboxModel : HandsModel { public GameObject Dial; public Action<double, int, bool> SetDial; }
     public class DrainModel : HandsModel { public GameObject Water; public Action<DrainShow> SetDrain; }
 
@@ -1018,7 +1018,7 @@ namespace Haunted.Game
 
         /// <summary>
         /// The cradle: with its model (build_cradle.py), a painted cradle on rockers rocking side to side,
-        /// the baby, its stand and the mobile, each at its pivot, and an unseen box the hand grabs;
+        /// the doll in it, its stand and the mobile, each at its pivot, and an unseen box the hand grabs;
         /// without it, plain boxes.
         /// </summary>
         static StationView Cradle(GameObject model = null)
@@ -1031,12 +1031,12 @@ namespace Haunted.Game
             if (model != null)
             {
                 ModelPart(rock, model, "cradle", true);
-                ModelPart(baby, model, "baby", true);
                 ModelPart(g, model, "stand", true);
                 ModelPart(mobile, model, "mobile", false);
                 basket = Unseen(Box(rock, 0.5, 0.45, 0.92, 0x6b4a2e, 0, 0.5, 0, "basket"));
             }
-            else basket = PlainCradle(g, rock, baby, mobile);
+            else basket = PlainCradle(g, rock, mobile);
+            var doll = Doll.Make(Group(baby, "Doll", 0, DOLL_SEAT_M, DOLL_BACK_M), rock, ModelPart);
             double angle = 0, calm = 0, last = 0, spin = 0;
             bool crying = false;
             return new StationView
@@ -1046,23 +1046,24 @@ namespace Haunted.Game
                 {
                     double dt = Math.Min(0.1, Math.Max(0, time - last));
                     last = time;
-                    Turn(rock, 0, 0, -angle);
+                    Turn(rock, 0, 0, -(angle + (doll != null ? doll.Sway : 0)));
                     baby.localPosition = P(crying ? Math.Sin(time * 37) * 0.012 : 0, crying ? Math.Abs(Math.Sin(time * 23)) * 0.01 : 0, 0);
                     spin += dt * calm * MOBILE_TURN_RAD_PER_SEC;
                     Turn(mobile, 0, spin, 0);
                 },
-                Hands = new CradleModel { Kind = "cradle", Root = g, Basket = basket, SetCradle = (a, c, cry) => { angle = a; calm = c; crying = cry; } },
+                Hands = new CradleModel { Kind = "cradle", Root = g, Basket = basket, Doll = doll, SetCradle = (a, c, cry) => { angle = a; calm = c; crying = cry; } },
             };
         }
 
-        /// <summary>The plain cradle (no model): boxes, a ball for the head, a post and a mobile of stars.</summary>
-        static GameObject PlainCradle(Transform g, Transform rock, Transform baby, Transform mobile)
+        /// <summary>Where the doll sits: on the bedding, a little toward the head end.</summary>
+        const double DOLL_SEAT_M = 0.385, DOLL_BACK_M = -0.03;
+
+        /// <summary>The plain cradle (no model): boxes, a post and a mobile of stars.</summary>
+        static GameObject PlainCradle(Transform g, Transform rock, Transform mobile)
         {
             Box(rock, 1.0, 0.05, 0.08, 0x5a3a22, 0, 0.12, 0.22);
             Box(rock, 1.0, 0.05, 0.08, 0x5a3a22, 0, 0.12, -0.22);
             var basket = Box(rock, 0.9, 0.35, 0.5, 0x6b4a2e, 0, 0.5, 0, "basket");
-            Box(baby, 0.36, 0.1, 0.24, 0xd8cfc0, -0.05, 0.7, 0);
-            Sphere(baby, 0.07, Mat(Hex(0xc8a890)), 0.2, 0.72, 0);
             // A mobile on a post over the cradle.
             Box(g, 0.04, 1.4, 0.04, 0x5a3a22, -0.55, 0.7, -0.3);
             var arm = Cylinder(g, 0.5, 0.5, 2, Mat(Hex(0x5a3a22)), 0, 0, 0);

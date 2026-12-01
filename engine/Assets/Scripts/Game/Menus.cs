@@ -706,6 +706,7 @@ namespace Haunted.Game
             Check(comfort, "Photosensitivity mode", () => Options.Photosensitive, on => Options.Photosensitive = on);
             Text(comfort, "muted-line", "Flickering lights become a slow dimming and camera flashes become a soft glow.", 20.25f);
             Range(comfort, "Jump-scare volume", 0, 100, 5, () => Options.ScareVolume, v => v + "%", v => Options.ScareVolume = (int)v);
+            Select(comfort, "Small scares", new[] { "all", "fewer", "none" }, new[] { "All", "Fewer", "None" }, () => Options.Scares, v => Options.Scares = v);
             Range(comfort, "Screen shake", 0, 100, 5, () => Options.Shake, v => v + "%", v => Options.Shake = (int)v);
 
             var controls = Group(col, "Controls");

@@ -284,6 +284,17 @@ began = Date.now();
 room.send("debug", { freezeClock: true });
 if (partner) await bePartner();
 while (env.FRIEND_SHOW === "hands") await showHands();
+// FRIEND_SHOW=walk: only walks to and fro near the one who watches, to hear the steps; crouched every third time.
+for (let i = 0; env.FRIEND_SHOW === "walk"; i++) {
+  if (i === 0) debug({ teleport: HERE });
+  me.crouch = i % 3 === 2;
+  note(me.crouch ? "walks crouched" : "walks");
+  await walk(BESIDE.x, BESIDE.z);
+  await walk(HERE.x, HERE.z);
+  await walk(-20.5, 0.8);
+  await walk(HERE.x, HERE.z);
+  await pause(1.5);
+}
 for (;;) {
   room.send("debug", { giveTask: "task-letter" });
   room.send("debug", { teleport: { x: -20.5, z: -0.8 } });

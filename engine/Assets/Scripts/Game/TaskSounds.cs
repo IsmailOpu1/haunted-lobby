@@ -114,15 +114,16 @@ namespace Haunted.Game
         /// factor 1.3; a crawl's drag 0.2 m up), without one it is your own, in your ears. delaySec
         /// puts it that far ahead (the phantom steps' spacing).
         /// </summary>
-        public static void Step(string kind, Vector3? at, double delaySec = 0)
+        public static void Step(string kind, Vector3? at, double delaySec = 0, bool friend = false)
         {
+            float refM = friend ? friendRefM : STEP_REF_M, rolloff = friend ? friendRolloff : STEP_ROLLOFF;
             // Each step is a little different: one of StepVariants clips made with audio.ts's 0.85-1.15 spread.
-            var clip = Clip("step:" + kind + ":" + (FixedStepVariant ? StepVariants / 2 : noiseDice.Next(StepVariants)), -1);
+            var clip = Clip("step:" + kind + (friend ? "+" : "") + ":" + (FixedStepVariant ? StepVariants / 2 : noiseDice.Next(StepVariants)), -1);
             if (at.HasValue)
             {
                 var from = at.Value + Vector3.up * (kind == "crawl" ? 0.2f : 0);
-                if (Ears != null && Hrtf.Ready) PlayHrtf(clip, from, delaySec);
-                else PlayClipAt(clip, from, STEP_REF_M, STEP_ROLLOFF, 1, 1, delaySec);
+                if (Ears != null && Hrtf.Ready) PlayHrtf(clip, from, delaySec, refM, rolloff);
+                else PlayClipAt(clip, from, refM, rolloff, 1, 1, delaySec);
                 return;
             }
             Play("", -1, false);
@@ -141,7 +142,7 @@ namespace Haunted.Game
         /// A step through the browser's HRTF panner (Hrtf): heard from where it is, at the panner's
         /// distance gain (inverse from 1.5 m, factor 1.3), as a stereo sound in your ears.
         /// </summary>
-        static void PlayHrtf(AudioClip clip, Vector3 at, double delaySec)
+        static void PlayHrtf(AudioClip clip, Vector3 at, double delaySec, float refM, float rolloff)
         {
             if (!monoData.TryGetValue(clip, out var mono))
             {
@@ -152,7 +153,7 @@ namespace Haunted.Game
             var d = at - Ears.position;
             Hrtf.Angles(d, Ears.forward, out float azimuth, out float elevation);
             float dist = d.magnitude;
-            float gain = STEP_REF_M / (STEP_REF_M + STEP_ROLLOFF * (Mathf.Max(dist, STEP_REF_M) - STEP_REF_M));
+            float gain = refM / (refM + rolloff * (Mathf.Max(dist, refM) - refM));
             var heard = Hrtf.Render(mono, clip.name, azimuth, elevation);
             var go = new GameObject("Step " + clip.name);
             var s = go.AddComponent<AudioSource>();
@@ -257,6 +258,18 @@ namespace Haunted.Game
         // ---------- Footsteps (audio.ts STEP_SOUNDS and step) ----------
 
         const float STEP_REF_M = 1.5f, STEP_ROLLOFF = 1.3f;
+        /// <summary>A friend's step (config house.friendSteps): at a friend's distance, as loud as your own, it was lost under the house.</summary>
+        static double friendGain = 1, friendCrouchGain = 1;
+        static float friendRefM = STEP_REF_M, friendRolloff = STEP_ROLLOFF;
+
+        public static void FriendSteps(object c)
+        {
+            friendGain = Json.Num(c, "gain");
+            friendCrouchGain = Json.Num(c, "crouchGain");
+            friendRefM = (float)Json.Num(c, "refM");
+            friendRolloff = (float)Json.Num(c, "rolloff");
+        }
+
         /// <summary>How many slightly different clips each kind of step has (audio.ts varies every step); odd, so the middle one is unvaried.</summary>
         const int StepVariants = 9;
         /// <summary>Test aid (-soundTest): every step the unvaried middle clip, as the browser's with Math.random at 0.5.</summary>
@@ -280,8 +293,9 @@ namespace Haunted.Game
         static double[] MakeStep(string key)
         {
             var parts = key.Split(':');
-            var p = StepSounds[parts[1]];
-            double gain = p[0], thudHz = p[1], thudMix = p[2], noiseHz = p[3], q = p[4], sec = p[5];
+            string kind = parts[1].TrimEnd('+');
+            var p = StepSounds[kind];
+            double gain = p[0] * (kind == parts[1] ? 1 : kind == "crouch" ? friendCrouchGain : friendGain), thudHz = p[1], thudMix = p[2], noiseHz = p[3], q = p[4], sec = p[5];
             double vary = 0.85 + 0.3 * (int.Parse(parts[2]) + 0.5) / StepVariants;
             var b = New(sec * 2);
             // The body: a short sine that drops in pitch.
@@ -365,16 +379,16 @@ namespace Haunted.Game
                 }
                 case "cry":
                 {
-                    // Two rising-and-falling wails through a band-pass.
+                    // The doll's voice: the reed in its body, two worn bleats that sag (the cradle's cry).
                     var b = New(1.4);
                     for (int i = 0; i < 2; i++)
                     {
                         double s = i * 0.7;
                         var wail = New(1.4);
-                        Func<double, double> freq = t => t < s ? 480 : t < s + 0.25 ? 480 + (720 - 480) * (t - s) / 0.25 : t < s + 0.65 ? 720 + (430 - 720) * (t - s - 0.25) / 0.4 : 430;
+                        Func<double, double> freq = t => (t < s + 0.1 ? 455 : 455 - 150 * Math.Min(1, (t - s - 0.1) / 0.5)) * (1 + 0.02 * Math.Sin(t * 64));
                         Func<double, double> gain = t => t < s + 0.08 ? ExpAt(0.0001, 0.3, s, s + 0.08, t) : ExpAt(0.3, 0.0001, s + 0.08, s + 0.65, t);
                         Osc(wail, Wave.Saw, freq, t => 1, s, s + 0.7);
-                        Biquad(wail, Filter.BandPass, Fixed(1100), 1.5);
+                        Biquad(wail, Filter.BandPass, t => t < s + 0.12 ? 620 : 1250, 2.2);
                         for (int n = 0; n < b.Length; n++) b[n] += wail[n] * gain(n / (double)rate);
                     }
                     return b;

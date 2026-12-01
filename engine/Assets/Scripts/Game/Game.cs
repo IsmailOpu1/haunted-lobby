@@ -54,6 +54,8 @@ namespace Haunted.Game
         Hud hud;
         Items items;
         Stations stations;
+        Scares scares;
+        Doll doll;
         Doors doors;
         Haunting haunting;
         HouseSounds house;
@@ -302,6 +304,7 @@ namespace Haunted.Game
             doors = new Doors(world, map, art, dressed);
             haunting = new Haunting(world, map, config);
             house = new HouseSounds(config, Time.realtimeSinceStartupAsDouble);
+            scares = new Scares(Json.Obj(config, "scares"));
             ReadCommandLine();
         }
 
@@ -2076,6 +2079,9 @@ namespace Haunted.Game
             house.MySteps(dt, ears.position, walking, me.State.Crouching, mine != null && mine.health == "downed");
             others.ForEachWalker((id, feet, crouching, health, hidden) => house.TheirSteps(id, dt, feet, crouching, health, hidden));
             house.KeepOnly(others.Ids);
+            if (doll == null) doll = (stations.Hands("task-cradle") as CradleModel)?.Doll;
+            if (doll != null)
+                doll.Update(now, me.Camera, mine != null && string.IsNullOrEmpty(room.State.meeting) && !haunting.Silent && !haunting.Hunting, openStation == "task-cradle", house, scares);
             if (soundTest != null && (now > 10 || soundTest.RecordOnly)) soundTest.Frame(now, ears, house);
         }
 

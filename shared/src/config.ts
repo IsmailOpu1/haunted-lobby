@@ -335,6 +335,22 @@ export const config = {
   disconnect: { holdSec: 60 },
   // The match log (PRD 10.6): a power counts as "near" when a living investigator is this close.
   matchLog: { nearInvestigatorM: 15 },
+  // The old house's own sounds (GDD 23, tasks-v2 section 6). A board cracks under your own step now
+  // and then, never while you stand still; far steps that are nobody's come only while you walk. A
+  // friend's step is made `gain` times louder than your own, and falls off with distance from refM.
+  house: {
+    creaks: { walk: 0.09, run: 0.14, crouch: 0.04, minGapSec: 6, nearM: 0.3, farM: 1.6, minGain: 0.16, maxGain: 0.42, minRate: 0.85, maxRate: 1.12 },
+    farSteps: { minGapSec: 50, maxGapSec: 110, afterStepSec: 1, minM: 10, maxM: 16 },
+    friendSteps: { gain: 3.6, crouchGain: 2.2, refM: 2, rolloff: 0.9 },
+  },
+  // Small frights only one player sees, and the server is not told (tasks-v2 section 6). None in a
+  // hunt, the silence before one or a meeting. At least minGapSec apart; "Fewer" in the options
+  // stretches every gap. The Nursery's doll turns to you only while you do not see it.
+  scares: {
+    minGapSec: 25,
+    fewerFactor: 3,
+    doll: { seenM: 14, turnAfterSec: 1.5, headTurnDeg: 165, headUpDeg: 28, rockNearM: 8, rockMinGapSec: 35, rockMaxGapSec: 90, rockSec: 9, rockRad: 0.13, rockPeriodSec: 1.7 },
+  },
   // Possessed draw weight is 1 / (1 + timesPossessedThisSession) (GDD Section 19).
   rotation: { baseWeight: 1 },
   net: {

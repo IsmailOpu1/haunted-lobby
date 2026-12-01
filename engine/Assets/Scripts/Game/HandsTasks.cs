@@ -624,7 +624,7 @@ namespace Haunted.Game
     {
         public readonly CradleModel model;
         public readonly CradleLogic logic;
-        public override string Hint { get { return "Hold the mouse button on the cradle and push it gently left and right in time with its swing. Push too hard and the baby cries, and the ghost hears it."; } }
+        public override string Hint { get { return "Hold the mouse button on the cradle and push it gently left and right in time with its swing. Push too hard and the doll cries out, and the ghost hears it."; } }
         public CradleTask(CradleModel m, HandsEvents e) { model = m; logic = new CradleLogic(e.Play, e.Noise); Parts.Add(m.Basket); }
         public override bool Done { get { return logic.Done; } }
         public override bool CanHold(string part) { return part == "basket"; }

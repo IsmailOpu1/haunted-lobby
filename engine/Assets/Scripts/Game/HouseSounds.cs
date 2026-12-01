@@ -8,7 +8,7 @@ namespace Haunted.Game
     /// <summary>
     /// The hotel's own sounds, as client/src/audio.ts plays them (GDD 23): the ambience (an old
     /// room's tone, a distant low rumble and wind behind the walls, far below the footsteps), the
-    /// house creaking somewhere near you now and then, a few distant steps that belong to no one,
+    /// house's boards cracking under your own steps now and then, a few distant steps that belong to no one,
     /// and the footsteps that are the game's real background: yours, and others' from where they
     /// are (game.ts playFootsteps). The recordings come from tools/engine-rooms.ts (Resources/Sounds);
     /// if they are missing the game goes without them, as the browser does.
@@ -21,13 +21,12 @@ namespace Haunted.Game
         const float FadeInSec = 4;
         // audio.ts: the creaks.
         static readonly string[] CreakFiles = { "creak-1", "creak-2", "creak-3", "creak-4", "creak-5" };
-        const double CreakMinGapSec = 12, CreakMaxGapSec = 35;
-        const float CreakMinM = 3, CreakMaxM = 9, CreakMinGain = 0.25f, CreakMaxGain = 0.55f, CreakMinRate = 0.85f, CreakMaxRate = 1.12f;
+        readonly object creaking, farSteps;
         /// <summary>audio.ts: a creak is in the floor or the walls round you, placed 0.5 m up, heard by inverse rolloff from 2 m.</summary>
         const float CreakUpM = 0.5f, CreakRefM = 2;
         // audio.ts: the phantom footsteps.
-        const double PhantomMinGapSec = 30, PhantomMaxGapSec = 60, PhantomStepSec = 0.55;
-        const float PhantomMinM = 10, PhantomMaxM = 16, PhantomStrideM = 0.7f;
+        const double PhantomStepSec = 0.55;
+        const float PhantomStrideM = 0.7f;
         /// <summary>audio.ts: the floor under your ears (creaks and phantom steps are placed from it).</summary>
         const float EarsOverFloorM = 1.6f;
         /// <summary>audio.ts: the master gain glides (setTargetAtTime): 0.05 s, or 0.02 s as a hunt starts.</summary>
@@ -38,7 +37,8 @@ namespace Haunted.Game
         readonly AudioClip[] creaks;
         readonly double walkMps, runMps;
         readonly double started;
-        double nextCreakAt, nextPhantomAt;
+        double nextCreakAt, nextPhantomAt, steppedAt = -99, clock;
+        bool quiet;
         float master = TaskSounds.MasterLevel;
 
         readonly StepTracker mySteps = new StepTracker();
@@ -55,8 +55,11 @@ namespace Haunted.Game
             walkMps = Json.Num(movement, "walk");
             runMps = Json.Num(movement, "run");
             started = now;
-            nextCreakAt = now + Between(CreakMinGapSec, CreakMaxGapSec);
-            nextPhantomAt = now + Between(PhantomMinGapSec, PhantomMaxGapSec);
+            var sounds = Json.Obj(config, "house");
+            creaking = Json.Obj(sounds, "creaks");
+            farSteps = Json.Obj(sounds, "farSteps");
+            TaskSounds.FriendSteps(Json.Obj(sounds, "friendSteps"));
+            nextPhantomAt = now + Gap();
             var root = new GameObject("House sounds");
             UnityEngine.Object.DontDestroyOnLoad(root);
             for (int i = 0; i < LoopFiles.Length; i++)
@@ -79,12 +82,14 @@ namespace Haunted.Game
             for (int i = 0; i < CreakFiles.Length; i++) creaks[i] = Resources.Load<AudioClip>("Sounds/" + CreakFiles[i]);
         }
 
+        double Gap() { return Between(Json.Num(farSteps, "minGapSec"), Json.Num(farSteps, "maxGapSec")); }
+        static float F(object o, string key) { return (float)Json.Num(o, key); }
         double Between(double a, double b) { return a + dice.NextDouble() * (b - a); }
         float Between(float a, float b) { return a + (float)dice.NextDouble() * (b - a); }
 
         /// <summary>
         /// Each frame: the loops' level (fading in, and dropping out with everything else in the
-        /// pre-hunt silence), and now and then a creak or distant steps round your ears.
+        /// pre-hunt silence), and now and then, while you walk, distant steps round your ears.
         /// </summary>
         public void Update(double now, float dt, Vector3 ears, bool silent, bool hunting)
         {
@@ -94,21 +99,16 @@ namespace Haunted.Game
             float fade = Mathf.Clamp01((float)(now - started) / FadeInSec);
             for (int i = 0; i < loops.Length; i++)
                 if (loops[i] != null) loops[i].volume = AmbienceMuted ? 0 : LoopGains[i] * fade * master;
+            clock = now;
+            quiet = silent || Scripted;
             if (Scripted) return;
 
-            // Now and then the old house creaks somewhere near you, never in the pre-hunt silence.
-            if (now >= nextCreakAt)
+            // Now and then, while you walk, a few steps somewhere in the dark that belong to no one. Standing still, it is still.
+            if (now >= nextPhantomAt && now - steppedAt < Json.Num(farSteps, "afterStepSec"))
             {
-                nextCreakAt = now + Between(CreakMinGapSec, CreakMaxGapSec);
-                if (!silent)
-                    Creak(ears, dice.Next(CreakFiles.Length), Between(0, Mathf.PI * 2), Between(CreakMinM, CreakMaxM), Between(CreakMinGain, CreakMaxGain), Between(CreakMinRate, CreakMaxRate));
-            }
-            // Now and then, a few steps somewhere in the dark that belong to no one.
-            if (now >= nextPhantomAt)
-            {
-                nextPhantomAt = now + Between(PhantomMinGapSec, PhantomMaxGapSec);
+                nextPhantomAt = now + Gap();
                 if (!hunting && !silent)
-                    PhantomSteps(ears, Between(0, Mathf.PI * 2), Between(PhantomMinM, PhantomMaxM), Between(0, Mathf.PI * 2), 3 + dice.Next(4));
+                    PhantomSteps(ears, Between(0, Mathf.PI * 2), Between(F(farSteps, "minM"), F(farSteps, "maxM")), Between(0, Mathf.PI * 2), 3 + dice.Next(4));
             }
         }
 
@@ -120,6 +120,13 @@ namespace Haunted.Game
             var at = new Vector3(ears.x + Mathf.Cos(angle) * distM, ears.y - EarsOverFloorM + CreakUpM, ears.z + Mathf.Sin(angle) * distM);
             TaskSounds.PlayClipAt(clip, at, CreakRefM, 1, gain, rate, 0);
             Debug.Log("Creak " + CreakFiles[index] + " " + distM.ToString("0.0") + " m away, gain " + gain.ToString("0.00") + ", rate " + rate.ToString("0.00"));
+        }
+
+        /// <summary>Old wood moving at a place of its own (the cradle's rockers), softly; not in the silence before a hunt.</summary>
+        public void Wood(Vector3 at, float gain, float rate)
+        {
+            var clip = creaks[dice.Next(CreakFiles.Length)];
+            if (clip != null && !quiet) TaskSounds.PlayClipAt(clip, at, CreakRefM, 1, gain, rate, 0);
         }
 
         /// <summary>A few distant walking steps, starting this far off in this direction and heading another way.</summary>
@@ -141,7 +148,13 @@ namespace Haunted.Game
         {
             if (!walking) { mySteps.Reset(); return; }
             string kind = StepTracker.PlayerKind(mySteps.Speed, crouching, downed, walkMps, runMps);
-            if (mySteps.Update(ears.x, ears.z, dt, kind)) TaskSounds.Step(kind, null);
+            if (!mySteps.Update(ears.x, ears.z, dt, kind)) return;
+            TaskSounds.Step(kind, null);
+            steppedAt = clock;
+            // A board cracks under you, at random: never while you stand, never in the silence before a hunt.
+            if (quiet || kind == "crawl" || clock < nextCreakAt || dice.NextDouble() >= Json.Num(creaking, kind)) return;
+            nextCreakAt = clock + Json.Num(creaking, "minGapSec");
+            Creak(ears, dice.Next(CreakFiles.Length), Between(0, Mathf.PI * 2), Between(F(creaking, "nearM"), F(creaking, "farM")), Between(F(creaking, "minGain"), F(creaking, "maxGain")), Between(F(creaking, "minRate"), F(creaking, "maxRate")));
         }
 
         /// <summary>One other player's steps, from where they are drawn (their feet); none while hidden or dead.</summary>
@@ -150,7 +163,7 @@ namespace Haunted.Game
             if (!theirSteps.TryGetValue(id, out var tracker)) theirSteps[id] = tracker = new StepTracker();
             if (hidden || health == "dead") { tracker.Reset(); return; }
             string kind = StepTracker.PlayerKind(tracker.Speed, crouching, health == "downed", walkMps, runMps);
-            if (tracker.Update(feet.x, feet.z, dt, kind)) TaskSounds.Step(kind, feet);
+            if (tracker.Update(feet.x, feet.z, dt, kind)) TaskSounds.Step(kind, feet, 0, true);
         }
 
         /// <summary>Forgets the steps of players no longer in view.</summary>
