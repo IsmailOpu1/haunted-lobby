@@ -32,6 +32,7 @@ namespace Haunted.Game
         {
             Root = Group(station, "Keyboard");
             int count = HandsConfig.I("piano", "keys");
+            TaskSounds.WarmPiano();
             keys = new Transform[count];
             fronts = new Material[count];
             ivories = new Color[count];

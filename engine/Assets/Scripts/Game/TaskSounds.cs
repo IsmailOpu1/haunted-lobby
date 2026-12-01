@@ -22,7 +22,8 @@ namespace Haunted.Game
         const int LeadSamples = 256;
         static AudioSource flat;
         static int rate;
-        static readonly System.Random noiseDice = new System.Random(7);
+        [ThreadStatic] static System.Random noiseDiceOf;
+        static System.Random noiseDice { get { return noiseDiceOf ?? (noiseDiceOf = new System.Random(7)); } }
 
         /// <summary>Which sound a noisy task makes for others (game.ts TASK_NOISES).</summary>
         public static string NoiseOf(string minigame)
@@ -288,6 +289,23 @@ namespace Haunted.Game
             return b;
         }
 
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<string, double[]> ready = new System.Collections.Concurrent.ConcurrentDictionary<string, double[]>();
+        static bool pianoWarm;
+
+        /// <summary>The new piano's notes are made ahead, beside the game: each takes longer to make than a frame.</summary>
+        public static void WarmPiano()
+        {
+            if (pianoWarm) return;
+            pianoWarm = true;
+            if (rate == 0) rate = AudioSettings.outputSampleRate;
+            new System.Threading.Thread(() =>
+            {
+                foreach (var kind in new[] { "piano0", "piano1", "sourPiano", "piano2", "piano3" })
+                    foreach (int step in PIANO_SCALE)
+                        ready[kind + ":" + step] = Make(kind, step);
+            }) { IsBackground = true, Priority = System.Threading.ThreadPriority.BelowNormal, Name = "Piano notes" }.Start();
+        }
+
         static AudioClip Clip(string kind, int pitch)
         {
             if (kind != "note" && kind != "sourPiano" && !kind.StartsWith("piano", StringComparison.Ordinal)) pitch = 0;
@@ -296,7 +314,8 @@ namespace Haunted.Game
             AudioClip clip;
             if (clips.TryGetValue(key, out clip)) return clip;
             if (rate == 0) rate = AudioSettings.outputSampleRate;
-            var buf = kind.StartsWith("step:", StringComparison.Ordinal) ? MakeStep(kind) : Make(kind, step);
+            double[] buf;
+            if (!ready.TryRemove(key, out buf)) buf = kind.StartsWith("step:", StringComparison.Ordinal) ? MakeStep(kind) : Make(kind, step);
             // Unity fades every sound in over its first 64 samples or so (against clicks), which ate a
             // third of a tick (its loudness is in its first millisecond); a short silence takes the fade.
             // Not for the loop, which would then have a gap.
