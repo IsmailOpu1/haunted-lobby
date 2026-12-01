@@ -538,7 +538,7 @@ namespace Haunted.Game
             Bend(spine1, Vector3.up, twist * 0.35f);
             Bend(spine2, Vector3.up, twist * 0.35f);
             float shortBy = busy > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * (keys && wipe > 0 ? PlayReach : 0.9f)) : 0;
-            float wantLean = Mathf.Min(keys && wipe > 0 ? PlayLeanDeg : LeanMaxDeg, shortBy * (keys ? 160 : 130)) * busy;
+            float wantLean = Mathf.Min(keys && wipe > 0 ? PlayLeanDeg : LeanMaxDeg, shortBy * (keys && wipe > 0 ? 160 : 130)) * busy;
             if (w.LeanDeg > 0) { wantLean = Mathf.Max(wantLean, w.LeanDeg); lean = Mathf.Max(lean, w.LeanDeg); }
             // Low on the pane they bend to it.
             if (!keys) wantLean = Mathf.Max(wantLean, Mathf.Min(WipeLeanDeg, (left.Upper.position.y - at.y - WipeLowM) * WipeLowLeanDeg) * wiping);
@@ -610,7 +610,7 @@ namespace Haunted.Game
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
                 var upper = new Vector3(Mathf.Lerp(0.22f, 0.5f, down) + aside + StartAside * jump, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
                 // At work the elbow goes back: the hand must be well behind what it lights.
-                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * (keys ? PlayAside : 0.3f), -0.95f, -0.55f - 0.35f * wiping * Mathf.Clamp01((lean - 16) / 14)), share);
+                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * (keys && wipe > 0 ? PlayAside : 0.3f), -0.95f, -0.55f - 0.35f * wiping * Mathf.Clamp01((lean - 16) / 14)), share);
                 var wrist = upper.normalized * right.UpperLen + new Vector3(Mathf.Lerp(-0.1f, 0.16f, down) + WorkAside * share + aside * Mathf.Lerp(0.5f, 0.1f, share), Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
                 wrist = right.Upper.position + face * wrist;
                 var s = Best(right, (float roll, out Vector3 p, out Quaternion h) =>
