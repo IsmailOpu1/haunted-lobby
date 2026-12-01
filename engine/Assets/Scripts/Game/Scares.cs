@@ -1,3 +1,4 @@
+using Haunted.Sim;
 using System;
 
 namespace Haunted.Game

@@ -1,3 +1,4 @@
+using Haunted.Sim;
 using System;
 using UnityEngine;
 
