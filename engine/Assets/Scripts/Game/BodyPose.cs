@@ -116,8 +116,8 @@ namespace Haunted.Game
         /// <summary>And of a key: the first finger on it, the others lifted.</summary>
         public const string Keys = "keys";
         /// <summary>Where they stand to play: right of the key their hand is at, this far out from where it is pressed, and how much they go along with the hand (metres, metres, share).</summary>
-        public const float PlaySideM = 0.13f, PlayOffM = 0.43f, PlayAlong = 0.3f;
-        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.6f, SourM = 0.07f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 38, PlayTipDeg = 7, PlayRollDeg = 8, PlayReach = 0.8f;
+        public const float PlaySideM = 0.13f, PlayOffM = 0.46f, PlayAlong = 0.3f;
+        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.6f, SourM = 0.07f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 44, PlayTipDeg = 7, PlayRollDeg = 14, PlayReach = 0.74f;
         bool keys;
         int pressesSeen = -1, wrongsSeen = -1;
         float pressAge = 9, sourAge = 9;
