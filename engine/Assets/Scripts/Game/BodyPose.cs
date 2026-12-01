@@ -306,7 +306,7 @@ namespace Haunted.Game
                 // The elbow stays on its own side: it does not come across the body.
                 + Sq(Mathf.Max(0, -Vector3.Dot(u, outward) - ElbowAcross) / 0.035f)
                 // Nor does it, or the forearm by it, go into the body (the torch's arm hangs clear, but for at work).
-                + (a.Side < 0 ? 1 : Ease(work)) * (Sq(shape.Depth(elbow, a.Thick, outward, out _, out _) / IntoBodyM) + Sq(shape.Depth(elbow + f * (a.ForeLen * ForeAt), a.Thick, outward, out _, out _) / IntoBodyM))
+                + (a.Side < 0 ? 1 : 0.7f * Ease(work)) * (Sq(shape.Depth(elbow, a.Thick, outward, out _, out _) / IntoBodyM) + Sq(shape.Depth(elbow + f * (a.ForeLen * ForeAt), a.Thick, outward, out _, out _) / IntoBodyM))
                 + Sq(Over(s.Flex, WristFlexMax) / 4) + Sq(Over(s.SideBend, WristSideMax) / 4) + Sq(Over(twist, ForearmTwistMax) / 6) + Sq(Over(swivel - 25, 45) / 6);
             float flex = Mathf.Clamp(s.Flex, -WristFlexMax, WristFlexMax), side = Mathf.Clamp(s.SideBend, -WristSideMax, WristSideMax);
             var kept = Quaternion.AngleAxis(s.Twist, a.ForeDir);
@@ -516,7 +516,7 @@ namespace Haunted.Game
                 // At work it is pointed at the work, not along the look: the hand is far below the eyes.
                 var to = Quaternion.Inverse(face) * (at - TorchAt.position);
                 float flat = new Vector2(to.x, to.z).magnitude, share = Ease(work) * Ease(aim) * (to.z > 0.1f ? 1 : 0);
-                float workPitch = Mathf.Clamp(Mathf.Atan2(to.y, flat) * Mathf.Rad2Deg, -TorchDownMax - 2, TorchWorkUp);
+                float workPitch = Mathf.Clamp(Mathf.Atan2(to.y, flat) * Mathf.Rad2Deg, -TorchDownMax, TorchWorkUp);
                 float workTurn = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -TorchTurnMax, TorchTurnMax);
                 float follow = dt > 0 ? 1 - Mathf.Exp(-6 * dt) : 1;
                 torchPitch = share > 0 ? Mathf.Lerp(torchPitch, workPitch, torchKnown ? follow : 1) : 0;
