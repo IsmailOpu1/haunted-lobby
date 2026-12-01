@@ -116,13 +116,13 @@ namespace Haunted.Game
         public float OnPane { get { return wipe >= 1 ? Ease(press) : 0; } }
         float wipe, press;
         Vector3 pane = Vector3.forward;
-        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f, AlongPane = 0.66f, WipeLowM = 0.06f, WipeLowLeanDeg = 190, WipeLeanDeg = 34, PalmOnM = 0.012f, WipeInDeg = 30, WipeTurnDeg = 70;
+        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f, AlongPane = 0.66f, WipeElbowEase = 70, WipeElbowOut = 88, WipeLowM = 0.06f, WipeLowLeanDeg = 190, WipeLeanDeg = 34, PalmOnM = 0.012f, WipeInDeg = 30, WipeTurnDeg = 70;
         /// <summary>How far the palm is turned on the pane: 0 fingers up, more than 0 toward the other hand (degrees).</summary>
         public float PalmTurn { get; private set; }
         /// <summary>How near the glass they stand to wipe it, and how far along it from its middle (metres): along with the hand, and
         /// low on it more to the hand's own side, so that the forearm comes along the glass and not straight at it.</summary>
-        public const float WipeOffM = 0.5f;
-        public static float WipeSide(float u, float v) { return u * 0.75f - Mathf.Lerp(0.14f, -0.04f, Mathf.InverseLerp(-0.3f, 0.3f, v)); }
+        public const float WipeOffM = 0.45f;
+        public static float WipeSide(float u, float v) { return u * 0.75f - Mathf.Lerp(0.16f, -0.04f, Mathf.InverseLerp(-0.3f, 0.3f, v)); }
         static float WipeTurn(float roll) { return WipeInDeg + WipeTurnDeg * Mathf.Sin(roll * Mathf.Deg2Rad); }
         public bool HoldsTorch { get { return gripRight > 0.01f; } }
         public bool HoldsLighter { get { return InHand == "lighter"; } }
@@ -322,14 +322,16 @@ namespace Haunted.Game
             var across = Vector3.Cross(a.ForeDir, palm).normalized;
             s.Flex = Vector3.Dot(bend, across);
             s.SideBend = Vector3.Dot(bend, palm);
-            s.Cost = Sq(s.Flex / 20) + Sq(s.SideBend / 13) + Sq(s.Twist / 45) + Sq((swivel - 18) / 30)
+            // Along a pane the elbow may come further out.
+            float out_ = a.Side < 0 ? wipe : 0;
+            s.Cost = Sq(s.Flex / 20) + Sq(s.SideBend / 13) + Sq(s.Twist / 45) + Sq((swivel - 18) / Mathf.Lerp(30, WipeElbowEase, out_))
                 // The elbow stays on its own side: it does not come across the body.
                 + Sq(Mathf.Max(0, -Vector3.Dot(u, outward) - ElbowAcross) / 0.035f)
                 // Nor does it, or the forearm by it, go into the body (the torch's arm hangs clear, but for at work).
                 + (a.Side < 0 ? 1 : Ease(Mathf.Max(work, wipe))) * (Sq(shape.Depth(elbow, a.Thick, outward, out _, out _) / IntoBodyM) + Sq(shape.Depth(elbow + f * (a.ForeLen * ForeAt), a.Thick, outward, out _, out _) / IntoBodyM))
                 // Nor through the pane the palm is on; and the forearm comes along it, not straight at it: a wrist does not bend that far.
                 + (wipe > 0 && a.Side < 0 ? wipe * (Sq(Mathf.Max(0, PaneClearM - Vector3.Dot(elbow - at, pane)) / 0.02f) + Sq(Mathf.Max(0, -Vector3.Dot(f, pane) - AlongPane) / 0.08f)) : 0)
-                + Sq(Over(s.Flex, WristFlexMax) / 4) + Sq(Over(s.SideBend, WristSideMax) / 4) + Sq(Over(twist, ForearmTwistMax) / 6) + Sq(Over(swivel - 25, 45) / 6);
+                + Sq(Over(s.Flex, WristFlexMax) / 4) + Sq(Over(s.SideBend, WristSideMax) / 4) + Sq(Over(twist, ForearmTwistMax) / 6) + Sq(Over(swivel - 25, Mathf.Lerp(45, WipeElbowOut, out_)) / 6);
             float flex = Mathf.Clamp(s.Flex, -WristFlexMax, WristFlexMax), side = Mathf.Clamp(s.SideBend, -WristSideMax, WristSideMax);
             var kept = Quaternion.AngleAxis(s.Twist, a.ForeDir);
             palm = kept * a.Palm;
