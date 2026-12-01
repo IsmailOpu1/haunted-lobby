@@ -220,7 +220,7 @@ namespace Haunted.Game
                 headUp += (eye.y - head.position.y - FaceUpM) * k;
                 frozenSide += Vector3.Dot(eye - head.position, glass.right) * k;
             }
-            shift += Mathf.Max(0, headOut);
+            shift += headOut;
             up = headUp;
             wanted.LeanDeg = LungeLeanDeg * fast;
             lunging = fast;
