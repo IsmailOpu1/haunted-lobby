@@ -340,7 +340,7 @@ Each step ends with tests passing, a commit, and a build for the owner to play.
 | **1** | Inventory and errand items: server, then Unity | two copies pick up, show, drop, give and lose items correctly |
 | **2** | Practice room and rating card | the owner can start it alone |
 | **3** | **One task to full quality: T3, the letter with the lighter** | **the owner rates it 4 or 5 before any other task is built** |
-| **4** | Creaks, friends' steps, the doll (small, quick wins) | the owner plays it. **Built 2026-12-01, waiting for that** |
+| **4** | Creaks, friends' steps, the doll (small, quick wins) | the owner plays it. **Done 2026-12-01: the owner on the doll and the friend's steps: "Yes, both good"** |
 | **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated |
 | **6** | Rain and storm; then pictures, bed, shadow | the owner plays each; smooth on Low |
 | **7** | The new, one at a time: E1, E4, N7, W6, N3, W2, W5, W7 | each rated |
