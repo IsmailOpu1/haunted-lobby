@@ -16,7 +16,7 @@ namespace Haunted.Game
     {
         /// <summary>Your body is drawn only for this camera: the main one leaves this layer out, as it does the studio.</summary>
         const int Layer = HauntedHeld.StudioLayer;
-        const int HighTall = 900, LowTall = 450;
+        const int HighTall = 900, LowTall = 640;
         const float FarM = 9, OffGlassM = 0.015f, HeightM = 1.8f;
         /// <summary>Your torch, come back off the glass onto you.</summary>
         const float BackLight = 1.9f, BackM = 0.6f, BackRangeM = 3.6f, BackAngle = 95, AwayLight = 0.16f;
@@ -52,7 +52,8 @@ namespace Haunted.Game
         public static MirrorSelf Make(FoggedGlass fog, string character)
         {
             bool low = HauntedQuality.Current == HauntedQuality.Level.Low;
-            var body = CharacterBody.Make(character, low, HeightM);
+            // Seen this near, always the full model: it is one body, and only while you work.
+            var body = CharacterBody.Make(character, false, HeightM);
             if (body == null) return null;
             var pose = BodyPose.Make(body.Root.transform, character);
             if (pose == null) { body.Destroy(); return null; }

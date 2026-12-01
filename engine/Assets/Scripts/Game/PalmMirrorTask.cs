@@ -18,7 +18,7 @@ namespace Haunted.Game
         /// <summary>The fingers lean this far in toward the middle, and trail behind the way the hand goes (degrees).</summary>
         const float FingersIn = 16, FingersOut = 12, TrailDeg = 14, TrailMps = 0.6f;
         /// <summary>Where the elbow is, from your eyes: right, up, forward.</summary>
-        static readonly Vector3 Elbow = new Vector3(-0.3f, -0.46f, 0.2f);
+        static readonly Vector3 Elbow = new Vector3(-0.32f, -0.56f, 0.16f);
         const float RubVolume = 0.5f, SqueakEverySec = 0.28f, SqueakMps = 0.22f;
         public readonly MirrorModel model;
         public readonly WipeLogic logic;

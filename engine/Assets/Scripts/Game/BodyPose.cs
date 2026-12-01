@@ -544,7 +544,7 @@ namespace Haunted.Game
             float pointing = Ease(gripRight) * all;
             // An empty hand hangs a little further out while the back jerks or turns: clear of an apron or a wide trouser leg.
             right.Upper.rotation = Quaternion.AngleAxis(right.Side * (HangStartDeg * jump + HangReachDeg * Hand.Share * all) * (1 - pointing), face * Vector3.forward) * right.Upper.rotation;
-            left.Upper.rotation = Quaternion.AngleAxis(left.Side * (HangStartDeg * jump * (1 - Hand.Share) + HangWipeDeg * Ease(Mathf.Clamp01(wipe * 6))), face * Vector3.forward) * left.Upper.rotation;
+            left.Upper.rotation = Quaternion.AngleAxis(left.Side * (HangStartDeg * jump * (1 - Hand.Share) + HangWipeDeg * Ease(Mathf.Clamp01(wipe * 14))), face * Vector3.forward) * left.Upper.rotation;
             KeepOut(right, 1 - pointing, dt, ref right.Out, ref right.Up);
             KeepOut(left, 1, dt, ref left.Out, ref left.Up);
             if (gripRight > 0) Fingers(right, holds["torch"], Ease(gripRight));

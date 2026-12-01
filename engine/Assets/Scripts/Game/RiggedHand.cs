@@ -29,7 +29,7 @@ namespace Haunted.Game
         /// <summary>A wrist bends no further than this to bring the forearm where it comes from (degrees).</summary>
         const float WristMaxDeg = 42;
         /// <summary>The forearm is drawn this much longer, away from the hand: where it ends is out of view.</summary>
-        const float ForearmLong = 1.5f;
+        const float ForearmLong = 2f;
 
         /// <summary>The hand of this character, dressed in the held torch hand's own materials; null if it has none.
         /// kind: what it closes round: the lighter by its own grips, anything else by its shape (Grasp).</summary>
