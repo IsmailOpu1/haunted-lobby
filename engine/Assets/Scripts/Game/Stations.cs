@@ -278,7 +278,8 @@ namespace Haunted.Game
         static Transform ModelPart(Transform parent, GameObject model, string node, bool keepPlace)
         {
             Transform source = null;
-            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name == node) { source = t; break; }
+            // Not the file's own root, which may have a part's name (cradle.gltf) and holds them all.
+            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name == node && t != model.transform) { source = t; break; }
             if (source == null) return null;
             var frame = Group(parent, node);
             frame.localRotation = Quaternion.Euler(0, 180, 0);
