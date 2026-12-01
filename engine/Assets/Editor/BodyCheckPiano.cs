@@ -24,6 +24,8 @@ namespace Haunted.Editor
         static void OnKeys(Subject s, BodyPose.Wanted w, string where, bool down)
         {
             string at = s.Who + ", " + where;
+            if (where == "playing key 3" || where == "playing key 3 down")
+                Debug.Log("BodyCheck note: pia " + at + " mark " + ((s.Pose.PlaceOf(BodyPose.Keys).position - w.At) * 1000).ToString("0") + " tip " + ((s.P("LeftHandIndex4") - w.At) * 1000).ToString("0") + " short " + s.Pose.Short + " shoulder " + s.P("LeftArm").ToString("0.00") + " hand " + s.P("LeftHand").ToString("0.00") + " torch " + s.Pose.TorchAt.position.ToString("0.00") + " lens " + s.Pose.TorchAt.TransformPoint(0, 0, 0.12f).ToString("0.00") + " fwd " + s.Pose.TorchAt.forward.ToString("0.00") + " beam " + (s.Pose.Beam * Vector3.forward).ToString("0.00") + " lossy " + s.Pose.TorchAt.lossyScale.x.ToString("0.00") + " at " + w.At.ToString("0.00"));
             var tip = s.P("LeftHandIndex4");
             Limit("finger beside its key (mm)", Mathf.Abs(tip.x - w.At.x) * 1000, 11, at);
             Limit("finger off along its key (mm)", Mathf.Abs(tip.z - w.At.z) * 1000, 22, at);
