@@ -239,7 +239,7 @@ made on the right hand and mirrored, and the first-person hand sits where the sc
 | T1 clock | B1 B2 C1 D1 |
 | T2 switchboard | B1 B2 C9 C8 |
 | T3 letter | B1 B2 C4 C3 D1 |
-| T4 piano | C10 C1 |
+| T4 piano | C10 |
 | T5 roses | B1 B3 C2 C11 D1 |
 | T10 mirror | C6 D2 |
 | T13 trunk | B1 B2 C7 C5 D1 |
@@ -341,7 +341,7 @@ Each step ends with tests passing, a commit, and a build for the owner to play.
 | **2** | Practice room and rating card | the owner can start it alone |
 | **3** | **One task to full quality: T3, the letter with the lighter** | **the owner rates it 4 or 5 before any other task is built.** Rated 4, 2026-12-01 |
 | **4** | Creaks, friends' steps, the doll (small, quick wins) | the owner plays it. **Done 2026-12-01: the owner on the doll and the friend's steps: "Yes, both good"** |
-| **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated. T10 built 2026-12-01, waiting for its rating |
+| **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated. T10 rated "4 or better", 2026-12-01; T4 under way |
 | **6** | Rain and storm; then pictures, bed, shadow | the owner plays each; smooth on Low |
 | **7** | The new, one at a time: E1, E4, N7, W6, N3, W2, W5, W7 | each rated |
 | **8** | Full nights with bots, then friends: times, balance; old tasks removed | a whole night with only approved tasks |
