@@ -20,7 +20,7 @@ namespace Haunted.Game
         const float FarM = 9, OffGlassM = 0.002f, StandM = 0.56f, SideShare = 0.45f, HeightM = 1.8f;
         /// <summary>Your torch, come back off the glass onto you.</summary>
         const float BackLight = 1.5f, BackRangeM = 3, BackAngle = 95, AwayLight = 0.16f;
-        const float UnderLight = 0.35f, LungeBack = 0.3f, LungeHeadM = 0.2f, FaceLight = 0.16f, LungeLeanDeg = 36, FaceUpM = 0.09f, FacePerSec = 26, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f, PalmSide = -0.19f;
+        const float UnderLight = 0.08f, LungeBack = 0.3f, LungeHeadM = 0.2f, FaceLight = 0.1f, LungeLeanDeg = 36, FaceUpM = 0.09f, FacePerSec = 26, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f, PalmSide = -0.19f;
         /// <summary>The camera that takes the reflection: the picture's last touches are the main view's to make (HauntedPost, HauntedAO).</summary>
         public static Camera Taking;
 

@@ -116,7 +116,7 @@ namespace Haunted.Game
         public float OnPane { get { return wipe >= 1 ? Ease(press) : 0; } }
         float wipe, press;
         Vector3 pane = Vector3.forward;
-        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f;
+        const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f, WipeTurnDeg = 60;
         public bool HoldsTorch { get { return gripRight > 0.01f; } }
         public bool HoldsLighter { get { return InHand == "lighter"; } }
         /// <summary>The arm is out straight and the hand is still short of where it should be.</summary>
@@ -591,7 +591,7 @@ namespace Haunted.Game
                 heldTip = Vector3.Lerp(heldTip, topAt, turnOver);
                 Vector3 point = at;
                 var tilt = Quaternion.identity;
-                float fixedTurn = 0;
+                float fixedTurn = 0, upright = 0;
                 if (wipe <= 0 || Hand.Share > 0)
                 {
                     Goal(kind, w, face, size, out point, out tilt, out fixedTurn);
@@ -602,7 +602,8 @@ namespace Haunted.Game
                     float there = Hand.Share > 0 ? Ease(wipe) : 1;
                     point = Vector3.Lerp(point, at + pane * (PalmOffM * (1 - Ease(press))), there);
                     tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(Vector3.up, pane), there);
-                    fixedTurn *= 1 - there;
+                    // Its fingers point up, or a little to a side: never down.
+                    upright = there;
                 }
                 float dip = strikeAge < StrikeSec ? Mathf.Sin(strikeAge / StrikeSec * Mathf.PI) * StrikeDipM : 0;
                 if (atKnown && kind == "lighter") point = Vector3.Lerp(point, at, working);
@@ -611,7 +612,7 @@ namespace Haunted.Game
                 tilt = Quaternion.Slerp(tilt, Quaternion.Euler(0, 0, -35), shield);
                 var s = Best(left, (float roll, out Vector3 p, out Quaternion h) =>
                 {
-                    var thing = face * tilt * Quaternion.AngleAxis(Mathf.DeltaAngle(0, roll) * (1 - fixedTurn), Vector3.up);
+                    var thing = face * tilt * Quaternion.AngleAxis(Mathf.Lerp(Mathf.DeltaAngle(0, roll) * (1 - fixedTurn), WipeTurnDeg * Mathf.Sin(roll * Mathf.Deg2Rad), upright), Vector3.up);
                     h = thing * Quaternion.Inverse(heldTurn);
                     p = point - thing * heldTip - h * heldAt * unit;
                 });

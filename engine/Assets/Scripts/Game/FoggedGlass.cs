@@ -216,7 +216,7 @@ namespace Haunted.Game
                     // Half wiped, the cloudier parts stay longer: streaks, not an even grey.
                     float soft = Mathf.Clamp01(f * 1.25f - (1 - f) * (1 - n) * 0.5f);
                     float a = Mathf.Max(FogAlpha * soft * (0.86f + 0.14f * n) * (1 - TrailClear * trail[i]), FilmAlpha * n * (f > 0 ? 1 : 0.4f));
-                    byte g = (byte)(190 + 22 * n);
+                    byte g = (byte)(138 + 18 * n);
                     pixels[i] = new Color32(g, (byte)(g + 4), (byte)(g + 6), (byte)Mathf.RoundToInt(255 * a));
                 }
             texture.SetPixels32(pixels);
