@@ -301,7 +301,9 @@
         "noteShowSec": 0.35,
         "ringSec": 0.3,
         "listenPauseSec": 0.8,
-        "wrongPauseSec": 1.2
+        "wrongPauseSec": 1.2,
+        "lookHz": 10,
+        "countMax": 9999
       },
       "sheets": {
         "folds": 3,

@@ -2080,7 +2080,8 @@
       "x": -22.55,
       "z": -13,
       "visible": false,
-      "noisy": true
+      "noisy": true,
+      "trial": {}
     },
     {
       "id": "task-roses",
