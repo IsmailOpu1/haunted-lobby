@@ -188,7 +188,7 @@ Everyone starts with the same three items.
 - A **team task bar** at the top of the screen fills as tasks are completed. Everyone sees it.
 - **The possessed gets a fake task list.** They can stand at a task and pretend, but the bar does not move.
 - **Visible tasks:** some tasks leave a change everyone can see (candles stay lit, shutters stay closed). The possessed cannot fake those. This is a clue.
-- **Noisy tasks:** some minigames make noise if done badly (the baby cradle cries, the piano plays a wrong note). The ghost can hear it.
+- **Noisy tasks:** some minigames make noise if done badly (the doll in the cradle cries out, the piano plays a wrong note). The ghost can hear it.
 - If an investigator dies or is voted out, their unfinished tasks stay on the bar. Wisps can finish them (Section 17). If *Wisps can do tasks* is off, those unfinished tasks are removed from the bar instead.
 - Tasks are **never in the basement**.
 
@@ -206,7 +206,7 @@ Everyone starts with the same three items.
 | Tune the piano | Ballroom | Puzzle: the piano plays a short tune, its keys going down and lighting up. Play it back by ear and eye. Three rounds, each a note longer (4, 5, 6). A wrong key is a sour note and the tune plays again | No | Yes |
 | Turn off the stove | Kitchen | Turn 3 knobs to the off mark | No | No |
 | Fold the bedsheets | Guest Room | Fold the sheet in half three times | No | No |
-| Rock the cradle | Nursery | Push the cradle gently in time with its swing. Too hard and the baby cries | No | Yes |
+| Rock the cradle | Nursery | Push the cradle gently in time with its swing. Too hard and the doll cries out | No | Yes |
 | Water the dead roses | Garden Courtyard | Puzzle: two jugs of different sizes (3 and 5, 5 and 7, or 4 and 9), a pump and a bucket. Get exactly the vase's number of measures into it by filling, pouring between the jugs and emptying. Too much, tip the vase out | No | No |
 | Close the shutters | Upper Corridor | Drag 3 shutters closed against the wind | Yes | Yes (a shutter let go too early bangs open) |
 
@@ -803,13 +803,13 @@ Rules the GDD did not specify, chosen while building the ghost. Numbers live in 
 | Stove | 3 knobs, each starting about half a turn from off; hold one and circle the mouse; they turn at most 55° a second | GDD 9 |
 | Clock | One tick every 0.75 s; click or Space within 0.16 s of a tick to turn the key; 14 turns; off the beat slips back one | GDD 9. Owner playtest: hard but good, kept as is |
 | Cursed letter | The letter sways in the draught; keep a lit match under it for 6 s in total (heat fades slowly when you lose it), then it burns. The fireplace stays lit | GDD 9 |
-| Cradle | Rock the cradle along with a pale guide for 11 s; rocking too fast makes the baby cry, costs 2 s and can be heard | GDD 9 |
+| Cradle | Rock the cradle along with a pale guide for 11 s; rocking too fast makes the doll cry out, costs 2 s and can be heard | GDD 9 |
 | Piano | 8 keys with painted symbols; play 3 lines of 5 symbols; a wrong note can be heard and restarts the line | GDD 9 |
 | Boiler valve | Each valve position gives a steady pressure, with draughts nudging the needle; turn the stiff wheel (at most 30° a second) until the needle stays in the green for 3 s | GDD 9. A first version where the pressure kept climbing took over 20 s and never settled |
 | Ghost look (until the art pass) | A pale, faintly glowing figure with bright eyes and a cold light around it, so it can be seen in the dark and when your flashlight cuts out near it | Owner playtest: the black ghost could not be seen, even with lights |
 | Ghost look (Unity version, the art pass) | A starved figure, too tall, in a torn grey grave shroud that drags on the floor over no feet; long wet black hair hangs over its face, one cold burning eye showing through it and a black open mouth below. Corpse-pale skin with veins, a faint glow of its own and the cold light around it, so the rule above still holds. It moves on the players' own walk and run, but in stop-motion jerks with sudden holds, hunched, its head hanging to one side and snapping round to look at you; with Photosensitivity on the jerks and snaps are smooth. Its shape and shroud hide who it was (no figure, no face), so it gives away no suspect | Owner: "the ghost actually should be scary… like scary as hell" (2026-11-27). Made by `tools/art/blender/build_ghost.py` |
 | Minigame tests | Every minigame is played by a scripted player in the tests; a good run must finish between 7.5 s and 25 s | Catches a minigame that cannot be finished or is too slow before anyone plays it |
-| Noisy fails | The baby crying or a wrong note can be heard by the ghost within 10 m, and by players within 10 m. At most once a second per player | GDD 9 noisy tasks. Known limit: a cheating game could skip sending the noise |
+| Noisy fails | The doll crying out or a wrong note can be heard by the ghost within 10 m, and by players within 10 m. At most once a second per player | GDD 9 noisy tasks. Known limit: a cheating game could skip sending the noise |
 | Interactive things and doors | Salt jars and task stations sit more than 3.5 m from doors, so E can still open the door | E prefers jars and tasks over doors (checked by a test) |
 | Team bar | Shows done / total under the night bar; a player who leaves takes their unfinished tasks off the bar | GDD 9 |
 | Visible results | The candelabra stays lit with a warm light; the clock's pendulum swings; the shutters close; the portraits hang straight | GDD 9 visible tasks |
@@ -1041,4 +1041,7 @@ Plan: `docs/plans/tasks-v2.md`, which also lists Claude's defaults; those are no
 | Bodies move, the hands (default) | Friends see you take things from where they lie, put them in the bag at your hip and take them out, give and drop them, hold and raise the camera, pour salt and place a relic, with a real grip on each. Everyone near starts at a flash in the face, a slammed door, a hunt or a botched noisy task, the possessed exactly the same. Others' torches dim on people close to them | Claude's choice, 2026-12-01, to be judged by the owner; the grips made in Blender are the owner's idea |
 | Empty hands | Nobody carries a thing of their own in the hand: no toolbox, doctor's bag, notebook, magnifier or lantern (22.1 updated). What is worn stays: hats, cap, satchel, backpack, apron, the camera on the chest. The hands are for the torch and what the game gives | Owner, 2026-11-30: "we don't need boxes here", "we don't need the extra something in our hand" |
 | First-person hand | Has a finger skeleton; each thing held has its own grips, worked out by tools/art/blender/build_rigged_hand.py, so no finger goes into it the little finger lies against the ring finger and the wrist is straight | Owner, 2026-11-30: "Changing the skeleton would fix everything"; "fix also the small finger" |
+| The house's sounds (default) | A board cracks under your own step now and then, never while you stand still. Far steps that are nobody's come only while you walk. Friends' steps are about five times louder than before: heard across a room, quieter crouching. Only what players hear; the ghost's hearing is as it was | Owner's PDF; loudness is Claude's choice, 2026-12-01, to be judged by the owner |
+| The doll (default) | A cracked porcelain doll lies in the Nursery cradle instead of the baby. It turns to you only while you do not see it, and the cradle sometimes rocks by itself when you are near. Rocked too hard, it is the doll that cries out; the ghost hears it as it heard the baby | Owner's PDF; the how is Claude's choice, 2026-12-01 |
+| Small scares (default) | Only one player sees one and the server is not told. None in a hunt, the silence before one or a meeting; at least 25 s apart. Options: all, fewer (three times as rare), none. The doll obeys this setting too | Claude's choice, 2026-12-01 |
 | Environment | Rain and storm; the breathing bed and moving or watching pictures as jumpscares; a scary doll in the cradle; wood cracks only when walking; nearby players' footsteps heard; sometimes a shadow watching | Owner's PDF |
