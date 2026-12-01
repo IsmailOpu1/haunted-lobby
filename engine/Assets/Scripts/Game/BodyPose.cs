@@ -640,7 +640,7 @@ namespace Haunted.Game
                 heel = dt > 0 ? Mathf.Lerp(heel, lift, 1 - Mathf.Exp(-HeelPerSec * dt)) : lift;
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
                 Put(left, s, used, face * Vector3.forward, dt);
-                KeepOut(left, wipe > 0 && Hand.Share <= 0 ? Mathf.Clamp01(10 * used * (1 - used)) : 4 * used * (1 - used), dt, ref left.OutAgain, ref left.UpAgain, KeepOutAgainPerSec);
+                KeepOut(left, wipe > 0 && Hand.Share <= 0 ? Mathf.Clamp01(60 * used * (1 - used)) : 4 * used * (1 - used), dt, ref left.OutAgain, ref left.UpAgain, KeepOutAgainPerSec);
             }
             else left.Known = left.Moved = false;
         }
