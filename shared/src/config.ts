@@ -6,7 +6,7 @@ export const config = {
   // The version of what the server and the game say to each other. Raise it by one whenever a
   // release changes the messages, the state or the rules, so old and new copies never share a room.
   // Copies before the check (0.9.2 and the browser) send none.
-  protocol: 2,
+  protocol: 3,
   players: { min: 4, max: 8 },
   possessed: {
     autoByPlayers: { 4: 1, 5: 1, 6: 1, 7: 2, 8: 2 },
@@ -145,6 +145,14 @@ export const config = {
       // wide patch). Faster than maxMPerSec (judged over paceSec) only smears. Done at clearPct.
       // Sometimes a face shows in the glass for faceSec once it is faceAtPct clear (a scare only).
       mirror: { cols: 12, rows: 16, widthM: 0.6, heightM: 0.9, brushM: 0.08, mPerPx: 0.0012, maxMPerSec: 0.35, paceSec: 0.15, clearPct: 90, faceChance: 0.5, faceAtPct: 55, faceSec: 0.9 },
+      // The new mirror, being tried (GDD 26.18): your bare palm on the glass. Hold the button and move the
+      // mouse; the hand follows (followPerSec) at most maxHandMPerSec, its middle within reachXM and reachYM
+      // of the glass's. It clears what is under it (an oval, brushXM by brushYM from its middle), clearPerM
+      // of the fog for each metre it moves; faster than maxMPerSec (judged over paceSec) only smears. Done
+      // at clearPct. Friends are sent the fog as cols by rows, lookHz times a second. Once it is
+      // scareAtPct clear your reflection may go wrong (scareChance): it stops copying you for stillSec,
+      // lays its palm on the glass over palmSec and lunges for lungeSec.
+      wipe: { cols: 12, rows: 16, fineCols: 96, fineRows: 144, widthM: 0.6, heightM: 0.9, reachXM: 0.2, reachYM: 0.3, brushXM: 0.1, brushYM: 0.13, mPerPx: 0.0011, followPerSec: 12, maxHandMPerSec: 1.2, maxMPerSec: 0.5, paceSec: 0.15, clearPerM: 16, smearPerM: 1.5, clearPct: 92, settleSec: 0.4, lookHz: 10, startsMax: 999, scareAtPct: 55, scareChance: 0.6, stillSec: 1.3, palmSec: 0.9, lungeSec: 0.45 },
       // Press the sprung lid down (pressPx of dragging) and hold it shut pressSec until it clicks. Then
       // turn each latch a quarter (degPerPx, at most maxDegPerSec), each within popSec of the last,
       // or the lid bursts open again.

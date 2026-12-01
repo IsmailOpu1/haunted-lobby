@@ -13,7 +13,9 @@ const gameServer = createGameServer();
 const endpoint = `ws://localhost:${PORT}`;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const letter = map.tasks.find((t) => t.id === "task-letter")!;
-const trial = letter.trial!;
+const trial = letter.trial!.errand!;
+const mirror = map.tasks.find((t) => t.id === "task-mirror")!;
+const fogged = (hex: string) => hex.repeat(config.tasks.hands.wipe.cols * config.tasks.hands.wipe.rows);
 
 beforeAll(async () => {
   await gameServer.listen(PORT);
@@ -38,8 +40,8 @@ interface Seat {
   refused: ServerMessages["bagRefused"][];
 }
 
-/** A quiet night where everyone has only the letter to burn. */
-async function night(count: number, opts: { trialTasks?: boolean; giveLate?: boolean; possessed?: boolean } = {}) {
+/** A quiet night where everyone has only this one task, the letter to burn if none is said. */
+async function night(count: number, opts: { trialTasks?: boolean; giveLate?: boolean; possessed?: boolean; task?: string } = {}) {
   const first = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "P0" });
   const rooms = [first];
   for (let i = 1; i < count; i++) rooms.push(await new Client(endpoint).joinById(first.roomId, { protocol: config.protocol, name: `P${i}` }));
@@ -55,7 +57,7 @@ async function night(count: number, opts: { trialTasks?: boolean; giveLate?: boo
   const sim = (s: Seat) => server.sims.get(s.id);
   const player = (s: Seat) => server.state.players.get(s.id);
   const start = async () => {
-    for (const s of seats) sim(s).tasks = opts.giveLate ? [] : [{ stationId: letter.id, done: false }];
+    for (const s of seats) sim(s).tasks = opts.giveLate ? [] : [{ stationId: opts.task ?? letter.id, done: false }];
     first.send("debug", { startNow: true });
     await waitFor(() => server.state.stage === "night");
   };
@@ -344,6 +346,112 @@ describe("a task being tried (GDD 26.18)", () => {
     expect(lighter).toMatchObject({ owner: "", ...home });
     await leave();
   }, 20000);
+
+  it("a task that needs nothing fetched lays nothing out, opens at once and is kept when you step away", async () => {
+    const { seats, server, sim, put, press, leave } = await night(2, { trialTasks: true, task: mirror.id });
+    const a = seats[0]!;
+    expect(server.items).toHaveLength(0);
+    put(a, mirror);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.opened[0]).toMatchObject({ minigame: "mirror", trial: true });
+    sim(a).task.elapsed = 5;
+    a.room.send("taskCancel");
+    await waitFor(() => a.closed.length === 1);
+    press(a);
+    await waitFor(() => a.opened.length === 2);
+    expect(sim(a).task.elapsed).toBeGreaterThanOrEqual(5);
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: mirror.id });
+    await waitFor(() => sim(a).tasks[0].done);
+    await leave();
+  }, 20000);
+
+  it("the mirror opens as it always did in a real night", async () => {
+    const { seats, put, press, leave } = await night(1, { task: mirror.id });
+    const a = seats[0]!;
+    put(a, mirror);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.opened[0]).toEqual({ stationId: mirror.id, minigame: "mirror", title: mirror.name });
+    await leave();
+  }, 20000);
+
+  it("friends nearby see the palm and the fog, whatever is sent is made sense of, and half wiped it stays", async () => {
+    const { seats, sim, put, press, leave } = await night(2, { trialTasks: true, task: mirror.id });
+    const [a, b] = seats as [Seat, Seat];
+    let looks: any[] = [];
+    b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));
+    put(a, mirror);
+    put(b, { x: mirror.x, z: mirror.z - 2 });
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    a.room.send("taskLook", { wiping: true, u: 0.5, v: -9, starts: 1.9, fog: fogged("a0"), lit: true });
+    await waitFor(() => looks.length === 1);
+    expect(looks[0]).toEqual({ stationId: mirror.id, by: a.id, wiping: true, u: 0.5, v: -1, starts: 1, fog: fogged("a0") });
+    // Nonsense: a fog that is no fog leaves the last one, the rest counts as nothing.
+    for (const fog of ["zz", fogged("zz"), fogged("a0") + "00", 7, null]) {
+      a.room.send("taskLook", { wiping: 1, u: NaN, v: "x", starts: 1e9, fog });
+      await pause(60);
+    }
+    await waitFor(() => looks[0]?.starts === config.tasks.hands.wipe.startsMax);
+    expect(looks[0]).toMatchObject({ wiping: false, u: 0, v: 0, fog: fogged("a0") });
+    a.room.send("taskLook", { wiping: true, u: 0, v: 0, starts: 2, fog: fogged("30") });
+    await waitFor(() => looks[0]?.fog === fogged("30"));
+    a.room.send("taskCancel");
+    await waitFor(() => looks[0]?.by === "");
+    expect(looks[0]).toEqual({ stationId: mirror.id, by: "", wiping: false, u: 0, v: 0, starts: 2, fog: fogged("30") });
+    press(a);
+    await waitFor(() => a.opened.length === 2);
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: mirror.id });
+    await waitFor(() => looks.length === 0);
+    await leave();
+  }, 20000);
+
+  it("a first look with no fog in it shows the glass all fogged", async () => {
+    const { seats, server, put, press, leave } = await night(1, { trialTasks: true, task: mirror.id });
+    const a = seats[0]!;
+    put(a, mirror);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    a.room.send("taskLook", { wiping: true, u: 0, v: 0, starts: 0 });
+    await waitFor(() => server.taskLooks.size === 1);
+    expect(server.taskLooks.get(mirror.id).fog).toBe(fogged("ff"));
+    await leave();
+  }, 20000);
+
+  it("the possessed's fake wiping looks to a friend exactly as a real one", async () => {
+    const seen = async (possessed: boolean) => {
+      const { seats, server, sim, put, press, leave } = await night(4, { trialTasks: true, possessed, task: mirror.id });
+      const [a, b] = seats as [Seat, Seat];
+      sim(a).role = possessed ? "possessed" : "investigator";
+      let looks: any[] = [];
+      b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));
+      put(a, mirror);
+      put(b, { x: mirror.x, z: mirror.z - 2 });
+      const shots: any[] = [];
+      const note = () => shots.push(looks.map((l) => ({ ...l, by: l.by === a.id ? "them" : l.by })));
+      press(a);
+      await waitFor(() => a.opened.length === 1);
+      a.room.send("taskLook", { wiping: true, u: 0.3, v: 0.2, starts: 1, fog: fogged("40") });
+      await waitFor(() => looks.length === 1);
+      note();
+      a.room.send("taskCancel");
+      await waitFor(() => looks[0]?.by === "");
+      note();
+      press(a);
+      await waitFor(() => a.opened.length === 2);
+      sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+      a.room.send("taskDone", { stationId: mirror.id });
+      await waitFor(() => looks.length === 0);
+      await waitFor(() => sim(a).tasks[0].done);
+      shots.push(server.state.stations.get(mirror.id).done);
+      await leave();
+      return shots;
+    };
+    expect(await seen(true)).toEqual(await seen(false));
+  }, 30000);
 
   it("every place is reachable with the relic room locked, and near enough to take from", async () => {
     const nav = await NavMap.create(map, [map.relicDoor!]);

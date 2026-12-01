@@ -164,10 +164,8 @@ export interface BagItem {
   kind: ItemKind;
 }
 
-/** by: who works on it now, or "". lit: their flame burns. open: the lighter's lid. strikes: how often its wheel was struck. heat, burned: 0 to 1. sway: meters sideways. */
-export interface TaskLook {
-  stationId: string;
-  by: string;
+/** The letter's. lit: their flame burns. open: the lighter's lid. strikes: how often its wheel was struck. heat, burned: 0 to 1. sway: meters sideways. */
+export interface LetterLook {
   lit: boolean;
   open: boolean;
   strikes: number;
@@ -175,6 +173,21 @@ export interface TaskLook {
   burned: number;
   sway: number;
 }
+
+/**
+ * The mirror's. wiping: their palm is on the glass, at u across and v up it (-1 to 1 of the hand's reach).
+ * starts: how often they started at something. fog: what is left, two hex digits a cell, row by row from the top.
+ */
+export interface MirrorLook {
+  wiping: boolean;
+  u: number;
+  v: number;
+  starts: number;
+  fog: string;
+}
+
+/** by: who works on it now, or "". */
+export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook);
 
 /** id: the item's, the jar's or the relic's. x, z, heightM: where it lay or falls. to: who is given it. */
 export interface HandMove {
@@ -246,7 +259,7 @@ export interface ClientMessages {
   /** My noisy minigame went wrong (the baby cried, a wrong note). The ghost may hear it. */
   taskNoise: undefined;
   /** How the task you work on looks now, a few times a second (new tasks only). */
-  taskLook: { lit: boolean; open: boolean; strikes: number; heat: number; burned: number; sway: number };
+  taskLook: LetterLook | MirrorLook;
   /** Drop the relic I carry (G). */
   dropRelic: undefined;
   /** Choose what is in my hand: an item's id, "salt", "camera", "relic", or "" for nothing. */

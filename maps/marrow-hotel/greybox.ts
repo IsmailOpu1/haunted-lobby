@@ -462,17 +462,19 @@ export const marrowHotelGreybox = buildMap({
         {
           ...task("task-letter", "Burn the cursed letter", "Library", "letter", -22.3, -1, true),
           trial: {
-            item: "lighter",
-            missing: "You need something to light it with.",
-            // Clear of what else is there: the office desk, a side table in the Front Corridor, the West
+            errand: {
+              item: "lighter",
+              missing: "You need something to light it with.",
+              // Clear of what else is there: the office desk, a side table in the Front Corridor, the West
             // Corridor's bench, the refreshment table and the fuse room's workbench.
-            places: [
-              { x: -20.15, z: 12.06, heightM: 0.83 },
-              { x: 1.98, z: 2.42, heightM: 0.55 },
-              { x: -11.1, z: -6.4, heightM: 0.45 },
-              { x: -22.18, z: -11.45, heightM: 0.76 },
-              { x: 16.42, z: -18.5, heightM: 0.85 },
-            ],
+              places: [
+                { x: -20.15, z: 12.06, heightM: 0.83 },
+                { x: 1.98, z: 2.42, heightM: 0.55 },
+                { x: -11.1, z: -6.4, heightM: 0.45 },
+                { x: -22.18, z: -11.45, heightM: 0.76 },
+                { x: 16.42, z: -18.5, heightM: 0.85 },
+              ],
+            },
           },
         },
         // At the piano's own place, its case flush with the west wall (22.9 is the wall's face).
@@ -677,7 +679,7 @@ piece("bridal-classic-nightstand-1", "table", "Bridal Suite", -7.75, 18.18, 0.56
       tasks: [
         task("task-shutters", "Close the shutters", "Upper Corridor", "shutters", 0, 2.2, true, true),
         task("task-portraits", "Straighten the portraits", "Guest Corridor", "portraits", -9.195, -6, true),
-        task("task-mirror", "Clean the mirror", "Bridal Suite", "mirror", -0.7, 12),
+        { ...task("task-mirror", "Clean the mirror", "Bridal Suite", "mirror", -0.7, 12), trial: {} },
         task("task-cradle", "Rock the cradle", "Nursery", "cradle", 3, 12, false, true),
         task("task-sheets", "Fold the bedsheets", "Guest Room 1", "sheets", -13, 7.5),
         task("task-trunk", "Seal the old trunk", "Staff Quarters", "trunk", 22.53, 3.3),

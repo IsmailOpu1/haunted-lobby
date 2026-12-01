@@ -76,6 +76,8 @@ import {
   type ItemKind,
   type HandMove,
   type ItemNear,
+  type LetterLook,
+  type MirrorLook,
   type TaskLook,
   type RelicNear,
   type RelicStatus,
@@ -284,7 +286,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   /** A room for trying new tasks (debug servers only, GDD 26.18). */
   private trialTasks = false;
   /** How tasks being worked on look, by station: friends nearby see them (GDD 26.18). by: who works on it, or "". */
-  private taskLooks = new Map<string, Omit<TaskLook, "stationId">>();
+  private taskLooks = new Map<string, { by: string } & (LetterLook | MirrorLook)>();
   /** The ghost's navmesh once the relic door is open (until then it walks one with the door as a wall). */
   private openNav: NavMap | null = null;
   /** This map's ghost trick, or null (GDD 12.5). */
@@ -2140,7 +2142,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       if (!def || Math.hypot(def.x - x, def.z - z) > config.tasks.useRangeM) continue;
       // E was for this task: it must not go on to a door or a hiding place.
       if (!this.hasErrandItem(sessionId, player, def)) {
-        this.bagRefused(sessionId, def.trial!.missing);
+        this.bagRefused(sessionId, def.trial!.errand!.missing);
         return true;
       }
       // The new tasks keep what you have done when you step away.
@@ -2408,7 +2410,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   private spawnErrandItems() {
     if (!this.trialTasks) return;
     for (const def of this.map.tasks) {
-      const errand = def.trial;
+      const errand = def.trial?.errand;
       if (!errand) continue;
       const holders = [...this.sims.values()].filter((s) => s.tasks.some((t) => t.stationId === def.id && !t.done)).length;
       const there = this.items.filter((i) => i.kind === errand.item).length;
@@ -2428,7 +2430,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
 
   /** They have what the task needs. A Wisp needs nothing (GDD 17: it touches nothing but tasks). */
   private hasErrandItem(sessionId: string, player: Player, def: TaskStationDef): boolean {
-    const errand = this.trialOf(def);
+    const errand = this.trialOf(def)?.errand;
     return !errand || player.health === "dead" || this.itemsOf(sessionId).some((i) => i.kind === errand.item);
   }
 
@@ -2581,14 +2583,21 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   private taskLook(sessionId: string, m: unknown) {
     const task = this.sims.get(sessionId)?.task;
     const id = task?.kind === "task" ? task.stationId : "";
-    if (!id || !this.trialOf(this.map.tasks.find((d) => d.id === id))) return;
+    const def = this.map.tasks.find((d) => d.id === id);
+    if (!id || !def || !this.trialOf(def)) return;
     if (typeof m !== "object" || m === null) return;
-    const { lit, open, strikes, heat, burned, sway } = m as Record<string, unknown>;
-    const share = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
-    const most = config.tasks.hands.lighter.swayM;
-    const side = typeof sway === "number" && Number.isFinite(sway) ? Math.min(most, Math.max(-most, sway)) : 0;
-    const struck = typeof strikes === "number" && Number.isFinite(strikes) ? Math.floor(Math.min(config.tasks.hands.lighter.strikesMax, Math.max(0, strikes))) : 0;
-    this.taskLooks.set(id, { by: sessionId, lit: lit === true, open: open === true, strikes: struck, heat: share(heat), burned: share(burned), sway: side });
+    const { lit, open, strikes, heat, burned, sway, wiping, u, v, starts, fog } = m as Record<string, unknown>;
+    const within = (n: unknown, least: number, most: number) => (typeof n === "number" && Number.isFinite(n) ? Math.min(most, Math.max(least, n)) : 0);
+    const { lighter, wipe } = config.tasks.hands;
+    if (def.minigame === "mirror") {
+      const size = wipe.cols * wipe.rows * 2;
+      const before = this.taskLooks.get(id);
+      const last = before && "fog" in before ? before.fog : "f".repeat(size);
+      const left = typeof fog === "string" && fog.length === size && /^[0-9a-f]+$/.test(fog) ? fog : last;
+      this.taskLooks.set(id, { by: sessionId, wiping: wiping === true, u: within(u, -1, 1), v: within(v, -1, 1), starts: Math.floor(within(starts, 0, wipe.startsMax)), fog: left });
+    } else if (def.minigame === "letter") {
+      this.taskLooks.set(id, { by: sessionId, lit: lit === true, open: open === true, strikes: Math.floor(within(strikes, 0, lighter.strikesMax)), heat: within(heat, 0, 1), burned: within(burned, 0, 1), sway: within(sway, -lighter.swayM, lighter.swayM) });
+    }
   }
 
   private sendTaskLooks() {
@@ -2624,7 +2633,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const mine = sim.task.kind === "task" ? sim.tasks.find((t) => t.stationId === id) : undefined;
     if (mine) mine.workedSec = sim.task.elapsed;
     const look = this.taskLooks.get(id);
-    if (look?.by === sessionId) Object.assign(look, { by: "", lit: false, open: false, sway: 0 });
+    if (look?.by === sessionId) Object.assign(look, { by: "" }, "fog" in look ? { wiping: false } : { lit: false, open: false, sway: 0 });
     if (reason === "done") this.taskLooks.delete(id);
     sim.task = null;
     if (player && player.action === "task") {

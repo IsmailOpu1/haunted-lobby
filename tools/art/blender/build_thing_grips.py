@@ -6,7 +6,7 @@ with the forearm where the body will have it. Made on the right hand; the body m
 
 Run: HAUNTED_ROOT=<checkout with assets-src> blender -b --factory-startup -t 2 --python-exit-code 1
      -P tools/art/blender/build_thing_grips.py -- <character id> [preview folder [one of the things]]
-Writes the grips "salt", "camera" and "relic" into engine/Assets/Resources/Things/body_<id>.json, after
+Writes the grips "salt", "camera", "relic" and "glass" (the palm flat on the mirror) into engine/Assets/Resources/Things/body_<id>.json, after
 body_grips.py wrote the others. The things' sizes are Grasp.cs's.
 """
 import os
@@ -45,6 +45,11 @@ def relic(p):
     return box(p, (-0.045,) * 3, (0.045,) * 3, 0.003)
 
 
+def glass(p):
+    """A pane the palm lies flat on (the mirror task): solid from y 0 on, its middle under the palm's."""
+    return p[:, 1]
+
+
 r = 0.034
 THINGS = {
     # spots: where each finger's pad lies and how much it matters; at: where the palm's middle lies.
@@ -57,6 +62,7 @@ THINGS = {
     "relic": dict(d=relic, forearm=(-0.12, 0.98, -0.08), fingers=(0.03, -1, 0.0), palm=(0, 0, 1), at=(0.0, 0.012, -0.045), spots={
         "Index": ((-0.023, -0.04, -0.045), 1), "Middle": ((-0.002, -0.045, -0.04), 1), "Ring": ((0.018, -0.044, -0.041), 1),
         "Pinky": ((0.036, -0.03, -0.044), 0.8), "Thumb": ((-0.045, 0.0, -0.022), 1)}),
+    "glass": dict(d=glass, forearm=(-0.1, 0.45, -0.89), fingers=(0, 0, 1), palm=(0, -1, 0), at=(0, 0.001, 0), spots={}),
 }
 if len(args) > 2:
     THINGS = {args[2]: THINGS[args[2]]}
@@ -66,6 +72,12 @@ _k = (rest - HEAD["RightHand"]) @ fdir / np.linalg.norm(HEAD["RightHandMiddle1"]
 _on = _hand & (_k > 0.45) & (_k < 0.95)
 _depth = rest @ pal
 PALM = rest[_on & (_depth > np.quantile(_depth[_on], 0.7))].mean(0)
+
+# On a pane every pad lies where the hand's own length puts it, the fingers a little apart.
+for _f, _k, _out in (("Index", 1, -0.004), ("Middle", 1, 0), ("Ring", 1, 0.004), ("Pinky", 0.8, 0.009), ("Thumb", 0.5, -0.006)):
+    _p = PAD[_f] - PALM
+    if "glass" in THINGS:
+        THINGS["glass"]["spots"][_f] = (np.array([_p @ across + _out * np.sign((PAD["Pinky"] - PAD["Index"]) @ across), 0, _p @ fdir]), _k)
 
 
 def natural(q):
@@ -105,7 +117,7 @@ def finds(t):
     p1 = unit(to_palm - f1 * (to_palm @ f1))
     global BASE
     BASE = np.array([f1, p1, np.cross(f1, p1)]).T @ np.array([fdir, pal, np.cross(fdir, pal)])
-    q0 = np.array([0, 0] + ([45, 50, 28, 0] if t["d"] is not relic else [12, 12, 8, 0]) * 4 + [0, 0, 0, 20, 20], float) * RAD
+    q0 = np.array([0, 0] + ([45, 50, 28, 0] if t["d"] not in (relic, glass) else [12, 12, 8, 0]) * 4 + [0, 0, 0, 20, 20], float) * RAD
     wrist = palm_at - p1 * 0.02 - f1 * np.linalg.norm(HEAD["RightHandMiddle1"] - HEAD["RightHand"]) * 0.7
     x0 = np.r_[0, 0, 0, wrist, q0]
     sigma = np.r_[[0.25] * 3, [0.012] * 3, (HIGH - LOW) * 0.12]
@@ -196,7 +208,9 @@ if PREVIEW:
         else:
             bpy.ops.mesh.primitive_cube_add(size=1)
             things = [bpy.context.object]
-            things[0].scale = (0.124, 0.052, 0.08) if name == "camera" else (0.09,) * 3
+            things[0].scale = (0.124, 0.052, 0.08) if name == "camera" else (0.3, 0.004, 0.34) if name == "glass" else (0.09,) * 3
+            if name == "glass":
+                things[0].location.y = -0.002
             if name == "camera":
                 bpy.ops.mesh.primitive_cylinder_add(radius=0.022, depth=0.05, rotation=(math.pi / 2, 0, 0), location=(0, -0.05, 0))
                 things.append(bpy.context.object)

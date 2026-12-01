@@ -114,9 +114,9 @@ export interface TaskStationDef {
   clue?: { x: number; z: number; heightM: number; stand?: boolean };
   /**
    * The new version of this task, being tried (GDD 26.18): played only in a room made for trying
-   * tasks, until the owner approves it. The item lies at a random one of the places each night.
+   * tasks, until the owner approves it. What it needs fetched, if anything, lies at one of the places each night.
    */
-  trial?: { item: import("./protocol.ts").ItemKind; missing: string; places: ItemPlace[] };
+  trial?: { errand?: { item: import("./protocol.ts").ItemKind; missing: string; places: ItemPlace[] } };
 }
 
 /**
