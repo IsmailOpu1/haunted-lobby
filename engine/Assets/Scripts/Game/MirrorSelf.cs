@@ -17,7 +17,7 @@ namespace Haunted.Game
         /// <summary>Your body is drawn only for this camera: the main one leaves this layer out, as it does the studio.</summary>
         const int Layer = HauntedHeld.StudioLayer;
         const int HighTall = 900, LowTall = 450;
-        const float FarM = 9, OffGlassM = 0.015f, StandM = BodyPose.WipeOffM, HeightM = 1.8f;
+        const float FarM = 9, OffGlassM = 0.015f, HeightM = 1.8f;
         /// <summary>Your torch, come back off the glass onto you.</summary>
         const float BackLight = 1.9f, BackM = 0.6f, BackRangeM = 3.6f, BackAngle = 95, AwayLight = 0.16f;
         const float UnderLight = 0.08f, LungeBack = 0.07f, LungeHeadM = 0.25f, FaceLight = 0.28f, LungeLeanDeg = 36, FaceUpM = 0.09f, FacePerSec = 26, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f, PalmSide = -0.19f, StepM = 0.1f;
@@ -34,7 +34,7 @@ namespace Haunted.Game
         readonly Light back, under;
         readonly Transform head;
         readonly float w, h;
-        float side, t = -1, dark;
+        float side, stand, t = -1, dark;
         bool posed, tapped, stung;
         BodyPose.Wanted wanted, frozen;
         float frozenSide, headUp, headOut, lunging;
@@ -150,6 +150,7 @@ namespace Haunted.Game
             var on = Quaternion.Inverse(glass.rotation) * (palm - glass.position);
             float want = Mathf.Clamp(local.x * 0.5f, -0.15f, 0.15f) + BodyPose.WipeSide(on.x, on.y);
             side = posed ? Mathf.Lerp(side, want, 1 - Mathf.Exp(-5 * dt)) : want;
+            stand = Wrong ? stand : posed ? Mathf.Lerp(stand, BodyPose.WipeOff(on.y), 1 - Mathf.Exp(-5 * dt)) : BodyPose.WipeOff(on.y);
             wanted = new BodyPose.Wanted
             {
                 Up = true, Torch = true, TorchOn = lit > 0.05f, Thing = "", Pour = -1, PitchDeg = Mathf.Clamp(pitchDeg, -25, 12),
@@ -159,7 +160,7 @@ namespace Haunted.Game
             if (Wrong) Wrongly(eye, dt, ref shift, ref up);
             else headUp = headOut = 0;
             var root = body.Root.transform;
-            root.SetPositionAndRotation(glass.position + front * (StandM - shift) + glass.right * (Wrong ? frozenSide : side), Quaternion.LookRotation(-front));
+            root.SetPositionAndRotation(glass.position + front * (stand - shift) + glass.right * (Wrong ? frozenSide : side), Quaternion.LookRotation(-front));
             root.position = new Vector3(root.position.x, floorY + up, root.position.z);
             if (torch != null) torch.Glow(lit > 0.05f);
             // From behind the glass, through it, as the eye sees it.

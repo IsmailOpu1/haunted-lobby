@@ -428,7 +428,7 @@ namespace Haunted.Game
             }
             if (job != null && job.Wipe)
             {
-                goal = job.At.position - job.At.forward * BodyPose.WipeOffM + job.At.right * BodyPose.WipeSide(job.U, job.V) - pos;
+                goal = job.At.position - job.At.forward * BodyPose.WipeOff(job.V) + job.At.right * BodyPose.WipeSide(job.U, job.V) - pos;
                 goal.y = 0;
                 goal = Vector3.ClampMagnitude(goal, StepInMaxM);
                 if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;

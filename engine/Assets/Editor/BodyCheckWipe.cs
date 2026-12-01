@@ -17,7 +17,7 @@ namespace Haunted.Editor
             w.Wipe = true;
             w.Pressed = pressed;
             w.Pane = Vector3.back;
-            w.At = new Vector3(u - BodyPose.WipeSide(u, v), GlassUp + v, BodyPose.WipeOffM);
+            w.At = new Vector3(u - BodyPose.WipeSide(u, v), GlassUp + v, BodyPose.WipeOff(v));
             return w;
         }
 
