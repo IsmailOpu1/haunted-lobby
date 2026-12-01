@@ -37,6 +37,8 @@ namespace Haunted.Game
         public FoggedGlass(Transform glass, Mesh plane)
         {
             Glass = glass;
+            // Left out of the reflection's own picture (MirrorSelf).
+            glass.gameObject.layer = HauntedHeld.LabelLayer;
             cols = HandsConfig.I("wipe", "fineCols");
             rows = HandsConfig.I("wipe", "fineRows");
             w = (float)HandsConfig.N("wipe", "widthM");
@@ -69,6 +71,7 @@ namespace Haunted.Game
             {
                 var d = Sphere(glass, DropR, water);
                 d.name = "Drop";
+                d.layer = HauntedHeld.LabelLayer;
                 d.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 d.SetActive(false);
                 drops[i] = new Drop { At = d.transform };
@@ -79,6 +82,7 @@ namespace Haunted.Game
         MeshRenderer Piece(string name, Mesh plane, Material mat, float z)
         {
             var go = new GameObject(name);
+            go.layer = HauntedHeld.LabelLayer;
             go.transform.SetParent(Glass, false);
             go.transform.localPosition = new Vector3(0, 0, z);
             go.AddComponent<MeshFilter>().sharedMesh = plane;

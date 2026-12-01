@@ -17,10 +17,10 @@ namespace Haunted.Game
         /// <summary>Your body is drawn only for this camera: the main one leaves this layer out, as it does the studio.</summary>
         const int Layer = HauntedHeld.StudioLayer;
         const int HighTall = 900, LowTall = 450;
-        const float FarM = 9, BehindM = 0.03f, StandM = 0.56f, SideShare = 0.45f, HeightM = 1.8f;
+        const float FarM = 9, OffGlassM = 0.002f, StandM = 0.56f, SideShare = 0.45f, HeightM = 1.8f;
         /// <summary>Your torch, come back off the glass onto you.</summary>
         const float BackLight = 1.5f, BackRangeM = 3, BackAngle = 95, AwayLight = 0.16f;
-        const float UnderLight = 0.35f, LungeBack = 0.3f, LungeM = 0.13f, LungeLeanDeg = 36, FaceUpM = 0.09f, FacePerSec = 26, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f, PalmSide = -0.19f;
+        const float UnderLight = 0.35f, LungeBack = 0.3f, LungeHeadM = 0.2f, FaceLight = 0.16f, LungeLeanDeg = 36, FaceUpM = 0.09f, FacePerSec = 26, TiltDeg = 24, ChinDeg = 13, DarkSec = 0.35f, ShakeRad = 0.03f, TapAt = 0.55f, PalmSide = -0.19f;
         /// <summary>The camera that takes the reflection: the picture's last touches are the main view's to make (HauntedPost, HauntedAO).</summary>
         public static Camera Taking;
 
@@ -37,7 +37,7 @@ namespace Haunted.Game
         float side, t = -1, dark;
         bool posed, tapped, stung;
         BodyPose.Wanted wanted, frozen;
-        float frozenSide, headUp, lunging;
+        float frozenSide, headUp, headOut, lunging;
 
         /// <summary>It goes wrong now.</summary>
         public bool Wrong { get { return t >= 0; } }
@@ -82,7 +82,7 @@ namespace Haunted.Game
             cam.useOcclusionCulling = false;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
-            cam.cullingMask = HauntedHeld.WorldMask | 1 << Layer;
+            cam.cullingMask = HauntedHeld.WorldMask & ~(1 << HauntedHeld.LabelLayer) | 1 << Layer;
             cam.gameObject.AddComponent<UniversalAdditionalCameraData>().renderShadows = false;
             Taking = cam;
             back = MakeLight(LightType.Spot, BackRangeM);
@@ -154,7 +154,7 @@ namespace Haunted.Game
             };
             float shift = 0, up = 0;
             if (Wrong) Wrongly(eye, dt, ref shift, ref up);
-            else headUp = 0;
+            else headUp = headOut = 0;
             var root = body.Root.transform;
             root.SetPositionAndRotation(glass.position + front * (StandM - shift) + glass.right * (Wrong ? frozenSide : side), Quaternion.LookRotation(-front));
             root.position = new Vector3(root.position.x, floorY + up, root.position.z);
@@ -163,8 +163,8 @@ namespace Haunted.Game
             float away = Mathf.Max(0.12f, Vector3.Dot(eye - glass.position, front));
             cam.transform.SetPositionAndRotation(eye - front * (2 * away), Quaternion.LookRotation(front));
             var c = Quaternion.Inverse(cam.transform.rotation) * (glass.position - cam.transform.position);
-            // What lies on the glass is left out: it would cover everything.
-            float near = away + BehindM, k = near / away;
+            // The glass and what lies on it are on a layer this camera does not draw; what stands before it is all here, up to the glass.
+            float near = away - OffGlassM, k = near / away;
             cam.nearClipPlane = near;
             cam.farClipPlane = away + FarM;
             cam.projectionMatrix = Matrix4x4.Frustum((c.x - w / 2) * k, (c.x + w / 2) * k, (c.y - h / 2) * k, (c.y + h / 2) * k, near, away + FarM);
@@ -173,7 +173,7 @@ namespace Haunted.Game
             fog.Mirror.enabled = true;
             back.transform.SetPositionAndRotation(glass.position - front * 0.25f + Vector3.up * 0.05f, Quaternion.LookRotation(front + Vector3.down * 0.05f));
             back.intensity = Mathf.Lerp(AwayLight, BackLight, lit) * (1 - dark) * (Wrong ? Mathf.Lerp(0.7f, LungeBack, lunging) : 1);
-            under.transform.position = root.position + Vector3.up * 1.18f + root.forward * 0.42f;
+            under.transform.position = head != null ? head.position - Vector3.up * 0.3f + root.forward * 0.2f : root.position + Vector3.up * 1.2f + root.forward * 0.2f;
         }
 
         /// <summary>The three parts: still, the palm, the lunge.</summary>
@@ -208,18 +208,19 @@ namespace Haunted.Game
                 Lunged();
                 Debug.Log("The reflection comes at you");
             }
-            shift += LungeM * fast;
             // Its face comes to yours, however tall it is.
             if (head != null)
             {
                 float k = 1 - Mathf.Exp(-FacePerSec * dt);
+                headOut += (Vector3.Dot(head.position - glass.position, -glass.forward) - LungeHeadM) * k;
                 headUp += (eye.y - head.position.y - FaceUpM) * k;
                 frozenSide += Vector3.Dot(eye - head.position, glass.right) * k;
             }
+            shift += Mathf.Max(0, headOut);
             up = headUp;
             wanted.LeanDeg = LungeLeanDeg * fast;
             lunging = fast;
-            under.intensity = UnderLight * (Options.Photosensitive ? 0.6f : 1);
+            under.intensity = FaceLight * (Options.Photosensitive ? 0.6f : 1);
             if (l < 1) return;
             t = -1;
             under.intensity = 0;
