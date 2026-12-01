@@ -126,6 +126,11 @@ crack(0.04, -0.03, 2.5, 0.035, 0.00032)
 crack(0.012, -0.062, 1.2, 0.03, 0.0003)
 
 
+# Kept dark: the torch at arm's length blows out anything paler.
+DIM = 0.42
+face *= DIM
+
+
 def image(name, rgb):
     h, w = rgb.shape[:2]
     im = bpy.data.images.new(name, w, h)
@@ -141,18 +146,18 @@ def image(name, rgb):
 FACE = mat("doll_face", (1, 1, 1), 0.42, image("doll_face", face))
 cloth = np.ones((512, 512, 3)) * np.array([0.30, 0.275, 0.225])
 g = smooth_noise(512, 6) * 0.6 + smooth_noise(512, 31) * 0.4
-cloth *= (0.5 + 0.75 * g)[..., None]
+cloth *= DIM * (0.5 + 0.75 * g)[..., None]
 yy, xx = np.mgrid[0:512, 0:512]
 cloth *= (0.95 + 0.05 * np.sign(np.sin(xx * 1.6) * np.sin(yy * 1.6)))[..., None]
 DRESS = mat("doll_dress", (1, 1, 1), 0.93, image("doll_dress", cloth))
-PORCELAIN = mat("doll_porcelain", (0.50, 0.465, 0.41), 0.36)
+PORCELAIN = mat("doll_porcelain", (0.21, 0.195, 0.172), 0.36)
 HAIR = mat("doll_hair", (0.035, 0.018, 0.010), 0.62)
-LACE = mat("doll_lace", (0.40, 0.37, 0.31), 0.9)
+LACE = mat("doll_lace", (0.168, 0.155, 0.13), 0.9)
 RIBBON = mat("doll_ribbon", (0.16, 0.018, 0.022), 0.6)
 BLACK = mat("doll_boots", (0.012, 0.010, 0.010), 0.4)
-SKIN = mat("doll_lid", (0.40, 0.335, 0.29), 0.4)
+SKIN = mat("doll_lid", (0.168, 0.141, 0.122), 0.4)
 INSIDE = mat("doll_inside", (0.008, 0.006, 0.005), 1.0)
-WHITE = mat("doll_eye", (0.47, 0.45, 0.40), 0.12)
+WHITE = mat("doll_eye", (0.235, 0.225, 0.2), 0.12)
 IRIS = mat("doll_iris", (0.10, 0.16, 0.21), 0.1)
 PUPIL = mat("doll_pupil", (0.004, 0.004, 0.005), 0.08)
 
