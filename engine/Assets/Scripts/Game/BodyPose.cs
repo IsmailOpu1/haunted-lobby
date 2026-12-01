@@ -516,7 +516,7 @@ namespace Haunted.Game
                 // At work it is pointed at the work, not along the look: the hand is far below the eyes.
                 var to = Quaternion.Inverse(face) * (at - TorchAt.position);
                 float flat = new Vector2(to.x, to.z).magnitude, share = Ease(work) * Ease(aim) * (to.z > 0.1f ? 1 : 0);
-                float workPitch = Mathf.Clamp(Mathf.Atan2(to.y, flat) * Mathf.Rad2Deg, -TorchDownMax, TorchWorkUp);
+                float workPitch = Mathf.Clamp(Mathf.Atan2(to.y, flat) * Mathf.Rad2Deg, -TorchDownMax - 2, TorchWorkUp);
                 float workTurn = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -TorchTurnMax, TorchTurnMax);
                 float follow = dt > 0 ? 1 - Mathf.Exp(-6 * dt) : 1;
                 torchPitch = share > 0 ? Mathf.Lerp(torchPitch, workPitch, torchKnown ? follow : 1) : 0;
