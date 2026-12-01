@@ -341,7 +341,7 @@ Each step ends with tests passing, a commit, and a build for the owner to play.
 | **2** | Practice room and rating card | the owner can start it alone |
 | **3** | **One task to full quality: T3, the letter with the lighter** | **the owner rates it 4 or 5 before any other task is built.** Rated 4, 2026-12-01 |
 | **4** | Creaks, friends' steps, the doll (small, quick wins) | the owner plays it. **Done 2026-12-01: the owner on the doll and the friend's steps: "Yes, both good"** |
-| **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated. T10 rated "4 or better", 2026-12-01; T4 under way |
+| **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated. T10 rated "4 or better", 2026-12-01; T4 built, waiting for its rating |
 | **6** | Rain and storm; then pictures, bed, shadow | the owner plays each; smooth on Low |
 | **7** | The new, one at a time: E1, E4, N7, W6, N3, W2, W5, W7 | each rated |
 | **8** | Full nights with bots, then friends: times, balance; old tasks removed | a whole night with only approved tasks |
