@@ -288,6 +288,7 @@ made on the right hand and mirrored, and the first-person hand sits where the sc
 - Left: the relic is still a plain block (older item, the ancient relics); B3 comes with T5 and T14; the Low copy of the mechanic keeps its trouser top; in the game the flinch was seen at a flash, the hunt and the slammed door (same movement) only in the body checker.
 - Taking from a table and from high up was seen only in the checker's pictures; the game's try-it copy shows the floor. Two limits are loosened for one character each: the photographer's forearm out to the side (18 instead of 12 degrees: a broad body) and the priest's raised camera (5 degrees more).
 - 8 players in the Library: about 75 frames a second, as before M2.
+- Every movement was recorded from the game and measured on the real meshes in Blender, High and Low (`tools/art/blender/check_movements.py`, 2026-12-01). Before: about 150 places deeper than 10 mm, up to 57. Arms now keep out of the body and the thighs (`BodyShape.cs`). After, on High: 65 places, up to 37 mm, all forearms by the elbow against the side or a thigh; about ten were looked at and look natural. On Low 30, some of them hands; the nurse's 60 mm reading and the detective's hand show nothing wrong in the picture (the Low meshes are open there). Left: the hand starts fast (about 6 cm in a thirtieth of a second) when taking a relic from the floor (priest, journalist, caretaker).
 
 The tasks that stay old until their rework get a plain reach toward the station, so no one ever stands with
 idle arms.
