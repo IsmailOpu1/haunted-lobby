@@ -115,14 +115,14 @@ namespace Haunted.Game
         /// <summary>How far the palm is on its pane: 0 not up there at all or off it, 1 on it.</summary>
         public float OnPane { get { return wipe >= 1 ? Ease(press) : 0; } }
         float wipe, press, heel;
-        const float HandM = 0.045f, HeelPerSec = 12;
+        const float HandM = 0.056f, HeelPerSec = 12;
         Vector3 pane = Vector3.forward;
         const float WipeSec = 0.75f, PressSec = 0.16f, PalmOffM = 0.06f, PressFrom = 0.9f, PaneClearM = 0.06f, AlongPane = 0.66f, WipeElbowEase = 70, WipeElbowOut = 88, WipeLowM = 0.06f, WipeLowLeanDeg = 190, WipeLeanDeg = 36, PalmOnM = 0.012f, WipeInDeg = 30, WipeTurnDeg = 70;
         /// <summary>How far the palm is turned on the pane: 0 fingers up, more than 0 toward the other hand (degrees).</summary>
         public float PalmTurn { get; private set; }
         /// <summary>How near the glass they stand to wipe it, and how far along it from its middle (metres): along with the hand, and
         /// low on it more to the hand's own side, so that the forearm comes along the glass and not straight at it.</summary>
-        public const float WipeOffM = 0.42f;
+        public const float WipeOffM = 0.43f;
         public static float WipeSide(float u, float v) { return u * 0.95f - Mathf.Lerp(0.21f, -0.12f, Mathf.InverseLerp(-0.3f, 0.3f, v)); }
         static float WipeTurn(float roll) { return WipeInDeg + WipeTurnDeg * Mathf.Sin(roll * Mathf.Deg2Rad); }
         public bool HoldsTorch { get { return gripRight > 0.01f; } }
@@ -567,7 +567,7 @@ namespace Haunted.Game
                 float down = Ease(Mathf.InverseLerp(0, -TorchDownMax, lit));
                 var upper = new Vector3(Mathf.Lerp(0.22f, 0.5f, down) + aside + StartAside * jump, -0.95f, Mathf.Lerp(Mathf.Lerp(0, -0.16f, Mathf.InverseLerp(0, 50, lit)), 0.42f, down));
                 // At work the elbow goes back: the hand must be well behind what it lights.
-                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * 0.3f, -0.95f, -0.55f), share);
+                upper = Vector3.Lerp(upper, new Vector3(0.3f + aside * 0.3f, -0.95f, -0.55f - 0.35f * wiping), share);
                 var wrist = upper.normalized * right.UpperLen + new Vector3(Mathf.Lerp(-0.1f, 0.16f, down) + WorkAside * share + aside * Mathf.Lerp(0.5f, 0.1f, share), Mathf.Sin(slant), Mathf.Cos(slant)).normalized * right.ForeLen;
                 wrist = right.Upper.position + face * wrist;
                 var s = Best(right, (float roll, out Vector3 p, out Quaternion h) =>

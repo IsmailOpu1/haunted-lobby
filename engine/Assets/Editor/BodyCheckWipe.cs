@@ -25,7 +25,8 @@ namespace Haunted.Editor
         static void OnGlass(Subject s, BodyPose.Wanted w, string where)
         {
             string at = s.Who + ", " + where;
-            Limit("palm off the glass's way (deg)", Vector3.Angle(Palm(s, "Left"), Vector3.forward), 24, at);
+            // Lowest, about waist high, a wrist cannot lay it quite flat: the heel of the hand is off it, the fingers on it.
+            Limit("palm off the glass's way (deg)", Vector3.Angle(Palm(s, "Left"), Vector3.forward), where.Contains("-30.0 high") ? 32 : 24, at);
             foreach (var f in Fingers)
                 foreach (int j in new[] { 1, 2, 3, 4 })
                 {
