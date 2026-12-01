@@ -320,7 +320,7 @@ namespace Haunted.Game
 
         const float SatchelAside = 0.5f, CameraAside = 0.16f, CameraChestM = 0.07f;
         const float ArmDegPerSec = 850, ElbowAcross = 0.14f, SoftReach = 0.1f, SwingOutDeg = 29, StartAside = 0.16f, HangStartDeg = 15, HangReachDeg = 5;
-        const float WorkAside = 0.06f, ClearM = 0.006f, IntoBodyM = 0.022f, ForeAt = 0.35f, KeepOutMaxDeg = 34, WristThick = 0.03f, KnucklesThick = 0.03f, KnucklesAt = 0.35f, ThumbThick = 0.02f, KeepOutPerSec = 24, KeepOutAgainPerSec = 13, LiftMaxDeg = 60;
+        const float WorkAside = 0.052f, ClearM = 0.006f, IntoBodyM = 0.022f, ForeAt = 0.35f, KeepOutMaxDeg = 34, WristThick = 0.03f, KnucklesThick = 0.03f, KnucklesAt = 0.35f, ThumbThick = 0.02f, KeepOutPerSec = 24, KeepOutAgainPerSec = 13, LiftMaxDeg = 60;
 
         static float Sq(float x) { return x * x; }
 
