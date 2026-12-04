@@ -2017,6 +2017,39 @@
         "x": 1.2,
         "z": 11,
         "heightM": 0.88
+      },
+      "trial": {
+        "errand": {
+          "item": "windingKey",
+          "missing": "You need the clock's winding key.",
+          "places": [
+            {
+              "x": -12.6,
+              "z": 15.5,
+              "heightM": 1.1
+            },
+            {
+              "x": -19,
+              "z": -3.3,
+              "heightM": 0.78
+            },
+            {
+              "x": 18.2,
+              "z": 15.9,
+              "heightM": 0.75
+            },
+            {
+              "x": 11.8,
+              "z": 1.6,
+              "heightM": 0.9
+            },
+            {
+              "x": 15.6,
+              "z": -11.4,
+              "heightM": 0.76
+            }
+          ]
+        }
       }
     },
     {
@@ -2080,7 +2113,8 @@
       "x": -22.55,
       "z": -13,
       "visible": false,
-      "noisy": true
+      "noisy": true,
+      "trial": {}
     },
     {
       "id": "task-roses",

@@ -27,11 +27,20 @@ namespace Haunted.Sim
         {
             this.play = play;
             Clock = new ClockLogic(play, target);
+            // No stopped hand lies over the key's hole: it stops a little later instead.
+            for (int i = 0; i < 24 && InTheWay(Clock.Minutes); i++) Clock.Minutes = (Clock.Minutes + N("stopShiftMin")) % 720;
             pace = new Pace(N("maxKeyDegPerSec"));
             Now = Step.Open;
         }
 
         static double N(string key) { return HandsConfig.N("windClock", key); }
+
+        /// <summary>A hand at this time lies over the winding hole at three o'clock, in the key's way.</summary>
+        public static bool InTheWay(double minutes)
+        {
+            Func<double, bool> near = deg => Math.Abs(((deg - 90) % 360 + 540) % 360 - 180) < N("keyClearDeg");
+            return near(minutes % 60 * 6) || near(minutes / 720 * 360);
+        }
 
         /// <summary>How far round it is wound at most (degrees).</summary>
         public static double Full { get { return N("turns") * 360; } }

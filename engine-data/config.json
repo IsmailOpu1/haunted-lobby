@@ -124,6 +124,9 @@
   "items": {
     "lighter": {
       "name": "Brass lighter"
+    },
+    "windingKey": {
+      "name": "Winding key"
     }
   },
   "tasks": {
@@ -185,6 +188,17 @@
         "toleranceMin": 2,
         "settleSec": 0.6,
         "tickMin": 5
+      },
+      "windClock": {
+        "turns": 1.5,
+        "keyDegPerPx": 0.5,
+        "maxKeyDegPerSec": 240,
+        "twistDeg": 90,
+        "regripSec": 0.3,
+        "doorSec": 0.8,
+        "fitSec": 0.5,
+        "bagSec": 0.6,
+        "lookHz": 10
       },
       "boiler": {
         "degPerPx": 0.3,
@@ -301,7 +315,9 @@
         "noteShowSec": 0.35,
         "ringSec": 0.3,
         "listenPauseSec": 0.8,
-        "wrongPauseSec": 1.2
+        "wrongPauseSec": 1.2,
+        "lookHz": 10,
+        "countMax": 9999
       },
       "sheets": {
         "folds": 3,
