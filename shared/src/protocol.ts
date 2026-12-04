@@ -203,14 +203,17 @@ export interface PianoLook {
 /** by: who works on it now, or "". */
 /**
  * The clock's. door: how far the hood's door is open (0 shut, 1 open). fitted: their key is in the winding hole; grip:
- * their fingers are on it (not letting go to take it again). turn: the key's turn, degrees clockwise. minutes: the
- * time its hands show, minutes past twelve (0 to 720).
+ * their fingers are on it (not letting go to take it again). turn: the key's turn, degrees clockwise. wound: how much
+ * of the winding is done (0 to 1). setting: their finger is on the minute hand. minutes: the time its hands show,
+ * minutes past twelve (0 to 720).
  */
 export interface ClockLook {
   door: number;
   fitted: boolean;
   grip: boolean;
   turn: number;
+  wound: number;
+  setting: boolean;
   minutes: number;
 }
 

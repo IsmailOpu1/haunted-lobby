@@ -121,11 +121,12 @@ export const config = {
       // drag to turn the minute hand (degPerPx, at most maxDegPerSec); it ticks every tickMin. Let go
       // within toleranceMin of the time and after settleSec it starts.
       clock: { degPerPx: 0.6, maxDegPerSec: 300, toleranceMin: 2, settleSec: 0.6, tickMin: 5 },
-      // The new clock, being tried (GDD 26.18): the same puzzle, the hands moved by winding the key you fetched.
-      // One whole turn of the key moves the hands keyMinPerTurn minutes (the clock's numbers above, in the minute
-      // hand's degrees, stay the mouse's). The fingers twist it twistDeg at most, then take regripSec to let go and
-      // take it again. The door takes doorSec to open or shut and the key fitSec to go in or come out.
-      windClock: { keyMinPerTurn: 120, twistDeg: 90, regripSec: 0.3, doorSec: 0.8, fitSec: 0.6, lookHz: 10 },
+      // The new clock, being tried (GDD 26.18): the same puzzle, but run down: wound first with the key you fetched,
+      // then set with a fingertip on the minute hand (the clock's numbers above). The key winds one way only, `turns`
+      // times round, keyDegPerPx a pixel of the mouse, at most maxKeyDegPerSec. The fingers twist it twistDeg at most, then take
+      // regripSec to let go and take it again. The door takes doorSec to open or shut, the key fitSec to go in or out
+      // and bagSec to come from the bag or go back to it.
+      windClock: { turns: 1.5, keyDegPerPx: 0.5, maxKeyDegPerSec: 240, twistDeg: 90, regripSec: 0.3, doorSec: 0.8, fitSec: 0.5, bagSec: 0.6, lookHz: 10 },
       // Turn the heavy valve wheel (at most maxDegPerSec) to bring the gauge's needle into the safe
       // band and keep it there holdSec. Each wheel position gives a steady pressure (fully open lowers
       // it by dropFullOpen); the needle follows with a lag and draughts wobble it.

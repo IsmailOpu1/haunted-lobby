@@ -556,7 +556,7 @@ describe("a task being tried (GDD 26.18)", () => {
     await leave();
   }, 20000);
 
-  it("friends nearby see the door, the key and the hands; what is nonsense counts as nothing; stepping away leaves the door and the time", async () => {
+  it("friends nearby see the door, the key, the winding and the hands; what is nonsense counts as nothing; stepping away leaves the door and the time", async () => {
     const { seats, server, sim, put, press, leave } = await night(2, { trialTasks: true, task: clock.id });
     const [a, b] = seats as [Seat, Seat];
     for (const s of seats) server.items.find((i: any) => !i.owner).owner = s.id;
@@ -566,21 +566,21 @@ describe("a task being tried (GDD 26.18)", () => {
     put(b, { x: clock.x + 1.5, z: clock.z - 1.5 });
     press(a);
     await waitFor(() => a.opened.length === 1);
-    const good = { door: 1, fitted: true, grip: true, turn: 45, minutes: 395 };
+    const good = { door: 1, fitted: true, grip: true, turn: 45, wound: 0.5, setting: false, minutes: 395 };
     a.room.send("taskLook", { ...good, key: 3, lit: true });
     await waitFor(() => looks.length === 1);
     expect(looks[0]).toEqual({ stationId: clock.id, by: a.id, ...good });
-    a.room.send("taskLook", { door: 9, fitted: "yes", grip: 1, turn: -90, minutes: 1500 });
+    a.room.send("taskLook", { door: 9, fitted: "yes", grip: 1, turn: -90, wound: 7, setting: 1, minutes: 1500 });
     await waitFor(() => looks[0]?.door === 1 && looks[0]?.fitted === false);
-    expect(looks[0]).toEqual({ stationId: clock.id, by: a.id, door: 1, fitted: false, grip: false, turn: 270, minutes: 60 });
-    a.room.send("taskLook", { door: NaN, fitted: true, grip: true, turn: "x", minutes: Infinity });
+    expect(looks[0]).toEqual({ stationId: clock.id, by: a.id, door: 1, fitted: false, grip: false, turn: 270, wound: 1, setting: false, minutes: 60 });
+    a.room.send("taskLook", { door: NaN, fitted: true, grip: true, turn: "x", wound: -1, setting: true, minutes: Infinity });
     await waitFor(() => looks[0]?.fitted === true);
-    expect(looks[0]).toEqual({ stationId: clock.id, by: a.id, door: 0, fitted: true, grip: true, turn: 0, minutes: 0 });
+    expect(looks[0]).toEqual({ stationId: clock.id, by: a.id, door: 0, fitted: true, grip: true, turn: 0, wound: 0, setting: true, minutes: 0 });
     a.room.send("taskLook", good);
     await waitFor(() => looks[0]?.minutes === 395);
     a.room.send("taskCancel");
     await waitFor(() => looks[0]?.by === "");
-    expect(looks[0]).toEqual({ stationId: clock.id, by: "", ...good, fitted: false, grip: false });
+    expect(looks[0]).toEqual({ stationId: clock.id, by: "", ...good, fitted: false, grip: false, setting: false });
     press(a);
     await waitFor(() => a.opened.length === 2);
     sim(a).task.elapsed = config.tasks.serverMinSec + 1;
@@ -597,7 +597,7 @@ describe("a task being tried (GDD 26.18)", () => {
     press(a);
     await waitFor(() => a.opened.length === 1);
     expect(a.opened[0]).toEqual({ stationId: clock.id, minigame: "clock", title: clock.name });
-    a.room.send("taskLook", { door: 1, fitted: true, grip: true, turn: 10, minutes: 10 });
+    a.room.send("taskLook", { door: 1, fitted: true, grip: true, turn: 10, wound: 0.2, setting: false, minutes: 10 });
     await pause(100);
     expect(server.taskLooks.size).toBe(0);
     await leave();
@@ -617,7 +617,7 @@ describe("a task being tried (GDD 26.18)", () => {
       const note = () => shots.push(looks.map((l) => ({ ...l, by: l.by === a.id ? "them" : l.by })));
       press(a);
       await waitFor(() => a.opened.length === 1);
-      a.room.send("taskLook", { door: 0.6, fitted: true, grip: false, turn: 80, minutes: 200 });
+      a.room.send("taskLook", { door: 0.6, fitted: true, grip: false, turn: 80, wound: 0.3, setting: false, minutes: 200 });
       await waitFor(() => looks.length === 1);
       note();
       a.room.send("taskCancel");
