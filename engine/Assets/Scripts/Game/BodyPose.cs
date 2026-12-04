@@ -450,6 +450,7 @@ namespace Haunted.Game
         /// <summary>The key's way from the shoulder over the arm's length, while playing.</summary>
         public float KeyOverArm { get { return keyOverArm; } }
         float keyOverArm;
+        public string Probe = "";
 
         /// <summary>Of the lean over the keys, this much is at the hips.</summary>
         const float HipShare = 0.8f;
@@ -567,6 +568,7 @@ namespace Haunted.Game
             // At the keys: bent over just until the key is as far from the shoulder as on the character posed in
             // Blender (pose_piano.py prints it), the lean going on from where it is, so it settles there.
             keyOverArm = (at - left.Upper.position).magnitude / left.Reach;
+            Probe = "d " + (at - left.Upper.position).magnitude.ToString("0.000") + " reach " + left.Reach.ToString("0.000") + " nowArm " + ((left.Fore.position - left.Upper.position).magnitude + (left.Hand.position - left.Fore.position).magnitude).ToString("0.000") + " at " + at.ToString("F3") + " sh " + left.Upper.position.ToString("F3") + " wrist " + left.Hand.position.ToString("F3") + " " + left.Upper.name;
             if (keys && wipe > 0) wantLean = Mathf.Clamp(lean + (keyOverArm - PlayReach) * left.Reach * PlayLeanGain, 0, PlayLeanDeg) * busy;
             if (w.LeanDeg > 0) { wantLean = Mathf.Max(wantLean, w.LeanDeg); lean = Mathf.Max(lean, w.LeanDeg); }
             // Low on the pane they bend to it.
