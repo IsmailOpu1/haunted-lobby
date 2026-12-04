@@ -331,7 +331,7 @@ namespace Haunted.Game
             var step = (WindClockLogic.Step)(-1);
             int n = 0, inStep = 0;
             double since = 0;
-            System.Action shoot = () => { Debug.Log("Hands test: clock " + n.ToString("00") + " " + t.Seen); Shot(ShotDir + "/clock-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + ".png"); };
+            System.Action shoot = () => { Debug.Log("Hands test: clock " + n.ToString("00") + " " + l.Now); Shot(ShotDir + "/clock-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + ".png"); };
             bool leave = Environment.CommandLine.Contains("-clockLeave");
             while (!t.Done)
             {

@@ -143,13 +143,10 @@ namespace Haunted.Game
             fore.localPosition = pivot + (fore.localPosition - pivot) * ForearmLong;
         }
 
-        /// <summary>The forearm comes from this elbow (the world), as far as a wrist bends; the hand stays as it lies.</summary>
         /// <summary>Grips whose wrist is Blender's in your own view (made with the forearm where it should come from).</summary>
         static readonly HashSet<string> OwnWrist = new HashSet<string> { BodyPose.WindingKey, BodyPose.Point };
 
-        /// <summary>Test only: at the last Forearm, the way the grip made the forearm and the way it was wanted (the world).</summary>
-        public Vector3 MadeWay, WantedWay;
-
+        /// <summary>The forearm comes from this elbow (the world), as far as a wrist bends; the hand stays as it lies.</summary>
         public void Forearm(Vector3 elbow)
         {
             if (fore == null || wrist == null) return;
@@ -165,8 +162,6 @@ namespace Haunted.Game
             var now = fore.localPosition - pivot;
             var want = space.InverseTransformPoint(elbow) - pivot;
             var turn = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(now, want), WristMaxDeg);
-            MadeWay = space.TransformDirection(now).normalized;
-            WantedWay = space.TransformDirection(want).normalized;
             fore.localRotation = turn * fore.localRotation;
             fore.localPosition = pivot + turn * now;
             wrist.localRotation = Quaternion.Inverse(fore.localRotation) * hand;

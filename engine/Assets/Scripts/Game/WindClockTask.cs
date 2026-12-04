@@ -38,8 +38,6 @@ namespace Haunted.Game
         /// <summary>Letting go of the key: the fingers come this far off it.</summary>
         const float RegripOffM = 0.018f;
 
-        /// <summary>Test only: the hand's roll and its forearm's way, made and wanted, in the clock's axes (x right, y up, z into it).</summary>
-        public string Seen = "";
         public readonly ClockModel model;
         public readonly WindClockLogic logic;
         readonly WindingClock clock;
@@ -329,9 +327,6 @@ namespace Haunted.Game
                 var arm = pointing ? PointArm : PinchArm;
                 var elbow = at + (onKey ? KeyTurn(0) : turn) * arm * ArmM;
                 hand.Forearm(Tool.TransformPoint(eye.InverseTransformPoint(elbow)));
-                var r = clock.Root;
-                System.Func<Vector3, string> local = v => { var l = r.InverseTransformDirection(v.normalized); return "(" + l.x.ToString("0.00") + " " + l.y.ToString("0.00") + " " + l.z.ToString("0.00") + ")"; };
-                Seen = logic.Now + " roll " + (KeyStartDeg + (float)logic.Twist).ToString("0") + " made " + local(turn * arm) + " wanted " + local(elbow - at) + " rig made " + local(eye.TransformDirection(Tool.InverseTransformDirection(hand.MadeWay))) + " rig wanted " + local(eye.TransformDirection(Tool.InverseTransformDirection(hand.WantedWay)));
             }
         }
 
