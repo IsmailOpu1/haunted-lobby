@@ -2358,8 +2358,8 @@ namespace Haunted.Game
                     // The new clock's door and key, set as a test wants them: {"door":0.5,"key":1,"turn":30}.
                     else if (nightSends[i].Value[0] == "_clock")
                     {
-                        foreach (var t in night.Tasks)
-                            if (stations.Hands(t.StationId) is ClockModel c)
+                        foreach (var task in night.Tasks)
+                            if (stations.Hands(task.StationId) is ClockModel c)
                             {
                                 var w = c.Fancy();
                                 w.SetDoor((float)Json.Num(body, "door"));
