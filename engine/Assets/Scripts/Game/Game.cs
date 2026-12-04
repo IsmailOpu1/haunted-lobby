@@ -2364,6 +2364,10 @@ namespace Haunted.Game
                                 var w = c.Fancy();
                                 w.SetDoor((float)Json.Num(body, "door"));
                                 w.SetKey(body.ContainsKey("key"), body.ContainsKey("key") ? (float)Json.Num(body, "key") : 0, body.ContainsKey("turn") ? (float)Json.Num(body, "turn") : 0);
+                                foreach (var r in w.Root.GetComponentsInChildren<Renderer>(true))
+                                    if (r.transform.IsChildOf(w.Door) || r.transform.IsChildOf(w.Key))
+                                        Debug.Log("Clock part " + r.name + " " + r.enabled + " " + r.gameObject.activeInHierarchy + " bounds " + r.bounds.center.ToString("F3") + " size " + r.bounds.size.ToString("F3") + " layer " + r.gameObject.layer + " lightmap " + r.lightmapIndex + " mats " + string.Join(",", r.sharedMaterials.Select(m => m == null ? "null" : m.name + "/" + m.shader.name)));
+                                Debug.Log("Clock door turn " + w.Door.localEulerAngles.ToString("F1") + " eye " + me.Camera.transform.position.ToString("F3"));
                             }
                     }
                     // The bag's own keys, without a keyboard: the same calls the keys make.
