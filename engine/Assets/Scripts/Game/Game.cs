@@ -2037,6 +2037,7 @@ namespace Haunted.Game
                 if (stations.Hands(l.StationId) is MirrorModel mirror) { ShowMirrorLook(l, mirror, near, work); continue; }
                 if (stations.Hands(l.StationId) is PianoModel piano) { ShowPianoLook(l, piano, near, work); continue; }
                 if (stations.Hands(l.StationId) is ClockModel clockModel) { ShowClockLook(l, clockModel, near, work); continue; }
+                if (stations.Hands(l.StationId) is SwitchboardModel switchboard) { if (l.Plugs >= 0) ShowPlugLook(l, switchboard, near, work, dt); continue; }
                 var model = stations.Hands(l.StationId) as LetterModel;
                 if (model == null) continue;
                 // What you did yourself you know best.
@@ -2066,6 +2067,12 @@ namespace Haunted.Game
                 {
                     if (clockModel.Winding != null && clockModel.Kept == null) { clockModel.Winding.SetDoor(0); clockModel.Winding.SetKey(false, 0, 0); }
                     clockModel.ShowTime();
+                }
+                // A friend's switchboard with no look left: as it stands (what is home stays home).
+                if (stations.Hands(id) is SwitchboardModel switchboard && switchboard.Board != null && id != openStation)
+                {
+                    plugsShown.Remove(id);
+                    switchboard.Board.Rest(switchboard.Kept);
                 }
             }
             stations.Refresh();
@@ -2157,6 +2164,85 @@ namespace Haunted.Game
             model.SetHands(shown.z % 60 * 6, shown.z / 720 * 360);
         }
         const float ClockHeardM = 2.5f, ClockFollowPerSec = 12;
+
+        /// <summary>A friend's switchboard here between the server's words: where their plug is, and each plug's fall back into the desk.</summary>
+        class PlugShown { public double U, V, Lift, Push, Pull; public double[] Back; }
+        readonly Dictionary<string, PlugShown> plugsShown = new Dictionary<string, PlugShown>();
+
+        /// <summary>A friend at the switchboard: their notes in the clip, the plug in their hand on its cord, each cable home
+        /// with its lamp, the sparks and the calls, heard at the board; their left hand on the plug or the notes.</summary>
+        void ShowPlugLook(Night.TaskLook l, SwitchboardModel model, HashSet<string> near, Dictionary<string, RemotePlayers.Work> work, float dt)
+        {
+            // What you did yourself you know best.
+            if (l.By == "" && model.Kept != null) return;
+            near.Add(l.StationId);
+            var board = model.Fancy();
+            int cables = (int)PlugBoardLogic.N("cables");
+            var want = model.Lines ?? PlugBoardLogic.Lines("", l.StationId, cables, (int)PlugBoardLogic.N("jacks"));
+            bool first = !looksShown.TryGetValue(l.StationId, out var s);
+            if (first) looksShown[l.StationId] = s = new Night.TaskLook { Plugs = l.Plugs, Held = l.Held, Jack = l.Jack, Sparks = l.Sparks, Pulling = l.Pulling, Calls = l.Calls, Paper = l.Paper };
+            if (!plugsShown.TryGetValue(l.StationId, out var p)) plugsShown[l.StationId] = p = new PlugShown { U = l.U, V = l.V, Lift = l.Lift, Push = l.Push, Pull = l.Pull, Back = new double[cables] };
+            var at = board.Middle;
+            double dropSec = PlugBoardLogic.N("dropSec");
+            for (int i = 0; i < p.Back.Length; i++) p.Back[i] = Math.Max(0, p.Back[i] - dt);
+            if (!first)
+            {
+                // Each change heard at the board: the notes clipped, a plug taken up, touched to its jack, pushed home or let
+                // fall, a spark, the calls ringing, a cord pulled out at the end.
+                if (l.Paper >= 2 && s.Paper < 2 && l.Paper < 3) TaskSounds.PlayAt("notesClip", at, ClockHeardM, 0);
+                if (l.Held != s.Held)
+                {
+                    if (s.Held >= 0 && s.Held < cables && (l.Plugs & 1 << s.Held) == 0) { p.Back[s.Held] = dropSec; TaskSounds.PlayAt("plugDrop", at, ClockHeardM, 0); }
+                    if (l.Held >= 0) { TaskSounds.PlayAt("plugLift", at, ClockHeardM, 0); p.U = l.U; p.V = l.V; p.Lift = l.Lift; p.Push = l.Push; }
+                }
+                if (l.Jack >= 0 && s.Jack < 0) TaskSounds.PlayAt("plugTouch", at, ClockHeardM, 0);
+                for (int i = 0; i < cables; i++)
+                {
+                    bool now = (l.Plugs & 1 << i) != 0, was = (s.Plugs & 1 << i) != 0;
+                    if (now && !was) TaskSounds.PlayAt("plugIn", at, ClockHeardM, 0);
+                    if (!now && was) { p.Back[i] = dropSec; TaskSounds.PlayAt("plugOut", at, ClockHeardM, 0); }
+                }
+                if (l.Sparks > s.Sparks && l.Spark >= 0) { board.Spark(l.Spark, Options.Photosensitive); TaskSounds.PlayAt("plugSpark", at, ClockHeardM, 0); }
+                if (l.Calls && !s.Calls) TaskSounds.PlayAt("switchRing", at, ClockHeardM, 0);
+            }
+            s.Plugs = l.Plugs; s.Held = l.Held; s.Jack = l.Jack; s.Sparks = l.Sparks; s.Pulling = l.Pulling; s.Calls = l.Calls; s.Paper = l.Paper;
+            // Between looks (lookHz) the plug goes on smoothly.
+            double k = Math.Min(1, dt * ClockFollowPerSec);
+            p.U += (l.U - p.U) * k;
+            p.V += (l.V - p.V) * k;
+            p.Lift += (l.Lift - p.Lift) * k;
+            p.Push += (l.Push - p.Push) * k;
+            p.Pull = l.Pulling >= 0 ? p.Pull + (l.Pull - p.Pull) * k : 0;
+            var home = new bool[cables];
+            for (int i = 0; i < cables; i++) home[i] = (l.Plugs & 1 << i) != 0;
+            for (int i = 0; i < cables; i++)
+            {
+                Vector3? tip = null;
+                var turn = Quaternion.identity;
+                if (i == l.Held)
+                {
+                    board.Carried(i, new FacePoint(p.U, p.V), (float)p.Lift, l.Jack, (float)p.Push, out var t, out turn);
+                    tip = t;
+                }
+                float pulled = i == l.Pulling ? Mathf.Clamp01(((float)p.Pull - 0.35f) / 0.65f) : 0;
+                board.Pose(i, home[i], want[i], p.Back[i], tip, turn, pulled, dt);
+            }
+            // The lamps go dark when the calls are done; the notes are in their clip from when they are pressed in until they come out.
+            bool clearing = l.Pulling >= 0 || l.Paper >= 3;
+            float bright = l.Calls ? 0.5f + 0.5f * Mathf.Sin(Time.time * 14) : 0;
+            board.Lamps(clearing ? new bool[8] : board.Lit(home, want), bright);
+            board.Tick(dt);
+            bool notesUp = l.Paper >= 0.5 && l.Paper < 3.5;
+            board.SetNotes(notesUp, board.NotesPinch, board.BoardTurn);
+            if (l.By == "") return;
+            // Their left hand: on the notes as they clip them or take them back, on the plug they hold or pull out.
+            bool onNotes = l.Paper >= 0.5 && l.Paper < 1.5 || l.Paper >= 3 && l.Paper < 3.5;
+            int onPlug = l.Held >= 0 ? l.Held : l.Pulling >= 0 && l.Pull < 1 ? l.Pulling : -1;
+            var job = new RemotePlayers.Work { At = board.Root, Plugs = board };
+            if (onPlug >= 0 && onPlug < cables) { job.Hand = true; job.HandAt = board.Grip(onPlug); job.HandTurn = board.PlugTurn(onPlug); job.HandGrip = BodyPose.Plug; }
+            else if (onNotes) { job.Hand = true; job.HandAt = board.NotesPinch; job.HandTurn = board.BoardTurn; job.HandGrip = BodyPose.Notes; }
+            work[l.By] = job;
+        }
         readonly Dictionary<string, Vector3> clockShown = new Dictionary<string, Vector3>();
 
         /// <summary>The pianos' keys go down and come up again, but for the one you are at.</summary>
@@ -2182,6 +2268,7 @@ namespace Haunted.Game
                 if (stations.Hands(t.Id) is MirrorModel mirror && mirror.Kept != null) { mirror.Kept = null; mirror.Rest(); }
                 if (stations.Hands(t.Id) is PianoModel piano) { piano.Kept = null; piano.Presses = piano.Wrongs = piano.Notes = 0; }
                 if (stations.Hands(t.Id) is ClockModel clock && clock.Kept != null) { clock.Kept = null; if (clock.Winding != null) { clock.Winding.SetDoor(0); clock.Winding.SetKey(false, 0, 0); } clock.ShowTime(); }
+                if (stations.Hands(t.Id) is SwitchboardModel switchboard) { switchboard.Kept = null; if (switchboard.Board != null) switchboard.Board.Rest(null); }
                 var model = stations.Hands(t.Id) as LetterModel;
                 if (model == null || model.Kept == null) continue;
                 model.Kept = null;
@@ -2192,7 +2279,7 @@ namespace Haunted.Game
 
         void UpdateHands(float dt)
         {
-            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : "lighter", "lookHz")))
+            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : hands.Shown.ContainsKey("plugs") ? "plugBoard" : "lighter", "lookHz")))
             {
                 beatsSent = hands.Task.Beats;
                 lookSentAt = Time.realtimeSinceStartupAsDouble;
@@ -2291,6 +2378,7 @@ namespace Haunted.Game
                 if (t.Trial && stations.Hands(t.StationId) is MirrorModel mirror) mirror.Fancy();
                 if (t.Trial && stations.Hands(t.StationId) is PianoModel piano) piano.Fancy();
                 if (t.Trial && stations.Hands(t.StationId) is ClockModel clock) clock.Fancy();
+                if (t.Trial && stations.Hands(t.StationId) is SwitchboardModel switchboard && switchboard.Board == null) { switchboard.Fancy(); switchboard.Board?.Rest(switchboard.Kept); }
             }
             var relics = Json.Obj(config, "relics");
             var search = Json.Obj(relics, "search");

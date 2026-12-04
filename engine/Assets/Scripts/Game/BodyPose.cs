@@ -122,6 +122,8 @@ namespace Haunted.Game
         public const string Point = "point";
         /// <summary>And of the clock's winding key, or the clock door's edge: pinched between finger and thumb.</summary>
         public const string WindingKey = "windingKey";
+        /// <summary>The switchboard's cord plug and the operator's notes (GDD 26.18).</summary>
+        public const string Plug = "plug", Notes = "notes";
         /// <summary>Where they stand to play: right of the key their hand is at, this far out from where it is pressed, and how much they go along with the hand (metres, metres, share).</summary>
         public const float PlaySideM = 0.13f, PlayOffM = 0.46f, PlayAlong = 0.3f;
         const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.75f, SourM = 0.055f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 48, PlayLeanPerSec = 2.5f, PlayLeanNearDeg = 12, PlayTipDeg = 3, PlaySlopeDeg = 22, PlayRollDeg = 10, PlayReach = 1.27f;
@@ -218,7 +220,7 @@ namespace Haunted.Game
             FitLeft(bones, list);
             TorchAt = Place("Torch in hand", right.Hand, holds["torch"]);
             LighterAt = Place("Lighter in hand", left.Hand, holds["hold"]);
-            foreach (var kind in new List<string>(Kinds) { Glass, Keys, Point, WindingKey })
+            foreach (var kind in new List<string>(Kinds) { Glass, Keys, Point, WindingKey, Plug, Notes })
             {
                 places[kind] = LighterAt;
                 grips[kind] = holds["hold"];

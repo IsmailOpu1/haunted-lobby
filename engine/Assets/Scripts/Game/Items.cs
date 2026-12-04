@@ -34,6 +34,7 @@ namespace Haunted.Game
             else if (kind == "camera") Camera(thing, half);
             else if (kind == "lighter") new Lighter(thing.transform);
             else if (kind == "relic") Box(thing, 0xe0b24a, 0.3f, Vector3.zero, half * 2);
+            else if (kind == "operatorNotes") PlugBoard.LooseNotes(thing.transform);
             else
             {
                 Box(thing, 0xb08a3c, 0.3f, Vector3.zero, new Vector3(0.05f, 0.07f, 0.025f));
@@ -110,6 +111,8 @@ namespace Haunted.Game
         // As the browser (items.ts, relicsView.ts).
         const float JarFootM = 0.79f;
         const float SaltLineThicknessM = 0.18f;
+        /// <summary>How far the operator's notes' card (bowed a little) sits above what it lies on.</summary>
+        const float NotesUpM = 0.004f;
         const float RelicSizeM = 0.2f, RelicHeightM = 0.18f, BobM = 0.04f, BobPerSec = 2.2f, RelicGlowRangeM = 2.5f;
         // items.ts flashAt: PointLight(white, 60, flashVisibleM, decay 1.5) for 0.15 s; three's lights are π brighter than Unity's.
         const float FlashIntensity = 60 / Mathf.PI, FlashSec = 0.15f, FlashDecay = 1.5f;
@@ -145,10 +148,11 @@ namespace Haunted.Game
         /// <summary>Where a thing lies, as drawn, which way round, and how much bigger than in a hand.</summary>
         public void Lying(string kind, string id, double x, double z, double heightM, out Vector3 at, out Quaternion turn, out Vector3 scale)
         {
-            bool flat = kind == "lighter";
+            // A lighter, or the operator's notes face up, lies flat on what it was left on.
+            bool notes = kind == "operatorNotes", flat = kind == "lighter" || notes;
             turn = flat ? Quaternion.Euler(0, (float)(x * 137 + z * 71) % 360, 0) * Quaternion.Euler(90, 0, 0) : Quaternion.identity;
             scale = Vector3.one;
-            float up = flat ? Lighter.DepthM / 2 + 0.001f : Things.FloorM;
+            float up = notes ? NotesUpM : flat ? Lighter.DepthM / 2 + 0.001f : Things.FloorM;
             if (kind == "relic") { up = RelicHeightM; scale *= RelicSizeM / 2 / Grasp.Of(kind).Half.y; }
             if (kind == "salt")
             {

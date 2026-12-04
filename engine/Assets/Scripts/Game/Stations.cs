@@ -55,6 +55,12 @@ namespace Haunted.Game
         /// <summary>Marks each socket with the colour and sign of the cable that belongs in it (by socket).</summary>
         public Action<int[]> SetSockets;
         public Action<FacePoint[], bool[]> SetPlugs;
+        /// <summary>The new board (GDD 26.18): its parts, made the first time they are asked for (the old live parts are then
+        /// hidden); the night's lines (from the match's seed); what you have done of it so far.</summary>
+        public Func<PlugBoard> Fancy;
+        public PlugBoard Board;
+        public int[] Lines;
+        public PlugBoardLogic Kept;
     }
     public class MirrorModel : HandsModel
     {
@@ -241,6 +247,15 @@ namespace Haunted.Game
         public void SetSeed(string seed)
         {
             foreach (var kv in clues) kv.Value(Clue.Time(seed, kv.Key));
+            // The switchboard's lines on its operator's notes (GDD 26.18).
+            foreach (var kv in views)
+                if (kv.Value.Hands is SwitchboardModel board)
+                {
+                    var lines = PlugBoardLogic.Lines(seed, kv.Key, (int)H("plugBoard", "cables"), (int)H("plugBoard", "jacks"));
+                    if (board.Lines == null || !board.Lines.SequenceEqual(lines)) board.Kept = null;
+                    board.Lines = lines;
+                    if (board.Board != null) { board.Board.SetLines(lines); board.Board.Rest(board.Kept); }
+                }
         }
 
         public HandsModel Hands(string id)
@@ -1138,7 +1153,7 @@ namespace Haunted.Game
         static readonly Dictionary<int, Texture2D> signTextures = new Dictionary<int, Texture2D>();
 
         /// <summary>A cable's sign in ink on enamel, with a ring of the cable's colour round it (64 px, as the browser draws it).</summary>
-        static Texture2D SignTexture(int cable)
+        internal static Texture2D SignTexture(int cable)
         {
             Texture2D made;
             if (signTextures.TryGetValue(cable, out made)) return made;
@@ -1253,12 +1268,21 @@ namespace Haunted.Game
                 }
             };
             setPlugs(hooks, new bool[0]);
-            return new StationView
-            {
-                Root = g,
-                Hands = new SwitchboardModel
+            var old = new List<Transform>();
+            foreach (Transform t in g.transform) old.Add(t);
+            SwitchboardModel model = null;
+            model = new SwitchboardModel
                 {
                     Kind = "switchboard", Root = g, Plugs = plugs, Hooks = hooks, Sockets = sockets, SetPlugs = setPlugs,
+                    Fancy = () =>
+                    {
+                        if (model.Board != null) return model.Board;
+                        // The old live parts go; a grey cabinet's board and desk (not dressed: its first two boxes) stay.
+                        for (int k = dressed ? 0 : 2; k < old.Count; k++) old[k].gameObject.SetActive(false);
+                        model.Board = new PlugBoard(g);
+                        if (model.Lines != null) model.Board.SetLines(model.Lines);
+                        return model.Board;
+                    },
                     SetSockets = bySocket =>
                     {
                         for (int j = 0; j < rings.Count; j++) SetColor(rings[j], Hex(CABLE_COLORS[bySocket[j]]));
@@ -1269,8 +1293,8 @@ namespace Haunted.Game
                             SetColor(plates[j], Color.white);
                         }
                     },
-                },
-            };
+                };
+            return new StationView { Root = g, Hands = model };
         }
 
         /// <summary>A pale face, for the mirror (128 x 160 px, as the browser draws it).</summary>

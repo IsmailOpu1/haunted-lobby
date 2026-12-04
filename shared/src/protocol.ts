@@ -217,7 +217,31 @@ export interface ClockLook {
   minutes: number;
 }
 
-export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook);
+/**
+ * The switchboard's. plugs: the cables home in their jacks, as bits (cable i is bit i). held: the plug in their hand,
+ * or -1; u, v: where it is over the board's face (meters right and up from the board's middle); lift: how far it has come
+ * up out of the desk (0 to 1). jack: the jack it is at, or -1; push: how far it is pushed in (0 to 1). sparks: how many
+ * sparks so far; spark: the jack of the last. notes: the operator's notes, 0 in the bag rising to 1 at the board, 2 in
+ * their clip, 3 to 4 on the way back to the bag. pulling: the cord being pulled out at the end, or -1; pull: how far
+ * (0 to 1). calls: the calls are going through.
+ */
+export interface PlugLook {
+  plugs: number;
+  held: number;
+  u: number;
+  v: number;
+  lift: number;
+  jack: number;
+  push: number;
+  sparks: number;
+  spark: number;
+  notes: number;
+  pulling: number;
+  pull: number;
+  calls: boolean;
+}
+
+export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook);
 
 /** id: the item's, the jar's or the relic's. x, z, heightM: where it lay or falls. to: who is given it. */
 export interface HandMove {

@@ -86,6 +86,7 @@ export const config = {
   items: {
     lighter: { name: "Brass lighter" },
     windingKey: { name: "Winding key" },
+    operatorNotes: { name: "Operator's notes" },
   },
   tasks: {
     perPlayer: 3,
@@ -151,6 +152,14 @@ export const config = {
       // Grab a plug from its hook and drag it (mPerPx, at most maxMPerSec) onto the socket with the
       // same colour; hold it there seatSec while it seats. The wrong socket sparks and throws it back.
       switchboard: { cables: 4, mPerPx: 0.0012, maxMPerSec: 0.6, snapM: 0.05, seatSec: 1.5 },
+      // The new switchboard, being tried (GDD 26.18): `cables` plugs stand in the desk; the board has `jacks` numbered
+      // jacks, and the operator's notes say which number each cable goes to. The notes take bagSec from the bag and
+      // clipSec to clip on (and bagSec back at the end). A plug comes up out of the desk in liftSec and moves on the
+      // board's face (mPerPx, at most maxMPerSec, no higher than topV above the board's middle and halfU to either side);
+      // within snapM of a jack it stops there, and held there seatSec it is home. A move of over pullAwayM takes it off
+      // again. A wrong jack sparks; a plug let go or thrown back falls into the desk in dropSec. With all home the calls go
+      // through for callSec, then the hand pulls each cord out in pullSec.
+      plugBoard: { cables: 4, jacks: 8, bagSec: 0.6, clipSec: 0.8, liftSec: 0.5, mPerPx: 0.0012, maxMPerSec: 0.6, topV: 0.3, halfU: 0.36, snapM: 0.03, seatSec: 0.9, pullAwayM: 0.04, dropSec: 0.6, callSec: 1.6, pullSec: 0.45, lookHz: 10 },
       // A cloth in your hand: hold the button on the mirror and move the mouse to wipe (a brushM
       // wide patch). Faster than maxMPerSec (judged over paceSec) only smears. Done at clearPct.
       // Sometimes a face shows in the glass for faceSec once it is faceAtPct clear (a scare only).

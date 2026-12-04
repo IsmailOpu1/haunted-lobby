@@ -127,6 +127,9 @@
     },
     "windingKey": {
       "name": "Winding key"
+    },
+    "operatorNotes": {
+      "name": "Operator's notes"
     }
   },
   "tasks": {
@@ -258,6 +261,24 @@
         "maxMPerSec": 0.6,
         "snapM": 0.05,
         "seatSec": 1.5
+      },
+      "plugBoard": {
+        "cables": 4,
+        "jacks": 8,
+        "bagSec": 0.6,
+        "clipSec": 0.8,
+        "liftSec": 0.5,
+        "mPerPx": 0.0012,
+        "maxMPerSec": 0.6,
+        "topV": 0.3,
+        "halfU": 0.36,
+        "snapM": 0.03,
+        "seatSec": 0.9,
+        "pullAwayM": 0.04,
+        "dropSec": 0.6,
+        "callSec": 1.6,
+        "pullSec": 0.45,
+        "lookHz": 10
       },
       "mirror": {
         "cols": 12,

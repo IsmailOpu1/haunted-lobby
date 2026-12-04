@@ -17,6 +17,7 @@ const trial = letter.trial!.errand!;
 const mirror = map.tasks.find((t) => t.id === "task-mirror")!;
 const piano = map.tasks.find((t) => t.id === "task-piano")!;
 const clock = map.tasks.find((t) => t.id === "task-clock")!;
+const switchboard = map.tasks.find((t) => t.id === "task-switchboard")!;
 const errands = map.tasks.filter((t) => t.trial?.errand);
 const fogged = (hex: string) => hex.repeat(config.tasks.hands.wipe.cols * config.tasks.hands.wipe.rows);
 
@@ -633,6 +634,75 @@ describe("a task being tried (GDD 26.18)", () => {
     };
     expect(await seen(true)).toEqual(await seen(false));
   }, 30000);
+
+  it("the switchboard needs the operator's notes: without them E says so; with them the task opens, and the notes are kept", async () => {
+    const { seats, server, sim, put, press, leave } = await night(1, { trialTasks: true, task: switchboard.id });
+    const a = seats[0]!;
+    expect(server.items).toHaveLength(1);
+    const notes = server.items[0];
+    expect(notes.kind).toBe("operatorNotes");
+    expect(switchboard.trial!.errand!.places).toContainEqual({ x: notes.x, z: notes.z, heightM: notes.heightM });
+    put(a, switchboard);
+    press(a);
+    await waitFor(() => a.refused.length === 1);
+    expect(a.refused[0]!.reason).toBe(switchboard.trial!.errand!.missing);
+    expect(sim(a).task).toBeNull();
+    put(a, notes);
+    press(a);
+    await waitFor(() => notes.owner === a.id);
+    put(a, switchboard);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.opened[0]).toMatchObject({ stationId: switchboard.id, minigame: "switchboard", trial: true });
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: switchboard.id });
+    await waitFor(() => a.closed.length === 1);
+    expect(sim(a).tasks[0].done).toBe(true);
+    expect(notes.owner).toBe(a.id);
+    await leave();
+  }, 20000);
+
+  it("friends nearby see the notes, the plug in hand, the cables home, the sparks and the calls; nonsense counts as nothing; stepping away leaves what is home", async () => {
+    const { seats, server, put, press, sim, leave } = await night(2, { trialTasks: true, task: switchboard.id });
+    const [a, b] = seats as [Seat, Seat];
+    for (const s of seats) server.items.find((i: any) => !i.owner).owner = s.id;
+    let looks: any[] = [];
+    b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));
+    put(a, switchboard);
+    put(b, { x: switchboard.x + 1.5, z: switchboard.z - 1.5 });
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    const good = { plugs: 5, held: 1, u: 0.1, v: 0.05, lift: 1, jack: 6, push: 0.4, sparks: 2, spark: 3, notes: 2, pulling: -1, pull: 0, calls: false };
+    a.room.send("taskLook", { ...good, minutes: 30, fog: "ff" });
+    await waitFor(() => looks.length === 1);
+    expect(looks[0]).toEqual({ stationId: switchboard.id, by: a.id, ...good });
+    const { cables, jacks, halfU, topV } = config.tasks.hands.plugBoard;
+    a.room.send("taskLook", { plugs: 999, held: 9, u: 5, v: 5, lift: 3, jack: 99, push: -2, sparks: -4, spark: 40, notes: 9, pulling: 7, pull: 2, calls: "yes" });
+    await waitFor(() => looks[0]?.plugs !== 5);
+    expect(looks[0]).toEqual({ stationId: switchboard.id, by: a.id, plugs: 2 ** cables - 1, held: cables - 1, u: halfU, v: topV, lift: 1, jack: jacks - 1, push: 0, sparks: 0, spark: jacks - 1, notes: 4, pulling: cables - 1, pull: 1, calls: false });
+    a.room.send("taskLook", { plugs: NaN, held: "x", u: -Infinity, v: null, lift: {}, jack: -7, push: 0.5, sparks: 1.7, spark: -3, notes: -1, pulling: -9, pull: "1", calls: true });
+    await waitFor(() => looks[0]?.calls === true);
+    expect(looks[0]).toEqual({ stationId: switchboard.id, by: a.id, plugs: 0, held: 0, u: 0, v: 0, lift: 0, jack: -1, push: 0.5, sparks: 1, spark: -1, notes: 0, pulling: -1, pull: 0, calls: true });
+    a.room.send("taskLook", good);
+    await waitFor(() => looks[0]?.plugs === 5);
+    a.room.send("taskCancel");
+    await waitFor(() => looks[0]?.by === "");
+    expect(looks[0]).toEqual({ stationId: switchboard.id, by: "", ...good, held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false });
+    // Stepping away while the cords are being pulled out at the end: every cable stays home.
+    press(a);
+    await waitFor(() => a.opened.length === 2);
+    a.room.send("taskLook", { ...good, held: -1, jack: -1, plugs: 2 ** cables - 2, pulling: 1, pull: 0.5 });
+    await waitFor(() => looks[0]?.by === a.id);
+    a.room.send("taskCancel");
+    await waitFor(() => looks[0]?.by === "");
+    expect(looks[0].plugs).toBe(2 ** cables - 1);
+    press(a);
+    await waitFor(() => a.opened.length === 3);
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: switchboard.id });
+    await waitFor(() => looks.length === 0);
+    await leave();
+  }, 20000);
 
   it("every errand's places are reachable with the relic room locked, near enough to take from, and no two errands share one", async () => {
     const nav = await NavMap.create(map, [map.relicDoor!]);

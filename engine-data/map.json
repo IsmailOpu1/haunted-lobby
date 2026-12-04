@@ -2060,7 +2060,40 @@
       "x": -22.2,
       "z": 14,
       "visible": false,
-      "noisy": false
+      "noisy": false,
+      "trial": {
+        "errand": {
+          "item": "operatorNotes",
+          "missing": "You need the operator's notes.",
+          "places": [
+            {
+              "x": -11.2,
+              "z": 18.15,
+              "heightM": 1.21
+            },
+            {
+              "x": -17.35,
+              "z": 12.55,
+              "heightM": 1.25
+            },
+            {
+              "x": -15.6,
+              "z": -5.3,
+              "heightM": 1.09
+            },
+            {
+              "x": 2.3,
+              "z": 18.15,
+              "heightM": 0.95
+            },
+            {
+              "x": 4.7,
+              "z": 4.1,
+              "heightM": 0.95
+            }
+          ]
+        }
+      }
     },
     {
       "id": "task-letter",

@@ -475,7 +475,25 @@ export const marrowHotelGreybox = buildMap({
             },
           },
         },
-        task("task-switchboard", "Repair the switchboard", "Reception", "switchboard", -22.2, 14),
+        {
+          ...task("task-switchboard", "Repair the switchboard", "Reception", "switchboard", -22.2, 14),
+          trial: {
+            errand: {
+              item: "operatorNotes",
+              missing: "You need the operator's notes.",
+              // Where a night operator might leave them, none of them the key's or the lighter's: the commode behind
+              // the reception desk, the back office's filing cabinet, the library's card catalogue, the Main Hall's
+              // east console and the Front Corridor's east console.
+              places: [
+                { x: -11.2, z: 18.15, heightM: 1.21 },
+                { x: -17.35, z: 12.55, heightM: 1.25 },
+                { x: -15.6, z: -5.3, heightM: 1.09 },
+                { x: 2.3, z: 18.15, heightM: 0.95 },
+                { x: 4.7, z: 4.1, heightM: 0.95 },
+              ],
+            },
+          },
+        },
         {
           ...task("task-letter", "Burn the cursed letter", "Library", "letter", -22.3, -1, true),
           trial: {

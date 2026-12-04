@@ -68,6 +68,20 @@ def winding_key(p):
     return np.minimum.reduce([plate, rod(p, 0.0042, -0.0145, 0.0), rod(p, 0.0055, -0.0205, -0.0145), rod(p, 0.0032, -0.0665, -0.0205)])
 
 
+def plug(p):
+    """A switchboard cord plug (build_switchboard_parts.py), about its handle's middle: the tip ahead (-y), the bakelite
+    handle round it, the cord's spring behind and the cord hanging down from there."""
+    return np.minimum.reduce([rod(p, 0.0102, -0.029, 0.029), rod(p, 0.0072, -0.0335, -0.029), rod(p, 0.0041, -0.0555, -0.0335),
+                              rod(p, 0.0031, -0.0711, -0.0555), rod(p, 0.0046, 0.029, 0.05),
+                              np.maximum(np.hypot(p[:, 0], p[:, 1] - 0.056) - 0.0035, np.maximum(p[:, 2] - 0.002, -0.14 - p[:, 2]))])
+
+
+def notes(p):
+    """The operator's notes, a stiff card stood upright across the view, pinched near its left edge: the card runs on to
+    the right (+x) and up and down from the pinch, its faces toward you (+y) and away."""
+    return box(p, (-0.012, -0.0008, -0.065), (0.083, 0.0008, 0.065), 0.0004)
+
+
 r = 0.034
 THINGS = {
     # spots: where each finger's pad lies and how much it matters; at: where the palm's middle lies; aim_k: how much the
@@ -97,6 +111,17 @@ THINGS = {
     "windingKey": dict(d=winding_key, forearm=(-0.25, 0.88, -0.4), fingers=(0.3, -0.85, 0.4), palm=(0.95, 0.28, -0.13), at=(-0.022, 0.03, -0.012), aim_k=5, free=("Middle", "Ring", "Pinky"), spots={
         "Thumb": ((-0.008, 0.006, 0.0017), 1.5), "Index": ((-0.008, -0.002, -0.0017), 1.5),
         "Middle": ((-0.02, 0.026, -0.02), 1.5), "Ring": ((-0.022, 0.03, -0.031), 1.5), "Pinky": ((-0.024, 0.034, -0.041), 1.2)}),
+    # A cord plug held as an operator held one, like a pen: the thumb's pad on top of the handle near its front, the first
+    # finger under it and the middle finger under its back half; ring and little finger curled clear of the cord, which
+    # hangs down behind the hand. The forearm comes from behind, a little below and on the hand's own side.
+    "plug": dict(d=plug, forearm=(-0.3, 0.93, 0.15), fingers=(0.3, -0.85, 0.4), palm=(0.95, 0.28, -0.13), at=(-0.028, 0.028, -0.014), aim_k=3, free=("Ring", "Pinky"), spots={
+        "Thumb": ((-0.004, -0.014, 0.0114), 1.5), "Index": ((-0.003, -0.018, -0.0114), 1.5), "Middle": ((0.003, 0.0, -0.011), 1.2),
+        "Ring": ((-0.014, 0.018, -0.03), 1), "Pinky": ((-0.018, 0.028, -0.04), 0.8)}),
+    # The notes pinched by their left edge between the thumb (on the face toward you) and the first finger behind; the
+    # other fingers curl behind the card, clear of it. The forearm comes from below, behind and the hand's own side.
+    "notes": dict(d=notes, forearm=(-0.3, 0.55, -0.78), fingers=(0.35, -0.2, 0.9), palm=(0.9, 0.2, -0.35), at=(-0.03, 0.02, -0.03), aim_k=2, free=("Middle", "Ring", "Pinky"), spots={
+        "Thumb": ((0.002, 0.0008, 0.004), 1.5), "Index": ((0.002, -0.0008, 0.0), 1.5), "Middle": ((-0.008, -0.012, -0.022), 1),
+        "Ring": ((-0.014, -0.006, -0.035), 0.8), "Pinky": ((-0.018, 0.0, -0.045), 0.6)}),
 }
 if len(args) > 2:
     THINGS = {args[2]: THINGS[args[2]]}
@@ -250,6 +275,15 @@ if PREVIEW:
                 things[0].location.y = -0.002
             if name in ("keys", "point"):
                 things[0].location.z = -0.002
+            if name == "plug":
+                things[0].scale = (0.0204, 0.058, 0.0204)
+                bpy.ops.mesh.primitive_cylinder_add(radius=0.0041, depth=0.042, rotation=(math.pi / 2, 0, 0), location=(0, -0.05, 0))
+                things.append(bpy.context.object)
+                bpy.ops.mesh.primitive_cylinder_add(radius=0.0035, depth=0.14, location=(0, 0.056, -0.07))
+                things.append(bpy.context.object)
+            if name == "notes":
+                things[0].scale = (0.095, 0.0016, 0.13)
+                things[0].location.x = 0.0355
             if name == "windingKey":
                 bpy.ops.mesh.primitive_cylinder_add(radius=0.0032, depth=0.0665, rotation=(math.pi / 2, 0, 0), location=(0, -0.0665 / 2, 0))
                 things.append(bpy.context.object)

@@ -80,6 +80,7 @@ import {
   type MirrorLook,
   type PianoLook,
   type ClockLook,
+  type PlugLook,
   type TaskLook,
   type RelicNear,
   type RelicStatus,
@@ -288,7 +289,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   /** A room for trying new tasks (debug servers only, GDD 26.18). */
   private trialTasks = false;
   /** How tasks being worked on look, by station: friends nearby see them (GDD 26.18). by: who works on it, or "". */
-  private taskLooks = new Map<string, { by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook)>();
+  private taskLooks = new Map<string, { by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook)>();
   /** The ghost's navmesh once the relic door is open (until then it walks one with the door as a wall). */
   private openNav: NavMap | null = null;
   /** This map's ghost trick, or null (GDD 12.5). */
@@ -2588,9 +2589,9 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const def = this.map.tasks.find((d) => d.id === id);
     if (!id || !def || !this.trialOf(def)) return;
     if (typeof m !== "object" || m === null) return;
-    const { lit, open, strikes, heat, burned, sway, wiping, u, v, starts, fog, key, presses, wrongs, notes, note, round, door, fitted, grip, turn, wound, setting, minutes } = m as Record<string, unknown>;
+    const { lit, open, strikes, heat, burned, sway, wiping, u, v, starts, fog, key, presses, wrongs, notes, note, round, door, fitted, grip, turn, wound, setting, minutes, plugs, held, lift, jack, push, sparks, spark, pulling, pull, calls } = m as Record<string, unknown>;
     const within = (n: unknown, least: number, most: number) => (typeof n === "number" && Number.isFinite(n) ? Math.min(most, Math.max(least, n)) : 0);
-    const { lighter, wipe, piano } = config.tasks.hands;
+    const { lighter, wipe, piano, plugBoard } = config.tasks.hands;
     if (def.minigame === "mirror") {
       const size = wipe.cols * wipe.rows * 2;
       const before = this.taskLooks.get(id);
@@ -2602,6 +2603,25 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       this.taskLooks.set(id, { by: sessionId, key: within(key, 0, piano.keys - 1), presses: count(presses), wrongs: count(wrongs), notes: count(notes), note: Math.floor(within(note, 0, piano.keys - 1)), round: Math.floor(within(round, 0, piano.rounds)) });
     } else if (def.minigame === "clock") {
       this.taskLooks.set(id, { by: sessionId, door: within(door, 0, 1), fitted: fitted === true, grip: grip === true, turn: ((within(turn, -1e6, 1e6) % 360) + 360) % 360, wound: within(wound, 0, 1), setting: setting === true, minutes: ((within(minutes, -1e6, 1e6) % 720) + 720) % 720 });
+    } else if (def.minigame === "switchboard") {
+      const one = (n: unknown, count: number) => Math.floor(within(n, -1, count - 1));
+      const { cables, jacks, halfU, topV } = plugBoard;
+      this.taskLooks.set(id, {
+        by: sessionId,
+        plugs: Math.floor(within(plugs, 0, 2 ** cables - 1)),
+        held: one(held, cables),
+        u: within(u, -halfU, halfU),
+        v: within(v, -1, topV),
+        lift: within(lift, 0, 1),
+        jack: one(jack, jacks),
+        push: within(push, 0, 1),
+        sparks: Math.floor(within(sparks, 0, piano.countMax)),
+        spark: one(spark, jacks),
+        notes: within(notes, 0, 4),
+        pulling: one(pulling, cables),
+        pull: within(pull, 0, 1),
+        calls: calls === true,
+      });
     } else if (def.minigame === "letter") {
       this.taskLooks.set(id, { by: sessionId, lit: lit === true, open: open === true, strikes: Math.floor(within(strikes, 0, lighter.strikesMax)), heat: within(heat, 0, 1), burned: within(burned, 0, 1), sway: within(sway, -lighter.swayM, lighter.swayM) });
     }
@@ -2640,7 +2660,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const mine = sim.task.kind === "task" ? sim.tasks.find((t) => t.stationId === id) : undefined;
     if (mine) mine.workedSec = sim.task.elapsed;
     const look = this.taskLooks.get(id);
-    if (look?.by === sessionId) Object.assign(look, { by: "" }, "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : { lit: false, open: false, sway: 0 });
+    // Stepping away keeps what is done: a switchboard being cleared at the end stays with every cable home (PlugBoardLogic.Left).
+    if (look?.by === sessionId) Object.assign(look, { by: "" }, "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
     if (reason === "done") this.taskLooks.delete(id);
     sim.task = null;
     if (player && player.action === "task") {

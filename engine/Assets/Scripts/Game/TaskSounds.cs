@@ -525,6 +525,82 @@ namespace Haunted.Game
                     Osc(b, Wave.Triangle, Exp(760, 520, 0, 0.1), Tone(0.25, 0.1, 0), 0, 0.12);
                     return b;
                 }
+                // The new switchboard's (GDD 26.18).
+                case "notesClip":
+                {
+                    // A bulldog clip's jaws let go on the card: a steel snap and the card's tap on the board.
+                    var b = New(0.18);
+                    Noise(b, Filter.BandPass, Fixed(4200), 3, Tone(0.5, 0.01, 0), 0, 0.014);
+                    Osc(b, Wave.Sine, Fixed(2900), Tone(0.06, 0.05, 0.002), 0.002, 0.06);
+                    Noise(b, Filter.LowPass, Fixed(900), 0.8, Tone(0.25, 0.04, 0.03), 0.03, 0.08);
+                    return b;
+                }
+                case "plugLift":
+                {
+                    // The plug slides up out of its brass ferrule and the cord rustles up through the desk after it.
+                    var b = New(0.45);
+                    Noise(b, Filter.BandPass, Exp(2400, 3200, 0, 0.06), 3, Tone(0.18, 0.06, 0), 0, 0.07);
+                    Noise(b, Filter.BandPass, Fixed(1300), 1.2, t => 0.07 * Math.Min(1, t / 0.08) * Math.Max(0, 1 - (t - 0.08) / 0.34) * (0.7 + 0.3 * Math.Sin(2 * Math.PI * 31 * t)), 0.04, 0.44);
+                    return b;
+                }
+                case "plugTouch": return Simple(Wave.Triangle, Fixed(3300), 0.06, 0.025);
+                case "plugIn":
+                {
+                    // Brass sliding home in the jack's springs, a firm click and the knock of the collar on the ferrule.
+                    var b = New(0.3);
+                    Noise(b, Filter.BandPass, Exp(2000, 3600, 0, 0.05), 3, t => 0.12 * Math.Min(1, t / 0.03), 0, 0.05);
+                    Noise(b, Filter.BandPass, Fixed(3800), 3, Tone(0.5, 0.012, 0.05), 0.05, 0.065);
+                    Osc(b, Wave.Triangle, Exp(1150, 700, 0.05, 0.12), Tone(0.22, 0.06, 0.05), 0.05, 0.13);
+                    Noise(b, Filter.LowPass, Fixed(600), 0.8, Tone(0.35, 0.05, 0.052), 0.052, 0.12);
+                    return b;
+                }
+                case "plugOut":
+                {
+                    // Pulled from the jack: the springs let go with a pop.
+                    var b = New(0.18);
+                    Noise(b, Filter.BandPass, Exp(3600, 2200, 0, 0.04), 3, Tone(0.18, 0.04, 0), 0, 0.045);
+                    Osc(b, Wave.Sine, Exp(900, 500, 0.03, 0.09), Tone(0.2, 0.05, 0.03), 0.03, 0.1);
+                    return b;
+                }
+                case "plugDrop":
+                {
+                    // The cord's weight hauls it down: the cord whirring through the desk, the plug knocking into its hole.
+                    var b = New(0.7);
+                    Noise(b, Filter.BandPass, Exp(900, 1600, 0, 0.45), 1.5, t => 0.09 * Math.Min(1, t / 0.05) * (0.6 + 0.4 * Math.Sin(2 * Math.PI * 40 * t)), 0, 0.45);
+                    Noise(b, Filter.LowPass, Exp(800, 260, 0.45, 0.55), 0.8, Tone(0.55, 0.08, 0.45), 0.45, 0.58);
+                    Osc(b, Wave.Sine, Exp(150, 70, 0.45, 0.65), Tone(0.3, 0.18, 0.45), 0.45, 0.68);
+                    Noise(b, Filter.BandPass, Fixed(3100), 3, Tone(0.18, 0.01, 0.46), 0.46, 0.475);
+                    return b;
+                }
+                case "plugSpark":
+                {
+                    // A live line touched: a crackling zap and a hum that dies at once.
+                    var b = New(0.5);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        double s = i * 0.021 + (i % 3) * 0.006;
+                        Noise(b, Filter.HighPass, Fixed(2500 + 700 * (i % 4)), 1, Tone(0.4 - i * 0.05, 0.02, s), s, s + 0.03);
+                    }
+                    Osc(b, Wave.Square, Fixed(100), t => 0.06 * Math.Max(0, 1 - t / 0.35), 0, 0.35);
+                    Osc(b, Wave.Saw, Fixed(150), t => 0.03 * Math.Max(0, 1 - t / 0.3), 0, 0.3);
+                    return b;
+                }
+                case "switchRing":
+                {
+                    // The calls going through: the board's little bell rung twice, an old buzzing trill.
+                    var b = New(1.6);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        double s = i * 0.75, e = s + 0.55;
+                        Func<double, double> trill = t => (t < s || t > e ? 0 : 0.5 + 0.5 * Math.Sign(Math.Sin(2 * Math.PI * 22 * t))) * Math.Min(1, Math.Max(0, (e - t) / 0.08));
+                        foreach (var p in new[] { new[] { 2210, 0.07 }, new[] { 3340, 0.035 }, new[] { 5120, 0.02 } })
+                        {
+                            double hz = p[0], level = p[1];
+                            Osc(b, Wave.Sine, Fixed(hz), t => level * trill(t), s, e + 0.25);
+                        }
+                    }
+                    return b;
+                }
                 case "chime":
                 {
                     var b = New(2.6);

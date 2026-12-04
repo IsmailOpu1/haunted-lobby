@@ -200,6 +200,7 @@ namespace Haunted.Game
             if (task is BoilerTask) return Boiler((BoilerTask)task);
             if (task is RosesTask) return Roses((RosesTask)task);
             if (task is SwitchboardTask) return Switchboard((SwitchboardTask)task);
+            if (task is PlugBoardTask) return Plugs((PlugBoardTask)task);
             if (task is FingerPianoTask) return Finger((FingerPianoTask)task);
             if (task is PalmMirrorTask) return Palm((PalmMirrorTask)task);
             if (task is MirrorTask) return Mirror((MirrorTask)task);
@@ -473,6 +474,104 @@ namespace Haunted.Game
                 yield return Wait(0.3);
             }
         }
+
+        /// <summary>
+        /// The new switchboard: waits while the notes go up, then takes each plug to the jack the notes give it, around the
+        /// other jacks, and holds it there until it is home; then waits through the calls and the clearing. -plugWrong: the
+        /// first plug goes to a wrong jack first (a spark). -plugLeave: steps away once the second plug is home, and comes
+        /// back (the next -handsTest id). Pictures as each step begins, a few through it, and through the first plug's way.
+        /// </summary>
+        IEnumerator Plugs(PlugBoardTask t)
+        {
+            var l = t.logic;
+            int n = 0, inStep = 0;
+            double since = 0;
+            var step = (PlugBoardLogic.Step)(-1);
+            Action<string> shoot = what => { Debug.Log("Hands test: switchboard " + n.ToString("00") + " " + l.Now + " " + what); Shot(ShotDir + "/plug-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + (what != "" ? "-" + what : "") + ".png"); };
+            Action look = () =>
+            {
+                since += Dt;
+                if (l.Now != step) inStep = 0;
+                if (l.Now != step || since > 0.25 && inStep < 4) { step = l.Now; since = 0; inStep++; shoot(""); }
+            };
+            bool wrongFirst = Environment.CommandLine.Contains("-plugWrong"), leave = Environment.CommandLine.Contains("-plugLeave");
+            Debug.Log("Hands test: the switchboard at " + l.Now + ", lines " + string.Join(",", l.Want.Select(w => (w + 1).ToString()).ToArray()) + ", home " + string.Join(",", l.Home.Select(h => h ? "1" : "0").ToArray()));
+            while (l.Now == PlugBoardLogic.Step.FromBag || l.Now == PlugBoardLogic.Step.Clip) { look(); yield return null; }
+            var jacks = PlugBoardLogic.Jacks(l.Want.Length * 2);
+            double mPerPx = PlugBoardLogic.N("mPerPx");
+            for (int i = 0; i < l.Home.Length; i++)
+            {
+                while (!l.Home[i])
+                {
+                    while (!l.CanTake(i)) { look(); yield return null; }
+                    yield return Aim(t.model.Board.Plugs[i].transform.position);
+                    yield return null;
+                    Press();
+                    yield return null;
+                    if (l.Held != i) { Release(); yield return Wait(0.3); continue; }
+                    bool firstWay = i == 0 && plugPictures < 1;
+                    // A wrong jack first, to see it spark: the low one beside the right one's column.
+                    int to = wrongFirst && i == 0 && !sparked ? (l.Want[i] + 1) % jacks.Length : l.Want[i];
+                    var target = jacks[to];
+                    // Up off the desk below the jacks, along under them, and up between the columns to a top-row jack.
+                    var way = new List<FacePoint> { new FacePoint(l.At.U, -0.12) };
+                    if (target.V > 0.1)
+                    {
+                        double side = target.U + PlugBoardLogic.JackGapM / 2;
+                        way.Add(new FacePoint(side, -0.12));
+                        way.Add(new FacePoint(side, 0.1));
+                        way.Add(new FacePoint(target.U, 0.1));
+                    }
+                    else way.Add(new FacePoint(target.U, -0.12));
+                    way.Add(target);
+                    double shotAt = 0;
+                    int k = 0;
+                    while (l.Held == i && l.AtJack < 0 && k < way.Count)
+                    {
+                        // Waits for the plug to come up and tip over in its hole before carrying it.
+                        double du = way[k].U - l.At.U, dv = way[k].V - l.At.V, d = Math.Sqrt(du * du + dv * dv);
+                        if (d < 0.006 && k < way.Count - 1) { k++; continue; }
+                        double speed = l.Lift < PlugBoard.TipOverShare ? 0 : Math.Min(260, d / mPerPx / Math.Max(Dt, 0.001));
+                        vx = d > 1e-6 ? du / d * speed : 0;
+                        vy = d > 1e-6 ? -dv / d * speed : 0;
+                        shotAt += Dt;
+                        if (firstWay && shotAt > 0.2) { shotAt = 0; shoot("carry"); }
+                        yield return null;
+                    }
+                    vx = vy = 0;
+                    if (l.Held != i)
+                    {
+                        // Sparked: the hand starts back and the plug falls; let go and look.
+                        sparked = true;
+                        for (int f = 0; f < 6; f++) { shoot("spark"); yield return Wait(0.1); }
+                        Release();
+                        yield return Wait(0.6);
+                        continue;
+                    }
+                    // At its jack: hold still while the hand pushes it home.
+                    shoot("touch");
+                    double pushShot = 0;
+                    while (l.Held == i && !l.Home[i]) { pushShot += Dt; if (firstWay && pushShot > 0.3) { pushShot = 0; shoot("push"); } yield return null; }
+                    if (firstWay) plugPictures++;
+                    Release();
+                    shoot("home");
+                    yield return Wait(0.2);
+                }
+                if (leave && i == 1 && !leftPlugs)
+                {
+                    leftPlugs = true;
+                    Shot(ShotDir + "/plug-leaving.png");
+                    Debug.Log("Hands test: the switchboard left with " + l.Home.Count(h => h) + " home");
+                    Release();
+                    Send("taskCancel", null);
+                    yield return Wait(1);
+                    yield break;
+                }
+            }
+            while (!t.Done) { look(); yield return null; }
+        }
+        bool sparked, leftPlugs;
+        int plugPictures;
 
         /// <summary>The palm taken to there, as steadily as a careful player.</summary>
         IEnumerator PalmTo(PalmMirrorTask t, double u, double v, double mPerSec)
