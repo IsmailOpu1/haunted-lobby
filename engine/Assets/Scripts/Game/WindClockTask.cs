@@ -25,7 +25,7 @@ namespace Haunted.Game
         /// <summary>The bag, from your eyes (right, up, forward), and where the hand waits before it starts.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.15f, -0.75f, 0.3f), RestAt = new Vector3(-0.12f, -0.5f, 0.35f);
         /// <summary>The forearm's way from a pinch and from a pointing finger, in their grips' frames (build_thing_grips.py), and how long it is.</summary>
-        static readonly Vector3 PinchArm = new Vector3(0.3f, -0.82f, -0.47f).normalized, PointArm = new Vector3(0.05f, 0.6f, -0.8f).normalized;
+        static readonly Vector3 PinchArm = new Vector3(-0.15f, -0.7f, -0.7f).normalized, PointArm = new Vector3(0.05f, 0.6f, -0.8f).normalized;
         const float ArmM = 0.3f;
         /// <summary>The door: let go of it this far round, opening (it swings on by itself) and shutting; the hand then drops this far.</summary>
         const float LetGoOpen = 0.45f, LetGoShut = 0.12f, DropM = 0.1f;
