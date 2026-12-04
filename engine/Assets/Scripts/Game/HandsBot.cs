@@ -321,16 +321,31 @@ namespace Haunted.Game
             while (!t.Done) yield return null;
         }
 
+        readonly bool[] leftClock = new bool[2];
+
         /// <summary>The new clock: watch the door open and the key come, wind it, set the hands; pictures of each moment.</summary>
         IEnumerator WindClock(WindClockTask t)
         {
             var l = t.logic;
+            Debug.Log("Hands test: the clock at " + l.Now + ", door " + l.Door.ToString("0.00") + ", wound " + l.Wound.ToString("0") + ", twist " + l.Twist.ToString("0") + ", minutes " + l.Clock.Minutes.ToString("0"));
             var step = (WindClockLogic.Step)(-1);
             int n = 0, inStep = 0;
             double since = 0;
             System.Action shoot = () => Shot(ShotDir + "/clock-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + ".png");
+            bool leave = Environment.CommandLine.Contains("-clockLeave");
             while (!t.Done)
             {
+                // -clockLeave: step away half way through a twist, and again half way round with the hands; come back (the next -handsTest id).
+                if (leave && (l.Now == WindClockLogic.Step.Wind && l.Twist > 80 && !leftClock[0] || l.Now == WindClockLogic.Step.Set && !leftClock[1] && Clue.Gap(l.Clock.Minutes, l.Clock.Target) < 200))
+                {
+                    leftClock[l.Now == WindClockLogic.Step.Wind ? 0 : 1] = true;
+                    Shot(ShotDir + "/clock-leaving-" + l.Now.ToString().ToLower() + ".png");
+                    Debug.Log("Hands test: the clock left at " + l.Now + ", wound " + l.Wound.ToString("0") + ", twist " + l.Twist.ToString("0") + ", minutes " + l.Clock.Minutes.ToString("0"));
+                    Release();
+                    Send("taskCancel", null);
+                    yield return Wait(1);
+                    yield break;
+                }
                 since += Dt;
                 // A picture as each step begins and a few through it.
                 if (l.Now != step) inStep = 0;

@@ -2144,11 +2144,20 @@ namespace Haunted.Game
             s.Door = l.Door;
             s.Fitted = l.Fitted;
             s.Wound = l.Wound;
-            clock.SetDoor((float)l.Door);
-            clock.SetKey(l.Fitted, l.Fitted ? 1 : 0, (float)l.Turn);
-            model.SetHands(l.Minutes % 60 * 6, l.Minutes / 720 * 360);
+            // Between looks (lookHz) the door, the key and the hands go on smoothly, the short way round.
+            if (first || !clockShown.TryGetValue(l.StationId, out var shown)) shown = new Vector3((float)l.Door, (float)l.Turn, (float)l.Minutes);
+            float k = Mathf.Min(1, Time.deltaTime * ClockFollowPerSec);
+            shown.x += ((float)l.Door - shown.x) * k;
+            shown.y += Mathf.DeltaAngle(shown.y, (float)l.Turn) * k;
+            float gap = Mathf.Repeat((float)l.Minutes - shown.z + 360, 720) - 360;
+            shown.z = Mathf.Repeat(shown.z + gap * k, 720);
+            clockShown[l.StationId] = shown;
+            clock.SetDoor(shown.x);
+            clock.SetKey(l.Fitted, l.Fitted ? 1 : 0, shown.y);
+            model.SetHands(shown.z % 60 * 6, shown.z / 720 * 360);
         }
-        const float ClockHeardM = 2.5f;
+        const float ClockHeardM = 2.5f, ClockFollowPerSec = 12;
+        readonly Dictionary<string, Vector3> clockShown = new Dictionary<string, Vector3>();
 
         /// <summary>The pianos' keys go down and come up again, but for the one you are at.</summary>
         void PianosRest(float dt)

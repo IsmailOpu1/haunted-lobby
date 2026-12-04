@@ -17,19 +17,19 @@ namespace Haunted.Game
         /// <summary>Where your eyes are as you work: before the dial and back from it, so the whole dial is in view and the
         /// torch in your right hand lights it from the front, not across it from beside the hood's pillar.</summary>
         const float EyeRightM = -0.03f, EyeOutM = 0.6f;
+        /// <summary>At the door you stand back and to its free edge's side, out of its swing, and look between it and the
+        /// dial (right, up from the dial's middle, out from it); shutting it, more to the left where it stands open.</summary>
+        const float DoorEyeRightM = 0.18f, DoorEyeOutM = 0.8f;
+        static readonly Vector3 OpenLook = new Vector3(0.05f, -0.02f, 0.2f), ShutLook = new Vector3(-0.12f, -0.02f, 0.2f);
         /// <summary>The bag, from your eyes (right, up, forward), and where the hand waits before it starts.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.15f, -0.75f, 0.3f), RestAt = new Vector3(-0.12f, -0.5f, 0.35f);
         /// <summary>The forearm's way from a pinch and from a pointing finger, in their grips' frames (build_thing_grips.py), and how long it is.</summary>
-        static readonly Vector3 PinchArm = new Vector3(0.35f, -0.5f, -0.8f).normalized, PointArm = new Vector3(0.05f, 0.6f, -0.8f).normalized;
+        static readonly Vector3 PinchArm = new Vector3(0.3f, -0.82f, -0.47f).normalized, PointArm = new Vector3(0.05f, 0.6f, -0.8f).normalized;
         const float ArmM = 0.3f;
-        /// <summary>The door: let go of it this far round, opening and shutting; the hand then drops this far.</summary>
-        const float LetGoOpen = 0.62f, LetGoShut = 0.12f, DropM = 0.1f;
-        /// <summary>Letting go of the key: the fingers come this far off it. The pad on the minute hand: this far along it, and off its face (the grip holds the pad 4 mm off a face).</summary>
-        const float RegripOffM = 0.018f, AlongM = 0.1f, PadOffM = -0.003f;
-        /// <summary>The pointing finger along the dial, turned from straight up toward ten o'clock (the grip tips it into the dial).</summary>
-        const float PointLeanDeg = 30, PointTipDeg = 0;
-        /// <summary>The key is put in with its handle upright: each twist is then half a turn from palm left to palm right.</summary>
-        const float KeyStartDeg = -90;
+        /// <summary>The door: let go of it this far round, opening (it swings on by itself) and shutting; the hand then drops this far.</summary>
+        const float LetGoOpen = 0.45f, LetGoShut = 0.12f, DropM = 0.1f;
+        /// <summary>Letting go of the key: the fingers come this far off it.</summary>
+        const float RegripOffM = 0.018f;
 
         public readonly ClockModel model;
         public readonly WindClockLogic logic;
@@ -89,7 +89,7 @@ namespace Haunted.Game
             from = at = FromEye(RestAt);
             fromTurn = turn = KeyTurn(0);
             pointing = logic.Now == WindClockLogic.Step.Set;
-            if (events.Face != null) events.Face(clock.Root.TransformPoint(P(0, WindingClock.PivotY, WindingClock.DialZ)));
+            Look();
             Show();
         }
 
@@ -151,16 +151,18 @@ namespace Haunted.Game
             if (winding && logic.Regrip > 0 && !regripping) { regripping = true; beats++; }
             if (regripping && logic.Regrip <= 0) regripping = false;
             Show();
-            if (events.Lean != null) events.Lean(clock.Root.TransformPoint(P(EyeRightM, eyeY, WindingClock.DialZ + EyeOutM)));
+            bool atDoor = logic.Now == WindClockLogic.Step.Open || Shutting;
+            if (events.Lean != null) events.Lean(clock.Root.TransformPoint(atDoor ? P(DoorEyeRightM, eyeY, WindingClock.DialZ + DoorEyeOutM) : P(EyeRightM, eyeY, WindingClock.DialZ + EyeOutM)));
             Hand(dt);
-            // The torch lights what the hand works on.
-            if (events.Held != null) events.Held.PointAt = logic.Now == WindClockLogic.Step.Open || Shutting ? clock.DoorEdge : setting ? clock.MinuteTip(logic.Clock.MinuteDeg, 0.05f) : clock.Handle();
+            // The torch lights what the hand works on (at the door, the dial behind it as well, not only the glass).
+            if (events.Held != null) events.Held.PointAt = logic.Now == WindClockLogic.Step.Open || Shutting ? Vector3.Lerp(clock.DoorEdge, clock.Root.TransformPoint(P(0, WindingClock.PivotY, WindingClock.DialZ)), 0.5f) : setting ? clock.MinuteTip(logic.Clock.MinuteDeg, 0.05f) : clock.Handle();
         }
         bool regripping;
 
         /// <summary>A step begins: the hand sets off from where it is.</summary>
         void Began()
         {
+            Look();
             from = at;
             fromTurn = turn;
             started = false;
@@ -188,21 +190,17 @@ namespace Haunted.Game
             return eye + clock.Root.TransformDirection(P(v.x, v.y, -v.z));
         }
 
-        Quaternion KeyTurn(float deg) { return clock.Root.rotation * Quaternion.AngleAxis(-deg, Vector3.forward); }
+        Quaternion KeyTurn(float deg) { return clock.KeyTurn(deg); }
+        Quaternion DoorTurn { get { return clock.DoorTurn; } }
+        Quaternion PointTurn { get { return clock.PointTurn; } }
+        const float KeyStartDeg = WindingClock.KeyStartDeg;
 
-        /// <summary>Thumb on the door's face, the finger behind it, the hand beyond its edge and the forearm from below.</summary>
-        Quaternion DoorTurn { get { return Quaternion.LookRotation(clock.Root.up, clock.DoorOut); } }
-
-        /// <summary>The pad on the minute hand, the finger up the dial toward ten o'clock and a little into it.</summary>
-        Quaternion PointTurn
+        /// <summary>Turn to what the hand works on: the door as it opens or shuts, the dial for the rest.</summary>
+        void Look()
         {
-            get
-            {
-                var r = clock.Root;
-                var outOf = r.TransformDirection(P(0, 0, 1));
-                var along = Quaternion.AngleAxis(-PointLeanDeg, -outOf) * r.up;
-                return Quaternion.LookRotation(along, outOf) * Quaternion.Euler(PointTipDeg, 0, 0);
-            }
+            if (events.Face == null) return;
+            var look = logic.Now == WindClockLogic.Step.Open ? OpenLook : Shutting ? ShutLook : Vector3.zero;
+            events.Face(clock.Root.TransformPoint(P(look.x, WindingClock.PivotY + look.y, WindingClock.DialZ + look.z)));
         }
 
         static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3 - 2 * t); }
@@ -321,6 +319,6 @@ namespace Haunted.Game
         }
 
         /// <summary>Where the first finger's pad lies on the minute hand now.</summary>
-        Vector3 Pad() { return clock.MinuteTip(logic.Clock.MinuteDeg, AlongM) + clock.Root.TransformDirection(P(0, 0, PadOffM)); }
+        Vector3 Pad() { return clock.Pad(logic.Clock.MinuteDeg); }
     }
 }

@@ -42,6 +42,9 @@ namespace Haunted.Game
             /// often it has pressed, and how often that was wrong.</summary>
             public bool Play;
             public int Presses, Wrongs;
+            /// <summary>With Wipe: not the bare palm but this grip of the left hand (Point, WindingKey) at At, its thing's frame turned so (the world): a friend at the clock.</summary>
+            public string Grip;
+            public Quaternion GripTurn;
             /// <summary>The back bends forward at least this far at the pane (degrees).</summary>
             public float LeanDeg;
         }
@@ -117,10 +120,15 @@ namespace Haunted.Game
         public const string Keys = "keys";
         /// <summary>And of a pointing finger: the first finger out, its pad on a face, the others curled in.</summary>
         public const string Point = "point";
+        /// <summary>And of the clock's winding key, or the clock door's edge: pinched between finger and thumb.</summary>
+        public const string WindingKey = "windingKey";
         /// <summary>Where they stand to play: right of the key their hand is at, this far out from where it is pressed, and how much they go along with the hand (metres, metres, share).</summary>
         public const float PlaySideM = 0.13f, PlayOffM = 0.46f, PlayAlong = 0.3f;
         const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.75f, SourM = 0.055f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 48, PlayLeanPerSec = 2.5f, PlayLeanNearDeg = 12, PlayTipDeg = 3, PlaySlopeDeg = 22, PlayRollDeg = 10, PlayReach = 1.27f;
         bool keys;
+        /// <summary>A friend at the clock: the left hand's grip there (or none: the bare palm of a wipe), and its thing's frame.</summary>
+        string handGrip = "";
+        Quaternion gripTurn = Quaternion.identity;
         int pressesSeen = -1, wrongsSeen = -1;
         float pressAge = 9, sourAge = 9;
         float playHang;
@@ -210,7 +218,7 @@ namespace Haunted.Game
             FitLeft(bones, list);
             TorchAt = Place("Torch in hand", right.Hand, holds["torch"]);
             LighterAt = Place("Lighter in hand", left.Hand, holds["hold"]);
-            foreach (var kind in new List<string>(Kinds) { Glass, Keys })
+            foreach (var kind in new List<string>(Kinds) { Glass, Keys, Point, WindingKey })
             {
                 places[kind] = LighterAt;
                 grips[kind] = holds["hold"];
@@ -514,6 +522,8 @@ namespace Haunted.Game
             press = w.Pressed ? wipe : 0;
             fresh = FreshSec;
             if (w.Wipe || w.Play) pane = w.Pane;
+            handGrip = w.Wipe ? w.Grip ?? "" : "";
+            gripTurn = w.GripTurn;
             strikesSeen = w.Strikes;
         }
 
@@ -531,6 +541,7 @@ namespace Haunted.Game
             if (w.Play && (keys || wipe <= 0)) keys = true;
             else if (w.Wipe && wipe <= 0) keys = false;
             if (w.Wipe || w.Play) pane = w.Pane;
+            if (w.Wipe) { handGrip = w.Grip ?? ""; gripTurn = w.GripTurn; }
             playHang = Mathf.Max(keys ? Mathf.Clamp01(wipe * 7) : 0, playHang - dt / HangEndSec);
             pressAge += dt;
             sourAge += dt;
@@ -677,10 +688,10 @@ namespace Haunted.Game
             float shield = Ease(guard);
             float used = Mathf.Max(Mathf.Max(Hand.Share, shield), Ease(wipe)) * all;
             if (gripLeft > 0.01f) LeftFingers();
-            else if (wipe > 0) Fingers(left, grips[keys ? Keys : Glass], wiping);
+            else if (wipe > 0) Fingers(left, grips[keys ? Keys : handGrip != "" ? handGrip : Glass], wiping);
             if (used > 0)
             {
-                string kind = Hand.Grips != "" ? Hand.Grips : wipe > 0 ? keys ? Keys : Glass : shown != "" ? shown : "lighter";
+                string kind = Hand.Grips != "" ? Hand.Grips : wipe > 0 ? keys ? Keys : handGrip != "" ? handGrip : Glass : shown != "" ? shown : "lighter";
                 var hold = grips[kind];
                 // From one thing's grip to another's the wrist turns over, it does not jump.
                 regrip = kind == gripOf ? regrip + dt : 0;
@@ -704,16 +715,23 @@ namespace Haunted.Game
                 if (wipe > 0)
                 {
                     float there = Hand.Share > 0 ? Ease(wipe) : 1;
-                    if (keys)
+                    if (handGrip != "")
+                    {
+                        // The thing's frame is given whole: the hand is laid in it as the grip was made, turning with it.
+                        point = Vector3.Lerp(point, at, there);
+                        tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * gripTurn, there);
+                        fixedTurn = Mathf.Lerp(fixedTurn, 1, there);
+                    }
+                    else if (keys)
                     {
                         float down_ = Pressing, sour = sourAge > 0 ? Sour : 0;
                         point = Vector3.Lerp(point, at + nudge + Vector3.up * (PlayHoverM * (1 - down_) + SourM * sour) + pane * (SourM * sour), there);
                         tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(-pane, Vector3.up) * Quaternion.Euler(PlaySlopeDeg + PlayTipDeg * (down_ - sour), 0, PlayRollDeg), there);
                     }
                     else point = Vector3.Lerp(point, at + pane * (PalmOnM + heel + PalmOffM * (1 - Ease(press))), there);
-                    if (!keys) tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(Vector3.up, pane), there);
+                    if (!keys && handGrip == "") tilt = Quaternion.Slerp(tilt, Quaternion.Inverse(face) * Quaternion.LookRotation(Vector3.up, pane), there);
                     // Its fingers point up, or toward the other hand where it wipes low: never down.
-                    upright = there;
+                    upright = handGrip != "" ? 0 : there;
                 }
                 float dip = strikeAge < StrikeSec ? Mathf.Sin(strikeAge / StrikeSec * Mathf.PI) * StrikeDipM : 0;
                 if (atKnown && kind == "lighter") point = Vector3.Lerp(point, at, working);
@@ -730,7 +748,7 @@ namespace Haunted.Game
                 PalmTurn = WipeTurn(left.Roll);
                 // Where the wrist cannot lay the palm flat, the heel of the hand comes off and the fingers stay on it.
                 aimNow(left.Roll, out _, out var flat);
-                float lift = wipe > 0 && !keys ? HandM * Mathf.Sin(Mathf.Deg2Rad * Mathf.Min(40, Quaternion.Angle(flat, s.Hand))) : 0;
+                float lift = wipe > 0 && !keys && handGrip == "" ? HandM * Mathf.Sin(Mathf.Deg2Rad * Mathf.Min(40, Quaternion.Angle(flat, s.Hand))) : 0;
                 heel = dt > 0 ? Mathf.Lerp(heel, lift, 1 - Mathf.Exp(-HeelPerSec * dt)) : lift;
                 Short = Vector3.Distance(s.Wrist, left.Upper.position) >= left.Reach * 0.99f;
                 // Where a wrist does not bend so far, the hand goes on until the finger is over its key.

@@ -88,6 +88,42 @@ namespace Haunted.Game
         /// <summary>The door's face, out toward you when it is shut (the world).</summary>
         public Vector3 DoorOut { get { return Door.TransformDirection(P(0, 0, 1)); } }
 
+        /// <summary>The pinching hand's frame (Grasp's windingKey: the handle's plate across y, the shaft along z) with the key
+        /// turned this far clockwise, as you see it, from its handle lying level.</summary>
+        public Quaternion KeyTurn(float deg) { return Root.rotation * Quaternion.AngleAxis(-deg, Vector3.forward); }
+        /// <summary>The same pinch on the door's free edge: the finger on its face, the thumb behind it, the fingers up the edge and the forearm from below, on your side of it.</summary>
+        public Quaternion DoorTurn { get { return Quaternion.LookRotation(Root.up, -DoorOut); } }
+        /// <summary>The pointing finger's frame (the point grip: +y out of the face it is on, the finger along +z) on the dial, turned from straight up toward ten o'clock.</summary>
+        public Quaternion PointTurn
+        {
+            get
+            {
+                var outOf = Root.TransformDirection(P(0, 0, 1));
+                return Quaternion.LookRotation(Quaternion.AngleAxis(-PointLeanDeg, -outOf) * Root.up, outOf);
+            }
+        }
+        public const float PointLeanDeg = 30;
+        /// <summary>The key goes in with its handle upright; each twist is then half a turn from palm left to palm right.</summary>
+        public const float KeyStartDeg = -90;
+        /// <summary>The first finger's pad on the minute hand: this far along it, and off its face (the grip holds the pad 4 mm off a face).</summary>
+        public const float PadAlongM = 0.1f, PadOffM = -0.003f;
+        public Vector3 Pad(double minuteDeg) { return MinuteTip(minuteDeg, PadAlongM) + Root.TransformDirection(P(0, 0, PadOffM)); }
+
+        /// <summary>
+        /// Where a friend's left hand is at the clock, from what their look says (the turn the key shows; the hand rolls
+        /// with it half a turn at a time): on the key, on the minute hand, or on the door's edge as it moves. False: at their side.
+        /// </summary>
+        public bool FriendHand(float door, bool fitted, bool grip, float keyDeg, bool setting, double minutes, out Vector3 at, out Quaternion turn, out string kind)
+        {
+            at = Vector3.zero;
+            turn = Quaternion.identity;
+            kind = "windingKey";
+            if (setting) { at = Pad(minutes % 60 * 6); turn = PointTurn; kind = "point"; return true; }
+            if (fitted && grip) { at = Handle(); turn = KeyTurn(KeyStartDeg + Mathf.Repeat(keyDeg - KeyStartDeg, 180)); return true; }
+            if (!fitted && door > 0.02f && door < 0.98f) { at = DoorEdge; turn = DoorTurn; return true; }
+            return false;
+        }
+
         /// <summary>How the door's time is shared: opening, the hand reaches it first; shutting, it goes away and comes back to it first.</summary>
         public const float ReachShare = 0.35f, AwayShare = 0.3f, BackShare = 0.3f;
 

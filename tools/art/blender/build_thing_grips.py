@@ -89,9 +89,11 @@ THINGS = {
     "point": dict(d=keys, forearm=(-0.05, 0.8, 0.6), fingers=(0.02, -0.7, -0.7), palm=(0.05, 0.6, -0.8), at=(-0.003, 0.051, 0.079), free=("Middle", "Ring", "Pinky", "Thumb"), spots={
         "Index": ((0, 0, 0), 2), "Middle": ((-0.02, 0.066, 0.06), 1), "Ring": ((-0.037, 0.068, 0.062), 1), "Pinky": ((-0.052, 0.07, 0.066), 0.8), "Thumb": ((0.012, 0.055, 0.045), 0.8)}),
     # The winding key pinched by its handle's near lobe, the thumb's pad on top and the first finger's under it,
-    # the hand behind and to the right, so the wrist turns it. The other fingers curl under and touch nothing.
-    "windingKey": dict(d=winding_key, forearm=(-0.35, 0.8, -0.5), fingers=(0.45, -0.85, 0.15), palm=(0.85, 0, -0.5), at=(-0.035, 0.045, -0.02), free=("Middle", "Ring", "Pinky"), spots={
-        "Thumb": ((-0.008, 0.002, 0.0017), 1.5), "Index": ((-0.008, 0.002, -0.0017), 1.5)}),
+    # the hand below and behind it, palm up, the forearm coming up from below as it does to a key above your eyes,
+    # so the wrist turns it. The other fingers curl into the palm and touch nothing.
+    "windingKey": dict(d=winding_key, forearm=(-0.3, 0.47, -0.82), fingers=(0.2, -0.85, 0.45), palm=(0.2, -0.45, 0.85), at=(-0.02, 0.045, -0.035), free=("Middle", "Ring", "Pinky"), spots={
+        "Thumb": ((-0.008, 0.002, 0.0017), 1.5), "Index": ((-0.008, 0.002, -0.0017), 1.5),
+        "Middle": ((-0.023, 0.045, -0.016), 0.8), "Ring": ((-0.039, 0.043, -0.013), 0.8), "Pinky": ((-0.053, 0.041, -0.01), 0.7)}),
 }
 if len(args) > 2:
     THINGS = {args[2]: THINGS[args[2]]}

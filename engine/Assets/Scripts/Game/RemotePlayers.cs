@@ -218,6 +218,9 @@ namespace Haunted.Game
             /// <summary>The way out from the keys they play at (zero: none lately).</summary>
             public Vector3 KeysOut;
             public Vector3 Pane;
+            /// <summary>At the clock: the left hand's grip there (none: at their side) and its thing's frame.</summary>
+            public string ClockGrip;
+            public Quaternion ClockTurn;
             public float FaceWipe;
             public int StartsWas = -1;
             public bool Reaching, Kneeling, WasKneeling;
@@ -414,6 +417,8 @@ namespace Haunted.Game
 
         /// <summary>At a mirror they stand nearer, move along a little with the hand, and face it.</summary>
         const float WipeStart = 0.9f, FaceWipePerSec = 4;
+        /// <summary>Where they stand at the clock: right of its dial and out from it.</summary>
+        const float ClockStandRightM = 0.12f, ClockStandOutM = 0.5f;
         const float StandOffM = 0.79f, StandSlackM = 0.03f, StepMps = 1.2f, StepBackMaxM = 0.35f, StepInMaxM = 1.4f, PlayInMaxM = 2.1f, NearlyThereM = 0.12f, LowWorkM = 0.95f, KneelSec = 0.5f;
         /// <summary>How near the drawn body comes to a thing it takes or gives, how fast, and how low it must be to kneel for it.</summary>
         const float FetchOffM = 0.46f, FetchMps = 1.7f, LowFetchM = 0.5f, WalksOnM = 0.4f, ReachSec = 0.42f, LowReachSec = 0.62f, ComeSec = 0.16f, FallG = 9.8f, GiveHighM = 1.06f, AwaySec = 3;
@@ -458,6 +463,14 @@ namespace Haunted.Game
                 goal = Vector3.ClampMagnitude(goal, StepInMaxM);
                 if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
             }
+            else if (job != null && job.Wind != null)
+            {
+                // Before the dial and a little to its right, so the left hand reaches the key, the hands and the door's edge.
+                goal = job.Wind.Root.TransformPoint(Shapes.P(ClockStandRightM, 0, WindingClock.DialZ + ClockStandOutM)) - pos;
+                goal.y = 0;
+                goal = Vector3.ClampMagnitude(goal, StepInMaxM);
+                if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
+            }
             else if (job != null && job.Play)
             {
                 // At the middle of the tune's keys, their left shoulder to them, along a little with the hand.
@@ -493,9 +506,20 @@ namespace Haunted.Game
             v.Reaching = job != null && !job.Wipe && !job.Play && job.Wind == null && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
             v.Wiping = job != null && job.Wipe && there;
             if (v.Wiping) { v.ReachAt = job.At.position + job.At.right * job.U + job.At.up * job.V; v.Pane = -job.At.forward; }
+            v.ClockGrip = null;
+            if (job != null && job.Wind != null && there && job.Wind.FriendHand(job.Door, job.Fitted, job.Grip, job.Turn, job.Setting, job.Minutes, out var handAt, out var handTurn, out var grip))
+            {
+                v.Wiping = true;
+                v.ReachAt = handAt;
+                v.Pane = -job.Wind.Into;
+                v.ClockGrip = grip;
+                v.ClockTurn = handTurn;
+            }
+            // Facing the clock all the while they are at it, the hand on it or not.
+            if (job != null && job.Wind != null && there) v.Pane = -job.Wind.Into;
             v.Playing = job != null && job.Play && there && goal != Vector3.zero;
             if (v.Playing) { v.ReachAt = job.Board.Spot(job.Key); v.Pane = -job.Board.Root.forward; }
-            v.FaceWipe = Mathf.MoveTowards(v.FaceWipe, v.Wiping || v.Playing ? 1 : 0, dt * FaceWipePerSec);
+            v.FaceWipe = Mathf.MoveTowards(v.FaceWipe, v.Wiping || v.Playing || job != null && job.Wind != null && there ? 1 : 0, dt * FaceWipePerSec);
             // Down on their haunches until they are done with it, and not while still walking.
             v.Kneeling = job != null && !job.Play && job.Wind == null && there && job.At.position.y - pos.y < LowWorkM || job == null && v.Fetching && v.FetchAt.y - pos.y < LowFetchM;
             return v.Step;
@@ -532,7 +556,7 @@ namespace Haunted.Game
                
                 Facing = root.rotation, PitchDeg = (float)(v.Pitch * Mathf.Rad2Deg),
                 Play = v.Playing, Presses = job != null && job.Play ? job.Presses : 0, Wrongs = job != null && job.Play ? job.Wrongs : 0,
-                Wipe = v.Wiping, Pressed = job != null && job.Pressed, Pane = v.Pane,
+                Wipe = v.Wiping, Pressed = job != null && job.Pressed, Pane = v.Pane, Grip = v.ClockGrip, GripTurn = v.ClockTurn,
                 Work = v.Reaching, At = v.ReachAt, Open = job != null && job.Open,
                 Settled = job != null && job.Lit && Time.timeAsDouble - v.LitAt > HandsConfig.N("lighter", "settleSec"), Strikes = job != null ? job.Strikes : 0,
             };
