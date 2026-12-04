@@ -3,12 +3,15 @@
 Run: HAUNTED_ROOT=<checkout with assets-src> blender -b --factory-startup -P tools/art/blender/pose_clock.py -- <character id> <pictures folder> [json]
 The json may set D (the feet's middle to the dial, m), SX (the dial's middle to the player's right of theirs, m),
 roll (the key's turn, degrees), pitch (the grip tipped up, less is up), nod (the head, up is less) and tw (where the
-torch hand is). The player stands
-upright facing the dial; the left hand pinches the key's handle in the dial's right winding hole (the hood's door
+torch hand is). The player stands upright facing the dial; the left hand pinches the key's handle in the dial's right winding hole (the hood's door
 open to the left), the torch hand lights the dial. Prints how far the arm reaches, the elbow's bend and how high
 the elbow is, and renders the pose from six sides. Settled on 2026-12-04: {"D":0.27,"SX":0.26,"pole":[0.4,0.1,-0.9]}:
 every character reaches the handle with the arm 0.76 to 0.82 of its length out and the elbow bent 88 to 102
 degrees, the elbow 7 to 13 cm over the shoulder (the dial is above their eyes); the door clears the head.
+The key's grip, settled the same day (pitch -70, roll 0 to 90, the game's WindingClock.FriendTipDeg and FriendTwistDeg):
+the forearm stands up to the key and turns it a quarter at a time; every character's elbow is bent 96 to 112 degrees and
+the wrist (as printed: forearm to the middle knuckle) 26 to 42, against 64 to 68 for the hand before it. Rolled past 0
+the other way, or tipped less, the forearm crosses in front of the face.
 """
 import bpy, sys, math, json, os
 from mathutils import Vector, Matrix, Quaternion
