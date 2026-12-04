@@ -109,7 +109,11 @@ namespace Haunted.Game
             if (fit != null)
             {
                 for (int i = 0; i < now.Length; i++)
+                {
                     if (fit.Fingers.TryGetValue(list.grips[0].bones[i].name, out var q)) now[i].Turn = q;
+                    // The clock's grips keep Blender's wrist too, so the forearm comes the way it was made to (the others keep the hold's).
+                    else if (list.grips[0].bones[i].name == "RightHand" && fit.Wrist.HasValue && OwnWrist.Contains(kind)) now[i].Turn = fit.Wrist.Value;
+                }
                 Show();
                 var hand = all["RightHand"];
                 var turn = Quaternion.Inverse(Quaternion.Inverse(root.rotation) * hand.rotation * fit.Turn);
@@ -139,6 +143,9 @@ namespace Haunted.Game
         }
 
         /// <summary>The forearm comes from this elbow (the world), as far as a wrist bends; the hand stays as it lies.</summary>
+        /// <summary>Grips whose wrist is Blender's in your own view (made with the forearm where it should come from).</summary>
+        static readonly HashSet<string> OwnWrist = new HashSet<string> { BodyPose.WindingKey, BodyPose.Point };
+
         /// <summary>Test only: at the last Forearm, the way the grip made the forearm and the way it was wanted (the world).</summary>
         public Vector3 MadeWay, WantedWay;
 

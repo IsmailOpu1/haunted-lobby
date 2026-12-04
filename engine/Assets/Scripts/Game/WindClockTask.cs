@@ -24,8 +24,8 @@ namespace Haunted.Game
         static readonly Vector3 OpenLook = new Vector3(0.05f, -0.02f, 0.2f), ShutLook = new Vector3(-0.05f, 0, 0.1f);
         /// <summary>The bag, from your eyes (right, up, forward), and where the hand waits before it starts.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.15f, -0.75f, 0.3f), RestAt = new Vector3(-0.12f, -0.5f, 0.35f);
-        /// <summary>The forearm's way from a pinch and from a pointing finger, in their grips' frames (build_thing_grips.py), and how long it is.</summary>
-        static readonly Vector3 PinchArm = new Vector3(0.15f, -0.7f, -0.7f).normalized, PointArm = new Vector3(-0.05f, 0.6f, -0.8f).normalized;
+        /// <summary>The forearm's way from a pinch and from a pointing finger, in their grips' frames: as Blender made them (build_thing_grips.py prints it; Blender x, z, -y), and how long it is.</summary>
+        static readonly Vector3 PinchArm = new Vector3(0.34f, -0.8f, -0.49f).normalized, PointArm = new Vector3(-0.05f, 0.6f, -0.8f).normalized;
         const float ArmM = 0.3f;
         /// <summary>Turning the key the elbow keeps below it, swaying this share of the way with the hand's roll.</summary>
         const float ElbowSway = 0.35f;

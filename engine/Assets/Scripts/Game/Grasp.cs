@@ -48,6 +48,8 @@ namespace Haunted.Game
             /// <summary>Where the thing's middle lies in the hand bone, and how it is turned there.</summary>
             public Vector3 At;
             public Quaternion Turn;
+            /// <summary>The wrist as Blender bent it for this grip (the hand to its forearm), if the grip has one.</summary>
+            public Quaternion? Wrist;
             public float PerM;
             /// <summary>Each finger bone's turn.</summary>
             public readonly Dictionary<string, Quaternion> Fingers = new Dictionary<string, Quaternion>();
@@ -64,7 +66,11 @@ namespace Haunted.Game
                 var made = new Fit { PerM = g.perM, At = At(g.at), Turn = Turn(g.turn) };
                 // A pane's own axes: z the way the fingers point, y out of it toward the hand.
                 if (kind == BodyPose.Glass) made.Turn *= Quaternion.LookRotation(Vector3.up, Vector3.back);
-                foreach (var b in g.bones) if (b.name != "RightHand") made.Fingers[b.name] = Turn(b.r);
+                foreach (var b in g.bones)
+                {
+                    if (b.name != "RightHand") made.Fingers[b.name] = Turn(b.r);
+                    else made.Wrist = Turn(b.r);
+                }
                 return made;
             }
             return Make(bones, list[0], Of(kind));

@@ -93,7 +93,7 @@ THINGS = {
     # so the wrist turns it. The other fingers curl into the palm and touch nothing.
     # The forearm is on the hand's own side and about 45 degrees below the key's axis, so as the hand turns the key half
     # a turn the elbow stays below it (the game holds it there; the wrist takes the rest).
-    "windingKey": dict(d=winding_key, forearm=(0.15, 0.95, -0.27), fingers=(-0.15, -0.85, 0.5), palm=(-0.15, -0.5, 0.85), at=(0.012, 0.045, -0.035), free=("Middle", "Ring", "Pinky"), spots={
+    "windingKey": dict(d=winding_key, forearm=(0.15, 0.7, -0.7), fingers=(-0.15, -0.85, 0.5), palm=(-0.15, -0.5, 0.85), at=(0.012, 0.045, -0.035), free=("Middle", "Ring", "Pinky"), spots={
         "Thumb": ((0.008, 0.002, 0.0017), 1.5), "Index": ((0.008, 0.002, -0.0017), 1.5),
         "Middle": ((-0.004, 0.045, -0.017), 0.8), "Ring": ((-0.019, 0.044, -0.014), 0.8), "Pinky": ((-0.033, 0.042, -0.011), 0.7)}),
 }
