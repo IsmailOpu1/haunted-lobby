@@ -17,10 +17,11 @@ namespace Haunted.Game
         /// <summary>Where your eyes are as you work: before the dial and back from it, so the whole dial is in view and the
         /// torch in your right hand lights it from the front, not across it from beside the hood's pillar.</summary>
         const float EyeRightM = -0.03f, EyeOutM = 0.6f;
-        /// <summary>At the door you stand back and to its free edge's side, out of its swing, and look between it and the
-        /// dial (right, up from the dial's middle, out from it); shutting it, more to the left where it stands open.</summary>
+        /// <summary>Opening the door you stand back and to its free edge's side, out of its swing, and look between it and
+        /// the dial (right, up from the dial's middle, out from it). Shutting it you stay before the dial, the open door
+        /// edge-on at your left (from the side its glass would fill the view), and look a little toward it.</summary>
         const float DoorEyeRightM = 0.18f, DoorEyeOutM = 0.8f;
-        static readonly Vector3 OpenLook = new Vector3(0.05f, -0.02f, 0.2f), ShutLook = new Vector3(-0.12f, -0.02f, 0.2f);
+        static readonly Vector3 OpenLook = new Vector3(0.05f, -0.02f, 0.2f), ShutLook = new Vector3(-0.05f, 0, 0.1f);
         /// <summary>The bag, from your eyes (right, up, forward), and where the hand waits before it starts.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.15f, -0.75f, 0.3f), RestAt = new Vector3(-0.12f, -0.5f, 0.35f);
         /// <summary>The forearm's way from a pinch and from a pointing finger, in their grips' frames (build_thing_grips.py), and how long it is.</summary>
@@ -31,6 +32,8 @@ namespace Haunted.Game
         /// <summary>Letting go of the key: the fingers come this far off it.</summary>
         const float RegripOffM = 0.018f;
 
+        /// <summary>Test only: the hand's roll and its forearm's way, made and wanted, in the clock's axes (x right, y up, z into it).</summary>
+        public string Seen = "";
         public readonly ClockModel model;
         public readonly WindClockLogic logic;
         readonly WindingClock clock;
@@ -151,11 +154,11 @@ namespace Haunted.Game
             if (winding && logic.Regrip > 0 && !regripping) { regripping = true; beats++; }
             if (regripping && logic.Regrip <= 0) regripping = false;
             Show();
-            bool atDoor = logic.Now == WindClockLogic.Step.Open || Shutting;
+            bool atDoor = logic.Now == WindClockLogic.Step.Open;
             if (events.Lean != null) events.Lean(clock.Root.TransformPoint(atDoor ? P(DoorEyeRightM, eyeY, WindingClock.DialZ + DoorEyeOutM) : P(EyeRightM, eyeY, WindingClock.DialZ + EyeOutM)));
             Hand(dt);
-            // The torch lights what the hand works on (at the door, the dial behind it as well, not only the glass).
-            if (events.Held != null) events.Held.PointAt = logic.Now == WindClockLogic.Step.Open || Shutting ? Vector3.Lerp(clock.DoorEdge, clock.Root.TransformPoint(P(0, WindingClock.PivotY, WindingClock.DialZ)), 0.5f) : setting ? clock.MinuteTip(logic.Clock.MinuteDeg, 0.05f) : clock.Handle();
+            // The torch lights what the hand works on (at the door, the dial: on the glass it only glares).
+            if (events.Held != null) events.Held.PointAt = logic.Now == WindClockLogic.Step.Open || Shutting ? clock.Root.TransformPoint(P(0, WindingClock.PivotY, WindingClock.DialZ)) : setting ? clock.MinuteTip(logic.Clock.MinuteDeg, 0.05f) : clock.Handle();
         }
         bool regripping;
 
@@ -315,6 +318,9 @@ namespace Haunted.Game
                 bool onKey = !pointing && logic.Now != WindClockLogic.Step.Open && !Shutting;
                 var elbow = at + (onKey ? KeyTurn(0) : turn) * (pointing ? PointArm : PinchArm) * ArmM;
                 hand.Forearm(Tool.TransformPoint(eye.InverseTransformPoint(elbow)));
+                var r = clock.Root;
+                System.Func<Vector3, string> local = v => { var l = r.InverseTransformDirection(v.normalized); return "(" + l.x.ToString("0.00") + " " + l.y.ToString("0.00") + " " + l.z.ToString("0.00") + ")"; };
+                Seen = logic.Now + " roll " + (KeyStartDeg + (float)logic.Twist).ToString("0") + " made " + local(turn * (pointing ? PointArm : PinchArm)) + " wanted " + local(elbow - at);
             }
         }
 
