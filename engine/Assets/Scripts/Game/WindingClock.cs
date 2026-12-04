@@ -83,8 +83,22 @@ namespace Haunted.Game
             return Root.TransformPoint(P(Mathf.Sin(a) * alongM, PivotY + Mathf.Cos(a) * alongM, HandZ));
         }
 
-        /// <summary>The door's free edge, halfway up its straight side, where a finger pulls it (the world).</summary>
-        public Vector3 DoorEdge { get { return Door.TransformPoint(P(-2 * HingeX - 0.012, 1.68, 0.004)); } }
+        /// <summary>The door's free edge, a little up its straight side, where a finger and thumb pinch it (the world): in the frame's middle.</summary>
+        public Vector3 DoorEdge { get { return Door.TransformPoint(P(-2 * HingeX - 0.012, 1.66, -0.0065)); } }
+        /// <summary>The door's face, out toward you when it is shut (the world).</summary>
+        public Vector3 DoorOut { get { return Door.TransformDirection(P(0, 0, 1)); } }
+
+        /// <summary>How the door's time is shared: opening, the hand reaches it first; shutting, it goes away and comes back to it first.</summary>
+        public const float ReachShare = 0.35f, AwayShare = 0.3f, BackShare = 0.3f;
+
+        /// <summary>How far open the door is seen, from WindClockLogic's door time and whether it is being shut.</summary>
+        public static float Shown(double door, bool shutting)
+        {
+            float d = (float)door;
+            if (!shutting) return Mathf.Clamp01((d - ReachShare) / (1 - ReachShare));
+            float s = 1 - d, swing = 1 - AwayShare - BackShare;
+            return 1 - Mathf.Clamp01((s - AwayShare - BackShare) / swing);
+        }
 
         /// <summary>
         /// Cuts the door (every face wholly in its box, but the case's flat front behind it) out of the room's baked

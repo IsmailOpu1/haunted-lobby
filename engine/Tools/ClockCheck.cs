@@ -111,6 +111,11 @@ static class ClockCheck
             double wound = m.Wound;
             m.Left();
             Expect(m.Wound == wound && wound > 0 && m.Now == WindClockLogic.Step.FromBag && !m.KeyOut, "half wound, stepping away keeps it and puts the key away" + at);
+            // Back at it, the fingers take the key the way they left it: the twist goes on from there to half a turn.
+            double twisted0 = m.Twist;
+            for (int i = 0; i < (int)(5 * fps) && m.Now != WindClockLogic.Step.Wind; i++) m.Update(dt, false, 0);
+            for (int i = 0; i < (int)(5 * fps) && m.Regrip <= 0; i++) m.Update(dt, true, 100);
+            Expect(twisted0 > 0 && Math.Abs(m.Wound - wound - (N("twistDeg") - twisted0)) < 1e-6, "back at it, the half-done twist is finished first" + at);
             // Stepping away while the door opens: it is left as it is, and opens on from there.
             var d = new WindClockLogic((k, p) => { }, 200);
             for (int i = 0; i < (int)(0.3 * fps); i++) d.Update(dt, false, 0);

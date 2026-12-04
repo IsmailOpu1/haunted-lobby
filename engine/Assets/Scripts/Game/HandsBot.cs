@@ -195,6 +195,7 @@ namespace Haunted.Game
             if (task is StoveTask) return Stove((StoveTask)task);
             if (task is ShuttersTask) return Shutters((ShuttersTask)task);
             if (task is PortraitsTask) return Portraits((PortraitsTask)task);
+            if (task is WindClockTask) return WindClock((WindClockTask)task);
             if (task is ClockTask) return Clock((ClockTask)task);
             if (task is BoilerTask) return Boiler((BoilerTask)task);
             if (task is RosesTask) return Roses((RosesTask)task);
@@ -318,6 +319,38 @@ namespace Haunted.Game
             }
             Release();
             while (!t.Done) yield return null;
+        }
+
+        /// <summary>The new clock: watch the door open and the key come, wind it, set the hands; pictures of each moment.</summary>
+        IEnumerator WindClock(WindClockTask t)
+        {
+            var l = t.logic;
+            var step = (WindClockLogic.Step)(-1);
+            int n = 0;
+            double since = 0;
+            System.Action shoot = () => Shot(ShotDir + "/clock-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + ".png");
+            while (!t.Done)
+            {
+                since += Dt;
+                // A picture as each step begins and a few through it.
+                if (l.Now != step || since > 0.25 && n < 60) { step = l.Now; since = 0; shoot(); }
+                if (l.Now == WindClockLogic.Step.Wind)
+                {
+                    if (!Me.HandDown) Press();
+                    vx = 300;
+                }
+                else if (l.Now == WindClockLogic.Step.Set)
+                {
+                    double diff = ((l.Clock.Target - l.Clock.Minutes) % 720 + 720) % 720;
+                    double gap = Math.Min(diff, 720 - diff);
+                    if (gap <= 1) { Release(); yield return null; continue; }
+                    if (!Me.HandDown) Press();
+                    vx = (diff < 360 ? 1 : -1) * (gap > 30 ? 450 : 60);
+                }
+                else Release();
+                yield return null;
+            }
+            Release();
         }
 
         IEnumerator Boiler(BoilerTask t)

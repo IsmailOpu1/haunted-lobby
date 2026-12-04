@@ -2136,6 +2136,7 @@ namespace Haunted.Game
             {
                 if (stations.Hands(t.Id) is MirrorModel mirror && mirror.Kept != null) { mirror.Kept = null; mirror.Rest(); }
                 if (stations.Hands(t.Id) is PianoModel piano) { piano.Kept = null; piano.Presses = piano.Wrongs = piano.Notes = 0; }
+                if (stations.Hands(t.Id) is ClockModel clock && clock.Kept != null) { clock.Kept = null; if (clock.Winding != null) { clock.Winding.SetDoor(0); clock.Winding.SetKey(false, 0, 0); } clock.ShowTime(); }
                 var model = stations.Hands(t.Id) as LetterModel;
                 if (model == null || model.Kept == null) continue;
                 model.Kept = null;
@@ -2146,7 +2147,7 @@ namespace Haunted.Game
 
         void UpdateHands(float dt)
         {
-            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : "lighter", "lookHz")))
+            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : "lighter", "lookHz")))
             {
                 beatsSent = hands.Task.Beats;
                 lookSentAt = Time.realtimeSinceStartupAsDouble;

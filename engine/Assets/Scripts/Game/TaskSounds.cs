@@ -484,6 +484,55 @@ namespace Haunted.Game
                     Noise(b, Filter.BandPass, Exp(900, 3400, 0.02, 0.5), 2.2, t => t < 0.3 ? ExpAt(0.02, 0.7, 0.02, 0.3, t) : ExpAt(0.7, 0.0001, 0.3, 0.8, t), 0.02, 0.8);
                     return b;
                 }
+                // The new clock (GDD 26.18): its hood's door creaking on its hinge and shutting, the key going in, the
+                // ratchet's click under the key, the spring wound tight, and the clock striking once as it starts.
+                case "clockDoor":
+                {
+                    var b = New(0.75);
+                    Func<double, double> bend = t => 430 + 260 * Math.Sin(Math.PI * Math.Min(1, t / 0.6)) + 40 * Math.Sin(2 * Math.PI * 9 * t);
+                    Func<double, double> loud = t => (t < 0.06 ? t / 0.06 : Math.Max(0, 1 - (t - 0.06) / 0.66)) * (0.6 + 0.4 * Math.Sin(2 * Math.PI * 23 * t));
+                    Osc(b, Wave.Triangle, bend, t => 0.05 * loud(t), 0, 0.72);
+                    Noise(b, Filter.BandPass, t => bend(t) * 1.5, 5, t => 0.1 * loud(t), 0, 0.72);
+                    return b;
+                }
+                case "clockShut":
+                {
+                    var b = New(0.3);
+                    Noise(b, Filter.LowPass, Exp(700, 250, 0, 0.06), 0.8, Tone(0.6, 0.06, 0), 0, 0.08);
+                    Osc(b, Wave.Sine, Fixed(3120), Tone(0.05, 0.16, 0.01), 0.01, 0.2);
+                    Osc(b, Wave.Sine, Fixed(4710), Tone(0.03, 0.12, 0.012), 0.012, 0.16);
+                    return b;
+                }
+                case "keyIn":
+                {
+                    var b = New(0.22);
+                    Noise(b, Filter.BandPass, Exp(2600, 3800, 0, 0.12), 2, t => 0.1 * Math.Min(1, t / 0.02), 0, 0.12);
+                    Osc(b, Wave.Triangle, Exp(1300, 800, 0.12, 0.17), Tone(0.22, 0.05, 0.12), 0.12, 0.19);
+                    Noise(b, Filter.BandPass, Fixed(3400), 3, Tone(0.4, 0.012, 0.12), 0.12, 0.14);
+                    return b;
+                }
+                case "ratchet":
+                {
+                    var b = New(0.06);
+                    Noise(b, Filter.BandPass, Fixed(3600), 3, Tone(0.55, 0.012, 0), 0, 0.015);
+                    Osc(b, Wave.Sine, Fixed(2350), Tone(0.08, 0.035, 0.002), 0.002, 0.045);
+                    return b;
+                }
+                case "wound":
+                {
+                    var b = New(0.2);
+                    Noise(b, Filter.BandPass, Fixed(2200), 2, Tone(0.6, 0.02, 0), 0, 0.03);
+                    Osc(b, Wave.Triangle, Exp(760, 520, 0, 0.1), Tone(0.25, 0.1, 0), 0, 0.12);
+                    return b;
+                }
+                case "chime":
+                {
+                    var b = New(2.6);
+                    foreach (var p in new[] { new[] { 293.0, 0.16, 2.4 }, new[] { 587.5, 0.09, 1.6 }, new[] { 881, 0.05, 1.1 }, new[] { 1251, 0.03, 0.7 } })
+                        Osc(b, Wave.Sine, Fixed(p[0]), Tone(p[1], p[2], 0.004), 0.004, 0.004 + p[2]);
+                    Noise(b, Filter.BandPass, Fixed(1800), 2, Tone(0.08, 0.02, 0), 0, 0.03);
+                    return b;
+                }
                 case "tick": return Simple(Wave.Triangle, Fixed(1800), 0.12, 0.03);
                 case "click": return Simple(Wave.Triangle, Fixed(900), 0.18, 0.06);
                 case "wrong": return Simple(Wave.Square, Exp(140, 80, 0, 0.2), 0.2, 0.2);

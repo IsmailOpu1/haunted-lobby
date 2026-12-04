@@ -70,7 +70,9 @@ namespace Haunted.Sim
         {
             if (Now == Step.Done) return;
             In = 0;
-            Regrip = Twist = Bag = 0;
+            Regrip = Bag = 0;
+            // A twist half done is taken on from there; one done is taken again.
+            if (Twist >= N("twistDeg") - 1e-9) Twist = 0;
             if (Clock.Done) Now = Door > 0 ? Step.Shut : Step.Done;
             else if (Door < 1) Now = Step.Open;
             else Now = IsWound ? Step.Set : Step.FromBag;
@@ -93,7 +95,7 @@ namespace Haunted.Sim
                     break;
                 case Step.Fit:
                     In = Math.Min(1, In + dt / N("fitSec"));
-                    if (In >= 1) { Now = Step.Wind; play("keyIn"); Twist = 0; }
+                    if (In >= 1) { Now = Step.Wind; play("keyIn"); }
                     break;
                 case Step.Wind:
                     Wind(dt, held, dragX);
