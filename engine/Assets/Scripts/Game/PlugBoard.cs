@@ -430,7 +430,8 @@ namespace Haunted.Game
             readonly Light light;
             readonly GameObject root;
             float age;
-            const float LifeSec = 0.35f;
+            /// <summary>The light's brightest, at the spark, fading out over its first part.</summary>
+            const float LifeSec = 0.35f, LightPeak = 0.9f, LightSec = 0.12f;
             static readonly Vector3 Size = new Vector3(0.0015f, 0.0015f, 0.006f);
 
             public Burst(Vector3 at, Vector3 outward, bool gentle)
@@ -454,7 +455,7 @@ namespace Haunted.Game
                 light.color = Hex(0xbfd6ff);
                 // A blue-white wink on the board and the hand, not a flash that whites out the view.
                 light.range = 0.6f;
-                light.intensity = 0.9f;
+                light.intensity = LightPeak;
             }
 
             public bool Update(float dt)
@@ -468,7 +469,7 @@ namespace Haunted.Game
                     if (speed[i].sqrMagnitude > 1e-6f) specks[i].rotation = Quaternion.LookRotation(speed[i]);
                     specks[i].localScale = Size * (1 - age / LifeSec);
                 }
-                if (light != null) light.intensity = 3 * Mathf.Max(0, 1 - age / 0.12f);
+                if (light != null) light.intensity = LightPeak * Mathf.Max(0, 1 - age / LightSec);
                 return true;
             }
         }
