@@ -757,6 +757,13 @@ namespace Haunted.Game
                 var miss = wipe >= 1 && keys && !Short ? point - nudge - (s.Wrist + s.Hand * (heldAt * unit)) : Vector3.zero;
                 nudge = Vector3.ClampMagnitude(Vector3.Lerp(nudge, wipe >= 1 && keys ? nudge + miss : Vector3.zero, dt > 0 ? 1 - Mathf.Exp(-NudgePerSec * dt) : 1), NudgeMaxM);
                 Put(left, s, used, face * Vector3.forward, dt);
+                if (wipe > 0 && handGrip != "")
+                {
+                    var thingTurn = left.Hand.rotation * heldTurn;
+                    HeldThingAt = left.Hand.position + left.Hand.rotation * (heldAt * unit) + thingTurn * heldTip;
+                    HeldThingTurn = thingTurn;
+                }
+                else HeldThingAt = null;
                 // The fingers that do not press lift a little as the one that does goes down.
                 if (keys && wipe > 0)
                     foreach (var f in left.Fingers)
@@ -778,6 +785,11 @@ namespace Haunted.Game
         float regrip;
         Vector3 heldAt, heldTip;
         Quaternion heldTurn = Quaternion.identity;
+        /// <summary>Where the thing laid in the left hand by a grip (a plug, a key) really is once the arm is posed, and
+        /// its turn: the arm turns at a capped speed and stops at its reach, so it can trail where it was sent. Null when
+        /// the hand holds nothing so.</summary>
+        public Vector3? HeldThingAt { get; private set; }
+        public Quaternion HeldThingTurn { get; private set; }
 
         const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 20, PourSwingM = 0.2f;
         const float ReachOutDeg = 55, ReachAcrossDeg = 30, ReachNearM = 0.24f, ReachDownM = 0.6f, ReachUpM = 0.35f;

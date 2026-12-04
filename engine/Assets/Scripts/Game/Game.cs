@@ -2167,6 +2167,11 @@ namespace Haunted.Game
 
         /// <summary>A friend's switchboard here between the server's words: where their plug is, and each plug's fall back into the desk.</summary>
         class PlugShown { public double U, V, Lift, Push, Pull; public double[] Back; }
+        /// <summary>Where a friend's held plug should be (their hand is sent there), and how far their drawn hand may be from
+        /// it for the plug to be drawn in the hand instead (beyond, a body that is not reaching yet).</summary>
+        Vector3 heldGoal;
+        Quaternion heldGoalTurn;
+        const float PlugInHandM = 0.25f;
         readonly Dictionary<string, PlugShown> plugsShown = new Dictionary<string, PlugShown>();
 
         /// <summary>A friend at the switchboard: their notes in the clip, the plug in their hand on its cord, each cable home
@@ -2223,6 +2228,15 @@ namespace Haunted.Game
                 {
                     board.Carried(i, new FacePoint(p.U, p.V), (float)p.Lift, l.Jack, (float)p.Push, out var t, out turn);
                     tip = t;
+                    // Their hand goes where the plug should be; the plug is drawn where their hand is (a frame ago), so it
+                    // is never left in the air while the arm catches up.
+                    heldGoal = board.GripAt(t, turn);
+                    heldGoalTurn = board.World(turn);
+                    if (l.By != "" && others.HeldThing(l.By, out var handAt, out var handTurn) && Vector3.Distance(handAt, heldGoal) < PlugInHandM)
+                    {
+                        turn = Quaternion.Inverse(board.Root.rotation) * handTurn;
+                        tip = board.Root.InverseTransformPoint(handAt) - turn * (Vector3.back * PlugBoard.HandleM);
+                    }
                 }
                 float pulled = i == l.Pulling ? Mathf.Clamp01(((float)p.Pull - 0.35f) / 0.65f) : 0;
                 board.Pose(i, home[i], want[i], p.Back[i], tip, turn, pulled, dt);
@@ -2241,7 +2255,7 @@ namespace Haunted.Game
             bool onNotes = l.Paper >= 0.5 && l.Paper < 1.5 || l.Paper >= 3 && l.Paper < 3.5;
             int onPlug = l.Held >= 0 ? l.Held : l.Pulling >= 0 && l.Pull < 1 ? l.Pulling : -1;
             var job = new RemotePlayers.Work { At = board.Root, Plugs = board };
-            if (onPlug >= 0 && onPlug < cables) { job.Hand = true; job.HandAt = board.Grip(onPlug); job.HandTurn = board.PlugTurn(onPlug); job.HandGrip = BodyPose.Plug; }
+            if (onPlug >= 0 && onPlug < cables) { job.Hand = true; job.HandAt = onPlug == l.Held ? heldGoal : board.Grip(onPlug); job.HandTurn = onPlug == l.Held ? heldGoalTurn : board.PlugTurn(onPlug); job.HandGrip = BodyPose.Plug; }
             else if (onNotes) { job.Hand = true; job.HandAt = board.NotesPinch; job.HandTurn = board.BoardTurn; job.HandGrip = BodyPose.Notes; }
             work[l.By] = job;
         }

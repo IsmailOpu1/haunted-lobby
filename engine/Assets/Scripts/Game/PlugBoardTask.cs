@@ -35,7 +35,10 @@ namespace Haunted.Game
         /// <summary>From your body (the board's axes: left, down, toward you).</summary>
         static readonly Vector3 BodyArm = new Vector3(-0.3f, -0.35f, -0.89f).normalized;
         /// <summary>How fast the free hand follows where it is going (per second), and how long it takes to close on a plug.</summary>
-        const float FollowPerSec = 14, CloseSec = 0.15f;
+        const float FollowPerSec = 14, CloseSec = 0.2f;
+        /// <summary>Where the plug just taken was (the board's axes), as the fingers close on it.</summary>
+        Vector3? takenFrom;
+        Quaternion takenTurn;
         /// <summary>A spark: the hand starts back this far and settles in this long.</summary>
         const float FlinchM = 0.07f, FlinchSec = 0.35f;
 
@@ -192,6 +195,7 @@ namespace Haunted.Game
                 if (logic.Held < 0 && events.Face != null && logic.Now == PlugBoardLogic.Step.Plug) events.Face(LookAt(DeskLookV, -0.03));
                 heldSeen = logic.Held;
                 closed = 0;
+                takenFrom = null;
             }
             // Your eyes follow the plug you carry up from the desk to the jacks.
             if (logic.Held >= 0 && events.Face != null)
@@ -246,6 +250,14 @@ namespace Haunted.Game
                 if (i == logic.Held)
                 {
                     board.Carried(i, logic.At, (float)logic.Lift, logic.AtJack, (float)logic.Push, out var t, out plugTurn);
+                    // Until the fingers have closed on it the plug waits where it was taken, then goes with the hand.
+                    float c = Ease(closed);
+                    if (c < 1)
+                    {
+                        if (!takenFrom.HasValue) { takenFrom = board.Plugs[i].transform.parent.localPosition; takenTurn = board.Plugs[i].transform.parent.localRotation; }
+                        t = Vector3.Lerp(takenFrom.Value, t, c);
+                        plugTurn = Quaternion.Slerp(takenTurn, plugTurn, c);
+                    }
                     tip = t;
                 }
                 float pulled = i == logic.Pulling ? Mathf.Clamp01(((float)logic.Pull - 0.35f) / 0.65f) : 0;

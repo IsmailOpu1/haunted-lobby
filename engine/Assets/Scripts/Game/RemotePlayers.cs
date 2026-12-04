@@ -319,6 +319,18 @@ namespace Haunted.Game
             return v.Head.position;
         }
 
+        /// <summary>Where the thing in a player's left hand really is, as their arm is drawn (see BodyPose.HeldThingAt).</summary>
+        public bool HeldThing(string id, out Vector3 at, out Quaternion turn)
+        {
+            View v;
+            at = Vector3.zero;
+            turn = Quaternion.identity;
+            if (!views.TryGetValue(id, out v) || v.Pose == null || !v.Pose.HeldThingAt.HasValue) return false;
+            at = v.Pose.HeldThingAt.Value;
+            turn = v.Pose.HeldThingTurn;
+            return true;
+        }
+
         /// <summary>The newest server state of a player, or null.</summary>
         public Latest StateOf(string id)
         {
