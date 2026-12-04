@@ -556,6 +556,135 @@ while (env.FRIEND_SHOW === "clock") {
   note("again");
 }
 
+/** The switchboard in Reception (its board faces east), where they stand at it and where they wait. */
+const BOARD = { x: -22.6, z: 14, stand: { x: -21.25, z: 14 }, back: { x: -20.4, z: 12.7 }, watcher: { x: -20.6, z: 15.4 } };
+const pb = config.tasks.hands.plugBoard;
+/** The night's lines (PlugBoardLogic.Lines): which jack each cable goes to, from the room and the station. */
+function lines(seed: string, id: string, cables: number, jacks: number) {
+  let h = 0x811c9dc5;
+  for (const ch of seed + "/" + id + "/lines") h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  if (h === 0) h = 1;
+  const next = () => {
+    h = (h ^ (h << 13)) >>> 0;
+    h = (h ^ (h >>> 17)) >>> 0;
+    h = (h ^ (h << 5)) >>> 0;
+    return (h % 1000003) / 1000003;
+  };
+  for (let tries = 0; ; tries++) {
+    const o = [...Array(jacks).keys()];
+    for (let i = jacks - 1; i > 0; i--) {
+      const j = Math.floor(next() * (i + 1));
+      [o[i], o[j]] = [o[j]!, o[i]!];
+    }
+    const order = o.slice(0, cables);
+    if (order.some((w, i) => i > 0 && w < order[i - 1]!) || tries > 20) return order;
+  }
+}
+const want = lines(room.roomId, "task-switchboard", pb.cables, pb.jacks);
+/** PlugBoardLogic.Jacks and Holes: where each jack and each plug's hole meet the board's face. */
+const jackAt = (j: number) => ({ u: ((j % (pb.jacks / 2)) - (pb.jacks / 2 - 1) / 2) * 0.15, v: j < pb.jacks / 2 ? 0.19 : 0.01 });
+const holeAt = (i: number) => ({ u: (i - (pb.cables - 1) / 2) * 0.17, v: -0.36 });
+const pl = { plugs: 0, held: -1, u: 0, v: 0, lift: 0, jack: -1, push: 0, sparks: 0, spark: -1, notes: 0, pulling: -1, pull: 0, calls: false };
+
+/** Over sec seconds, step(t) for t from 0 to 1, telling the look lookHz times a second. */
+async function plugOver(sec: number, step: (t: number) => void) {
+  const start = Date.now();
+  for (let t = 0; t < 1; ) {
+    await pause(1 / pb.lookHz);
+    t = Math.min(1, (Date.now() - start) / 1000 / sec);
+    step(t);
+    send("taskLook", { ...pl });
+  }
+}
+
+/** Takes plug i up out of the desk and carries it to jack `to`, round the other jacks as the robot does (HandsBot.Plugs). */
+async function carry(i: number, to: number) {
+  const hole = holeAt(i), jack = jackAt(to);
+  Object.assign(pl, { held: i, u: hole.u, v: hole.v, lift: 0, jack: -1, push: 0 });
+  await plugOver(pb.liftSec, (t) => (pl.lift = t));
+  const side = jack.u + 0.075;
+  const way = jack.v > 0.1 ? [{ u: hole.u, v: -0.12 }, { u: side, v: -0.12 }, { u: side, v: 0.1 }, { u: jack.u, v: 0.1 }, jack] : [{ u: hole.u, v: -0.12 }, { u: jack.u, v: -0.12 }, jack];
+  for (const w of way) {
+    const from = { u: pl.u, v: pl.v }, d = Math.hypot(w.u - from.u, w.v - from.v);
+    await plugOver(Math.max(0.12, d / 0.35), (t) => {
+      const e = t * t * (3 - 2 * t);
+      pl.u = from.u + (w.u - from.u) * e;
+      pl.v = from.v + (w.v - from.v) * e;
+    });
+  }
+}
+
+/** At the board: the notes up, the given plugs home (the first to a wrong jack first, if sparkFirst), and, all home, the end. */
+async function plugIn(cables: number[], sparkFirst: boolean) {
+  use();
+  for (let i = 0; i < 100 && !opened; i++) await pause(0.05);
+  if (!opened) return note("the switchboard did not open");
+  note("at the switchboard");
+  done = false;
+  Object.assign(pl, { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false });
+  await plugOver(pb.bagSec, (t) => (pl.notes = t));
+  await plugOver(pb.clipSec, (t) => (pl.notes = 1 + t));
+  pl.notes = 2;
+  for (const i of cables) {
+    if (sparkFirst && i === cables[0]) {
+      const wrong = (want[i]! + 1) % pb.jacks;
+      await carry(i, wrong);
+      Object.assign(pl, { sparks: pl.sparks + 1, spark: wrong, held: -1, lift: 0 });
+      send("taskLook", { ...pl });
+      note("sparked");
+      await pause(1);
+    }
+    await carry(i, want[i]!);
+    pl.jack = want[i]!;
+    await plugOver(pb.seatSec, (t) => (pl.push = t));
+    Object.assign(pl, { plugs: pl.plugs | (1 << i), held: -1, lift: 0, jack: -1, push: 0 });
+    send("taskLook", { ...pl });
+    await pause(0.4);
+  }
+  if (pl.plugs !== (1 << pb.cables) - 1) {
+    send("taskCancel");
+    await pause(0.8);
+    return note("left it half plugged");
+  }
+  pl.calls = true;
+  await plugOver(pb.callSec, () => {});
+  pl.calls = false;
+  for (let k = 0; k < pb.cables; k++) {
+    pl.pulling = k;
+    await plugOver(pb.pullSec, (t) => (pl.pull = t));
+    pl.plugs &= ~(1 << k);
+    pl.pull = 0;
+  }
+  pl.pulling = -1;
+  await plugOver(pb.bagSec, (t) => (pl.notes = 3 + t));
+  send("taskDone", { stationId: "task-switchboard" });
+  await pause(0.8);
+  note(done ? "put every call through" : "the switchboard was not done");
+}
+
+while (env.FRIEND_SHOW === "switchboard") {
+  room.send("debug", { giveTask: "task-switchboard" });
+  room.send("debug", { teleport: BOARD.back });
+  Object.assign(pl, { plugs: 0, sparks: 0, spark: -1 });
+  await pause(0.6);
+  if (!state().flashlightOn) send("flashlight");
+  room.send("debug", { spawnItem: "operatorNotes" });
+  await pause(0.4);
+  use();
+  await look(turn(BOARD.watcher.x, BOARD.watcher.z), 0);
+  await pause(1);
+  for (const [cables, sparkFirst] of [[[0, 1], true], [[2, 3], false]] as const) {
+    await walk(BOARD.stand.x, BOARD.stand.z);
+    await look(turn(BOARD.x, BOARD.z), -0.3, 0.6);
+    await plugIn([...cables], sparkFirst);
+    await pause(0.5);
+    await walk(BOARD.back.x, BOARD.back.z);
+    await look(turn(BOARD.watcher.x, BOARD.watcher.z), 0);
+    await pause(2);
+  }
+  note("again");
+}
+
 for (;;) {
   room.send("debug", { giveTask: "task-letter" });
   room.send("debug", { teleport: { x: -20.5, z: -0.8 } });

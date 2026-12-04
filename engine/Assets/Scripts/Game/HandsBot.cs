@@ -148,6 +148,8 @@ namespace Haunted.Game
         {
             while (true)
             {
+                // As the mouse does, aiming lets go of where the task turned the view.
+                Me.LetGoFace();
                 var d = (target - Me.Camera.transform.position).normalized;
                 double wantYaw = Math.Atan2(-d.x, d.z), wantPitch = Math.Asin(d.y);
                 double dy = Math.Atan2(Math.Sin(wantYaw - Me.Yaw), Math.Cos(wantYaw - Me.Yaw)), dp = wantPitch - Me.Pitch;
