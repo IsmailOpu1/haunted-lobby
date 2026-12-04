@@ -81,7 +81,7 @@ namespace Haunted.Game
 
         struct Solved { public Quaternion Upper, Fore, Hand; public float Cost, Flex, SideBend, Twist, Elbow; public Vector3 Wrist; }
 
-        readonly Transform root, spine, spine1, spine2, neck, head;
+        readonly Transform root, spine, spine1, spine2, neck, head, hips, upLegL, upLegR;
         readonly Quaternion headRest;
         readonly Arm left, right;
         readonly BodyShape shape;
@@ -169,6 +169,9 @@ namespace Haunted.Game
             if (character == "journalist") aside = SatchelAside;
             if (character == "photographer") { aside = CameraAside; chest = CameraChestM; }
             this.root = root;
+            hips = bones["Hips"];
+            upLegL = bones["LeftUpLeg"];
+            upLegR = bones["RightUpLeg"];
             spine = bones["Spine"];
             spine1 = bones["Spine1"];
             spine2 = bones["Spine2"];
@@ -442,6 +445,20 @@ namespace Haunted.Game
         /// <summary>The hand's turn with the thing in it turned `thing`.</summary>
         static Quaternion HandFor(Hold h, Quaternion thing) { return thing * Quaternion.Inverse(h.Turn); }
 
+        /// <summary>Of the lean over the keys, this much is at the hips.</summary>
+        const float HipShare = 0.8f;
+
+        /// <summary>The pelvis tips forward about the hip joints; the legs keep where and how they stood.</summary>
+        void Hinge(Vector3 axis, float deg)
+        {
+            if (deg == 0) return;
+            Vector3 l = upLegL.position, r = upLegR.position, mid = (l + r) / 2;
+            Quaternion legL = upLegL.rotation, legR = upLegR.rotation, turn = Quaternion.AngleAxis(deg, axis);
+            hips.SetPositionAndRotation(mid + turn * (hips.position - mid), turn * hips.rotation);
+            upLegL.SetPositionAndRotation(l, legL);
+            upLegR.SetPositionAndRotation(r, legR);
+        }
+
         static void Bend(Transform bone, Vector3 axis, float deg)
         {
             if (deg != 0) bone.rotation = Quaternion.AngleAxis(deg, axis) * bone.rotation;
@@ -544,9 +561,13 @@ namespace Haunted.Game
             if (!keys) wantLean = Mathf.Max(wantLean, Mathf.Min(WipeLeanDeg, (left.Upper.position.y - at.y - WipeLowM) * WipeLowLeanDeg) * wiping);
             if (Hand.Reaching) wantLean = Mathf.Max(wantLean, Mathf.Min(ReachLeanDeg, Mathf.Max(0, (Hand.At - left.Upper.position).magnitude - left.Reach * 0.85f) * 110) * all);
             lean = dt > 0 ? Mathf.Lerp(lean, wantLean, 1 - Mathf.Exp(-8 * dt)) : wantLean;
-            Bend(spine, rightward, lean * 0.4f);
-            Bend(spine1, rightward, lean * 0.35f);
-            Bend(spine2, rightward, lean * 0.25f);
+            // Over the keys a person bends at the hips, the back nearly straight and the legs as they stood
+            // (posed first on every character in Blender: tools/art/blender/pose_piano.py).
+            float atHips = keys ? HipShare * wiping : 0;
+            if (atHips > 0) Hinge(rightward, lean * atHips);
+            Bend(spine, rightward, lean * (1 - atHips) * 0.4f);
+            Bend(spine1, rightward, lean * (1 - atHips) * 0.35f);
+            Bend(spine2, rightward, lean * (1 - atHips) * 0.25f);
             // The working shoulder comes forward a little.
             Bend(spine1, Vector3.up, 8 * busy);
             Bend(spine2, Vector3.up, 6 * busy);
