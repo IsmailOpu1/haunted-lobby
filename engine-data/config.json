@@ -198,6 +198,8 @@
         "doorSec": 0.8,
         "fitSec": 0.5,
         "bagSec": 0.6,
+        "keyClearDeg": 14,
+        "stopShiftMin": 30,
         "lookHz": 10
       },
       "boiler": {

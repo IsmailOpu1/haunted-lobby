@@ -60,8 +60,20 @@ static class ClockCheck
             Expect(l.Wound == 0, "nor without the button down" + at);
 
             // A long drag turns it a quarter at most before the fingers let go and take it again.
-            for (int i = 0; i < (int)(3 * fps); i++) l.Update(dt, true, 200);
-            Expect(l.Wound <= N("twistDeg") * 3 + 1e-6 && l.Wound > 0, "the fingers take a quarter turn at a time" + at);
+            double twisted = 0;
+            bool slipped = false;
+            int regrips = 0;
+            for (int i = 0; i < (int)(3 * fps); i++)
+            {
+                bool letGo = l.Regrip > 0;
+                double was = l.Wound;
+                l.Update(dt, true, 200);
+                if (letGo && l.Wound != was) slipped = true;
+                if (!letGo && l.Regrip > 0) regrips++;
+                twisted = Math.Max(twisted, l.Twist);
+            }
+            Expect(twisted <= N("twistDeg") + 1e-6 && regrips >= 2 && l.Wound > 0, "the fingers take a quarter turn at a time" + at);
+            Expect(!slipped, "the key does not turn while the fingers take it again" + at);
             double worst = 0, before = l.Wound;
             for (int i = 0; i < 4000 && l.Now == WindClockLogic.Step.Wind; i++)
             {
