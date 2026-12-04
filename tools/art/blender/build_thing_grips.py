@@ -93,7 +93,7 @@ THINGS = {
     # so the wrist turns it. The other fingers curl into the palm and touch nothing.
     # The forearm is on the hand's own side and about 45 degrees below the key's axis, so as the hand turns the key half
     # a turn the elbow stays below it (the game holds it there; the wrist takes the rest).
-    "windingKey": dict(d=winding_key, forearm=(0.15, 0.7, -0.7), fingers=(-0.15, -0.85, 0.5), palm=(-0.15, -0.5, 0.85), at=(0.012, 0.045, -0.035), free=("Middle", "Ring", "Pinky"), spots={
+    "windingKey": dict(d=winding_key, forearm=(0.15, 0.95, -0.27), fingers=(-0.15, -0.85, 0.5), palm=(-0.15, -0.5, 0.85), at=(0.012, 0.045, -0.035), free=("Middle", "Ring", "Pinky"), spots={
         "Thumb": ((0.008, 0.002, 0.0017), 1.5), "Index": ((0.008, 0.002, -0.0017), 1.5),
         "Middle": ((-0.004, 0.045, -0.017), 0.8), "Ring": ((-0.019, 0.044, -0.014), 0.8), "Pinky": ((-0.033, 0.042, -0.011), 0.7)}),
 }
@@ -192,7 +192,9 @@ for name, t in THINGS.items():
     d = t["d"](v)
     off = ", ".join(f"{f} {t['d'](at(G, IDX[f'RightHand{f}3'], PAD[f])[None])[0] * 1000:+.1f}" for f in DIGITS)
     palm_off = t["d"](at(G, 1, PALM)[None])[0] * 1000
-    print(f"{WHO}: GRIP {name}: cost {c:.1f}, deepest {max(0, -d.min()) * 1000:.2f} mm, {int((d < -0.001).sum())} of {len(d)} skin points over 1 mm in; pads off {off}; palm off {palm_off:+.1f}; wrist {q[0] / RAD:.0f} {q[1] / RAD:.0f}", flush=True)
+    fore = unit(at(G, 0, heads[0]) - at(G, 0, tails[0]))
+    aim_off = math.degrees(math.acos(np.clip(fore @ unit(np.array(t["forearm"], float)), -1, 1)))
+    print(f"{WHO}: GRIP {name}: cost {c:.1f}, deepest {max(0, -d.min()) * 1000:.2f} mm, {int((d < -0.001).sum())} of {len(d)} skin points over 1 mm in; pads off {off}; palm off {palm_off:+.1f}; forearm ({fore[0]:+.2f} {fore[1]:+.2f} {fore[2]:+.2f}), {aim_off:.0f} deg off its aim; wrist {q[0] / RAD:.0f} {q[1] / RAD:.0f}", flush=True)
     out.append(as_game(name, G))
 path = os.path.join(OUT, f"body_{WHO}.json")
 have = json.load(open(path))["grips"]
