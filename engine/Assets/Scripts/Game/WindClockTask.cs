@@ -324,7 +324,7 @@ namespace Haunted.Game
                 hand.Forearm(Tool.TransformPoint(eye.InverseTransformPoint(elbow)));
                 var r = clock.Root;
                 System.Func<Vector3, string> local = v => { var l = r.InverseTransformDirection(v.normalized); return "(" + l.x.ToString("0.00") + " " + l.y.ToString("0.00") + " " + l.z.ToString("0.00") + ")"; };
-                Seen = logic.Now + " roll " + (KeyStartDeg + (float)logic.Twist).ToString("0") + " made " + local(turn * (pointing ? PointArm : PinchArm)) + " wanted " + local(elbow - at);
+                Seen = logic.Now + " roll " + (KeyStartDeg + (float)logic.Twist).ToString("0") + " made " + local(turn * arm) + " wanted " + local(elbow - at) + " rig made " + local(eye.TransformDirection(Tool.InverseTransformDirection(hand.MadeWay))) + " rig wanted " + local(eye.TransformDirection(Tool.InverseTransformDirection(hand.WantedWay)));
             }
         }
 
