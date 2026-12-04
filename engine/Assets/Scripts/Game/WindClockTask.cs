@@ -25,8 +25,10 @@ namespace Haunted.Game
         /// <summary>The bag, from your eyes (right, up, forward), and where the hand waits before it starts.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.15f, -0.75f, 0.3f), RestAt = new Vector3(-0.12f, -0.5f, 0.35f);
         /// <summary>The forearm's way from a pinch and from a pointing finger, in their grips' frames (build_thing_grips.py), and how long it is.</summary>
-        static readonly Vector3 PinchArm = new Vector3(-0.15f, -0.7f, -0.7f).normalized, PointArm = new Vector3(0.05f, 0.6f, -0.8f).normalized;
+        static readonly Vector3 PinchArm = new Vector3(0.15f, -0.7f, -0.7f).normalized, PointArm = new Vector3(-0.05f, 0.6f, -0.8f).normalized;
         const float ArmM = 0.3f;
+        /// <summary>Turning the key the elbow keeps below it, swaying this share of the way with the hand's roll.</summary>
+        const float ElbowSway = 0.35f;
         /// <summary>The door: let go of it this far round, opening (it swings on by itself) and shutting; the hand then drops this far.</summary>
         const float LetGoOpen = 0.45f, LetGoShut = 0.12f, DropM = 0.1f;
         /// <summary>Letting go of the key: the fingers come this far off it.</summary>
@@ -314,9 +316,11 @@ namespace Haunted.Game
             if (hand != null)
             {
                 // The forearm comes the way the grip was made for, so the wrist stays straight (as far as RiggedHand lets it bend).
-                // On the key the elbow stays where it is mid-twist, below it: the wrist and forearm roll, the elbow does not go round.
+                // On the key the elbow stays below it, as it is mid-twist, and sways a little with the roll: the wrist and
+                // forearm roll, the elbow does not go round.
                 bool onKey = !pointing && logic.Now != WindClockLogic.Step.Open && !Shutting;
-                var elbow = at + (onKey ? KeyTurn(0) : turn) * (pointing ? PointArm : PinchArm) * ArmM;
+                var arm = pointing ? PointArm : PinchArm;
+                var elbow = at + (onKey ? Quaternion.Slerp(KeyTurn(0), turn, ElbowSway) : turn) * arm * ArmM;
                 hand.Forearm(Tool.TransformPoint(eye.InverseTransformPoint(elbow)));
                 var r = clock.Root;
                 System.Func<Vector3, string> local = v => { var l = r.InverseTransformDirection(v.normalized); return "(" + l.x.ToString("0.00") + " " + l.y.ToString("0.00") + " " + l.z.ToString("0.00") + ")"; };
