@@ -96,7 +96,7 @@ THINGS = {
     # (Blender's view of this is the game's mirrored: the game's left hand is this right one.)
     "windingKey": dict(d=winding_key, forearm=(-0.25, 0.88, -0.4), fingers=(0.3, -0.85, 0.4), palm=(0.95, 0.28, -0.13), at=(-0.022, 0.03, -0.012), aim_k=5, free=("Middle", "Ring", "Pinky"), spots={
         "Thumb": ((-0.008, 0.006, 0.0017), 1.5), "Index": ((-0.008, -0.002, -0.0017), 1.5),
-        "Middle": ((-0.012, 0.03, -0.02), 0.4), "Ring": ((-0.015, 0.036, -0.033), 0.4), "Pinky": ((-0.018, 0.042, -0.044), 0.3)}),
+        "Middle": ((-0.02, 0.026, -0.02), 1.5), "Ring": ((-0.022, 0.03, -0.031), 1.5), "Pinky": ((-0.024, 0.034, -0.041), 1.2)}),
 }
 if len(args) > 2:
     THINGS = {args[2]: THINGS[args[2]]}
