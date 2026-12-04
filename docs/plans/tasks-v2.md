@@ -341,7 +341,7 @@ Each step ends with tests passing, a commit, and a build for the owner to play.
 | **2** | Practice room and rating card | the owner can start it alone |
 | **3** | **One task to full quality: T3, the letter with the lighter** | **the owner rates it 4 or 5 before any other task is built.** Rated 4, 2026-12-01 |
 | **4** | Creaks, friends' steps, the doll (small, quick wins) | the owner plays it. **Done 2026-12-01: the owner on the doll and the friend's steps: "Yes, both good"** |
-| **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated. T10 rated "4 or better", 2026-12-01; T4 rated "4 or better", 2026-12-04; T1 passed ("clock is good"), 2026-12-04; T2 rated 3, 2026-12-05: to improve before T5 |
+| **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated. T10 rated "4 or better", 2026-12-01; T4 rated "4 or better", 2026-12-04; T1 passed ("clock is good"), 2026-12-04; T2 rated 3, 2026-12-05; fixed the same day from the owner's notes (the plug stays in the hand, yours and a friend's; slower), rechecked with the next batch. **From here in batches (section 10): T5, T13, T14 together** |
 | **6** | Rain and storm; then pictures, bed, shadow | the owner plays each; smooth on Low |
 | **7** | The new, one at a time: E1, E4, N7, W6, N3, W2, W5, W7 | each rated |
 | **8** | Full nights with bots, then friends: times, balance; old tasks removed | a whole night with only approved tasks |
@@ -365,3 +365,34 @@ the little finger against the ring finger, a straight wrist, the sleeve's end of
 4. **The bag:** big, with room to grow; salt, camera and film, fetched items and the relic all in it.
 
 No question blocks the start. The defaults marked above are judged in Practice.
+
+## 10. Working faster (owner, 2026-12-05)
+
+The owner's subscription runs about a month more, and one task at a time cost too many tokens and days.
+From now on:
+
+1. **A fresh, short session per batch**, started from a one-page brief (section 10.1), not from a long history.
+2. **Batches of three.** Build three tasks, then the owner plays all three in one sitting and rates them
+   together. Next batch: T5, T13, T14. Then rain and storm, then the eight new tasks in batches.
+3. **A solid 4 the first time.** A 3 gets one round of fixes from the owner's notes, then work goes on. Polish only
+   at the end, if time is left.
+4. **Fewer pictures.** About six key frames per check (small); the robot and friend runs once a task is whole,
+   not after every change.
+5. **The task kit.** T1 (clock) and T2 (switchboard) are the pattern: `XLogic.cs` (Sim) with its `XCheck.cs` in
+   check-sim, `X.cs` (the parts) and `XTask.cs` (hand and view), the look in `protocol.ts` and `HauntedRoom.ts`
+   (clamped, reset on leaving), `Game.ShowXLook` for friends, `HandsBot` robot, `trial.test.ts`, try files. Copy
+   the pattern; don't reread old tasks.
+6. **If time runs short**, the new tasks get a plain version first, so a whole night is playable before the end.
+
+### 10.1 What every brief carries
+
+- Rules for every task: progress kept on stepping out; grips from Blender (no finger in the thing, little finger
+  by the ring finger, straight wrist); nothing extra in hands; free assets; no placeholders; all numbers in
+  `shared/src/config.ts`; never loosen a check to pass.
+- **A held thing is drawn in the hand, not the hand at the thing:** a friend's arm turns at a capped speed
+  (`BodyPose.Put`) and can trail its goal, so draw what they hold at `RemotePlayers.HeldThing`; your own thing waits
+  where it is until the fingers close (see `PlugBoardTask.Show`).
+- After a config change run `npx tsx tools/engine-export.ts` in the main checkout and copy `config.json` (both
+  copies) into the worktree, or the build keeps the old numbers.
+- Checks run in the main checkout (the worktree has no shared/node_modules): `engine/Tools/check-sim.ps1`,
+  `npx vitest run`. Test windows run with `-mute`. Big output on E:.
