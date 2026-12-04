@@ -452,11 +452,13 @@ namespace Haunted.Game
         void Hinge(Vector3 axis, float deg)
         {
             if (deg == 0) return;
-            Vector3 l = upLegL.position, r = upLegR.position, mid = (l + r) / 2;
+            // The clips never set where the hip joints sit in the pelvis, so that is kept as it is: setting it
+            // here would carry into the next frame and add up, the legs going round in a circle (a shake).
+            Vector3 mid = (upLegL.position + upLegR.position) / 2;
             Quaternion legL = upLegL.rotation, legR = upLegR.rotation, turn = Quaternion.AngleAxis(deg, axis);
             hips.SetPositionAndRotation(mid + turn * (hips.position - mid), turn * hips.rotation);
-            upLegL.SetPositionAndRotation(l, legL);
-            upLegR.SetPositionAndRotation(r, legR);
+            upLegL.rotation = legL;
+            upLegR.rotation = legR;
         }
 
         static void Bend(Transform bone, Vector3 axis, float deg)
