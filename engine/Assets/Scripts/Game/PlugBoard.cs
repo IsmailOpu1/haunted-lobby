@@ -432,7 +432,7 @@ namespace Haunted.Game
             float age;
             /// <summary>How long the specks fly; the light's brightest, fading over its first part; and how far out from the
             /// board it sits (right on it, the jack's face takes so much light it blooms over the whole view).</summary>
-            const float LifeSec = 0.35f, LightPeak = 0.5f, LightSec = 0.12f, LightOutM = 0.06f;
+            const float LifeSec = 0.35f, LightPeak = 0.12f, LightSec = 0.12f, LightOutM = 0.08f;
             static readonly Vector3 Size = new Vector3(0.0015f, 0.0015f, 0.006f);
 
             public Burst(Vector3 at, Vector3 outward, bool gentle)
