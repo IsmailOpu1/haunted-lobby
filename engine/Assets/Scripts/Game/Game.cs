@@ -2244,6 +2244,7 @@ namespace Haunted.Game
                 if (letter != null) letter.Fancy();
                 if (t.Trial && stations.Hands(t.StationId) is MirrorModel mirror) mirror.Fancy();
                 if (t.Trial && stations.Hands(t.StationId) is PianoModel piano) piano.Fancy();
+                if (t.Trial && stations.Hands(t.StationId) is ClockModel clock) clock.Fancy();
             }
             var relics = Json.Obj(config, "relics");
             var search = Json.Obj(relics, "search");
@@ -2354,6 +2355,17 @@ namespace Haunted.Game
                         haunting.TestHunting = bd != null && bd.TryGetValue("run", out run) && run is bool && (bool)run;
                     }
                     else if (nightSends[i].Value[0] == "_tab") tabTest = true;
+                    // The new clock's door and key, set as a test wants them: {"door":0.5,"key":1,"turn":30}.
+                    else if (nightSends[i].Value[0] == "_clock")
+                    {
+                        foreach (var t in night.Tasks)
+                            if (stations.Hands(t.StationId) is ClockModel c)
+                            {
+                                var w = c.Fancy();
+                                w.SetDoor((float)Json.Num(body, "door"));
+                                w.SetKey(body.ContainsKey("key"), body.ContainsKey("key") ? (float)Json.Num(body, "key") : 0, body.ContainsKey("turn") ? (float)Json.Num(body, "turn") : 0);
+                            }
+                    }
                     // The bag's own keys, without a keyboard: the same calls the keys make.
                     // Real key and mouse events, as a player's arrive: {"key":"Digit1"}, {"scroll":-1}, {"dx":10,"dy":5}, {"button":true}.
                     else if (nightSends[i].Value[0] == "_press") StartCoroutine(TestPress(body));

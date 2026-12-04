@@ -77,8 +77,28 @@ namespace Haunted.Game
             foreach (var p in probes) p.intensity = power;
         }
 
+        /// <summary>The hotel's dressed rooms now (a piece cut at night, as the clock's door, tells them).</summary>
+        public static DressedRooms Current;
+
+        /// <summary>The lighter copy drawn for this piece in Low quality, or null.</summary>
+        public Mesh LowOf(MeshFilter f)
+        {
+            foreach (var l in lighter) if (l.filter == f) return l.low;
+            return null;
+        }
+
+        /// <summary>A piece's mesh was cut in two (the clock's door): it is drawn from these now, and the new part is lit as the rest.</summary>
+        public void Replaced(MeshFilter f, Mesh full, Mesh low, MeshRenderer added)
+        {
+            for (int i = 0; i < lighter.Count; i++)
+                if (lighter[i].filter == f) lighter[i] = new Lighter { filter = f, full = full, low = low ?? lighter[i].low };
+            if (HauntedQuality.Current == HauntedQuality.Level.Low && low != null) f.sharedMesh = low;
+            if (added != null) lit.Add(added);
+        }
+
         public DressedRooms(HotelArt art)
         {
+            Current = this;
             Shader.SetGlobalFloat(ProbeDiffuse, 1);
             Shader.SetGlobalFloat(Lamps, 1);
             Root = new GameObject("Dressed rooms");

@@ -45,12 +45,12 @@ bpy.context.view_layer.update()
 inv = arm.matrix_world.inverted()
 
 # The clock, in the player's axes (they face -y, their left is +x). The dial's middle is SX to their left of
-# them, D ahead of their feet's middle, 1.732 m up (the model's own). The right winding hole is 0.069 m to the
+# them, D ahead of their feet's middle, 1.732 m up (the model's own). The right winding hole is 0.0587 m (as in the hotel's clock, main-hall.gltf) to the
 # viewer's right of the dial's middle, the key's handle 0.0665 m out from the dial.
 D = P.get("D", 0.3)
 SX = P.get("SX", 0.12)
 DIAL = Vector((SX, -D, 1.732))
-HOLE = DIAL + Vector((-0.069, 0, 0))
+HOLE = DIAL + Vector((-0.0587, 0, 0))
 HANDLE = HOLE + Vector((0, 0.0665, 0))
 ROLL = P.get("roll", 0)
 NOD = P.get("nod", -12)

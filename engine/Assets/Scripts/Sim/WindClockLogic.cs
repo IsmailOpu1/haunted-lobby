@@ -27,13 +27,23 @@ namespace Haunted.Sim
         {
             this.play = play;
             Clock = new ClockLogic(play, target);
-            // No stopped hand lies over the key's hole: it stops a little later instead.
-            for (int i = 0; i < 24 && InTheWay(Clock.Minutes); i++) Clock.Minutes = (Clock.Minutes + N("stopShiftMin")) % 720;
+            Clock.Minutes = Stopped(target);
             pace = new Pace(N("maxKeyDegPerSec"));
             Now = Step.Open;
         }
 
         static double N(string key) { return HandsConfig.N("windClock", key); }
+
+        /// <summary>
+        /// Where it stopped: half a day from the time in the book, as the old clock, but no hand over the key's hole:
+        /// a little later instead.
+        /// </summary>
+        public static double Stopped(int target)
+        {
+            double minutes = (target + 360) % 720;
+            for (int i = 0; i < 24 && InTheWay(minutes); i++) minutes = (minutes + N("stopShiftMin")) % 720;
+            return minutes;
+        }
 
         /// <summary>A hand at this time lies over the winding hole at three o'clock, in the key's way.</summary>
         public static bool InTheWay(double minutes)

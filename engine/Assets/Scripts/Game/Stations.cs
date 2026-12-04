@@ -26,7 +26,18 @@ namespace Haunted.Game
     public class ShuttersModel : HandsModel { public List<GameObject> Panels; public Action<double[]> SetOpen; }
     public class DigModel : HandsModel { public GameObject Soil; public Action<double, bool> SetDepth; }
     public class LetterModel : HandsModel { public GameObject Letter; public Transform Bottom; public Action<double, double, double> SetLetter; /** The new letter, hung in the old one's place the first time it is asked for (GDD 26.18). */ public Func<CursedLetter> Fancy; /** What you have done of it so far, kept when you step away. */ public LighterLogic Kept; }
-    public class ClockModel : HandsModel { public GameObject Face; public int Target; public Action<double, double> SetHands; }
+    public class ClockModel : HandsModel
+    {
+        public GameObject Face;
+        public int Target;
+        public Action<double, double> SetHands;
+        /// <summary>The new clock's door and key, made the first time they are asked for (GDD 26.18), and what you have done of it so far.</summary>
+        public Func<WindingClock> Fancy;
+        public WindingClock Winding;
+        public WindClockLogic Kept;
+        /// <summary>Shows the hands as the clock is now: going, or stopped where it was left.</summary>
+        public Action ShowTime;
+    }
     public class BoilerModel : HandsModel { public List<GameObject> Wheel; public Action<double, double> SetValve; }
     public class PortraitsModel : HandsModel { public List<GameObject> Frames; public Action<double[]> SetTilt; }
     public class RosesModel : HandsModel
@@ -487,18 +498,26 @@ namespace Haunted.Game
             };
             var model = new ClockModel { Kind = "clock", Root = g, Face = face, Target = 0, SetHands = setHands };
             bool swinging = false;
-            // Stopped, it shows half a day from the time in the book; going, the time itself.
+            // Stopped, it shows half a day from the time in the book (the new one where it was left, off its key's
+            // hole); going, the time itself, its door shut and its key away.
             Action showTime = () =>
             {
-                double minutes = swinging ? model.Target : (model.Target + 360) % 720;
+                double minutes = swinging ? model.Target : model.Winding == null ? (model.Target + 360) % 720 : model.Kept != null ? model.Kept.Clock.Minutes : WindClockLogic.Stopped(model.Target);
                 setHands(minutes % 60 * 6, minutes / 720 * 360);
+                if (swinging && model.Winding != null) { model.Winding.SetDoor(0); model.Winding.SetKey(false, 0, 0); }
+            };
+            model.ShowTime = showTime;
+            model.Fancy = () =>
+            {
+                if (model.Winding == null) { model.Winding = new WindingClock(g.transform); showTime(); }
+                return model.Winding;
             };
             showTime();
             return new StationView
             {
                 Root = g,
                 SetDone = done => { swinging = done; if (!done) Turn(pend, 0, 0, 0); showTime(); },
-                SetClue = minutes => { model.Target = minutes; showTime(); },
+                SetClue = minutes => { if (model.Target != minutes) model.Kept = null; model.Target = minutes; showTime(); },
                 Tick = time => { if (swinging) Turn(pend, 0, 0, Math.Sin(time / PENDULUM_PERIOD_SEC * Math.PI * 2) * DC_SWING_RAD); },
                 Hands = model,
             };
