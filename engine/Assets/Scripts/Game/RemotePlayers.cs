@@ -1117,7 +1117,8 @@ namespace Haunted.Game
                 v.Crouching = b.Crouching;
                 pos += StepIn(v, pos, dt);
                 v.Root.transform.position = pos;
-                v.Root.transform.rotation = Coords.Facing(yaw);
+                // At the keys or the glass the whole of them turns to it, feet and hips too: a back turned alone tips the body over.
+                v.Root.transform.rotation = v.FaceWipe > 0 && v.Pane != Vector3.zero ? Quaternion.Slerp(Coords.Facing(yaw), Quaternion.LookRotation(-v.Pane), Mathf.SmoothStep(0, 1, v.FaceWipe)) : Coords.Facing(yaw);
                 v.Head.localRotation = Quaternion.Euler((float)(-pitch * Mathf.Rad2Deg), 0, 0);
 
                 string health = v.State.Health;
