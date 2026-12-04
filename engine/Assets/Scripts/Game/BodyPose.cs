@@ -117,7 +117,7 @@ namespace Haunted.Game
         public const string Keys = "keys";
         /// <summary>Where they stand to play: right of the key their hand is at, this far out from where it is pressed, and how much they go along with the hand (metres, metres, share).</summary>
         public const float PlaySideM = 0.13f, PlayOffM = 0.46f, PlayAlong = 0.3f;
-        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.75f, SourM = 0.055f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 48, PlayTipDeg = 3, PlaySlopeDeg = 22, PlayRollDeg = 10, PlayReach = 1.27f;
+        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.75f, SourM = 0.055f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 48, PlayLeanPerSec = 2.5f, PlayLeanNearDeg = 12, PlayTipDeg = 3, PlaySlopeDeg = 22, PlayRollDeg = 10, PlayReach = 1.27f;
         bool keys;
         int pressesSeen = -1, wrongsSeen = -1;
         float pressAge = 9, sourAge = 9;
@@ -582,7 +582,8 @@ namespace Haunted.Game
             // Low on the pane they bend to it.
             if (!keys) wantLean = Mathf.Max(wantLean, Mathf.Min(WipeLeanDeg, (left.Upper.position.y - at.y - WipeLowM) * WipeLowLeanDeg) * wiping);
             if (Hand.Reaching) wantLean = Mathf.Max(wantLean, Mathf.Min(ReachLeanDeg, Mathf.Max(0, (Hand.At - left.Upper.position).magnitude - left.Reach * 0.85f) * 110) * all);
-            lean = dt > 0 ? Mathf.Lerp(lean, wantLean, 1 - Mathf.Exp(-8 * dt)) : wantLean;
+            // Along the keys the body follows the hand slowly, as a player shifts, not from note to note; it bends to them at first as quickly as ever.
+            lean = dt > 0 ? Mathf.Lerp(lean, wantLean, 1 - Mathf.Exp(-(keys && wiping >= 1 && Mathf.Abs(wantLean - lean) < PlayLeanNearDeg ? PlayLeanPerSec : 8) * dt)) : wantLean;
             // Over the keys a person bends at the hips, the back nearly straight and the legs as they stood
             // (posed first on every character in Blender: tools/art/blender/pose_piano.py).
             float atHips = keys ? HipShare * wiping : 0;
