@@ -201,7 +201,20 @@ export interface PianoLook {
 }
 
 /** by: who works on it now, or "". */
-export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook);
+/**
+ * The clock's. door: how far the hood's door is open (0 shut, 1 open). fitted: their key is in the winding hole; grip:
+ * their fingers are on it (not letting go to take it again). turn: the key's turn, degrees clockwise. minutes: the
+ * time its hands show, minutes past twelve (0 to 720).
+ */
+export interface ClockLook {
+  door: number;
+  fitted: boolean;
+  grip: boolean;
+  turn: number;
+  minutes: number;
+}
+
+export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook);
 
 /** id: the item's, the jar's or the relic's. x, z, heightM: where it lay or falls. to: who is given it. */
 export interface HandMove {

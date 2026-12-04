@@ -457,7 +457,24 @@ export const marrowHotelGreybox = buildMap({
         // The guest book with the time to set lies on the meeting table.
         // At the clock model's own centre (its case stands flush with the wall: 18.5 - 0.1 wall - 0.213
         // half its depth + 0.025, the model's centre behind its footprint's middle).
-        task("task-clock", "Set the grandfather clock", "Main Hall", "clock", 0, 18.207, true, false, { x: 1.2, z: 11, heightM: 0.88 }),
+        {
+          ...task("task-clock", "Set the grandfather clock", "Main Hall", "clock", 0, 18.207, true, false, { x: 1.2, z: 11, heightM: 0.88 }),
+          trial: {
+            errand: {
+              item: "windingKey",
+              missing: "You need the clock's winding key.",
+              // None of them the lighter's: the reception desk, the library's study desk, the restaurant's bar
+              // table, the kitchen's west counter and the service room's table.
+              places: [
+                { x: -12.6, z: 15.5, heightM: 1.1 },
+                { x: -19.0, z: -3.3, heightM: 0.78 },
+                { x: 18.2, z: 15.9, heightM: 0.75 },
+                { x: 11.8, z: 1.6, heightM: 0.9 },
+                { x: 15.6, z: -11.4, heightM: 0.76 },
+              ],
+            },
+          },
+        },
         task("task-switchboard", "Repair the switchboard", "Reception", "switchboard", -22.2, 14),
         {
           ...task("task-letter", "Burn the cursed letter", "Library", "letter", -22.3, -1, true),

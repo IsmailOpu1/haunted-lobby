@@ -16,6 +16,8 @@ const letter = map.tasks.find((t) => t.id === "task-letter")!;
 const trial = letter.trial!.errand!;
 const mirror = map.tasks.find((t) => t.id === "task-mirror")!;
 const piano = map.tasks.find((t) => t.id === "task-piano")!;
+const clock = map.tasks.find((t) => t.id === "task-clock")!;
+const errands = map.tasks.filter((t) => t.trial?.errand);
 const fogged = (hex: string) => hex.repeat(config.tasks.hands.wipe.cols * config.tasks.hands.wipe.rows);
 
 beforeAll(async () => {
@@ -527,9 +529,116 @@ describe("a task being tried (GDD 26.18)", () => {
     expect(await seen(true)).toEqual(await seen(false));
   }, 30000);
 
-  it("every place is reachable with the relic room locked, and near enough to take from", async () => {
+  it("the clock needs its winding key: without it E says so; with it the task opens, and the key is kept", async () => {
+    const { seats, server, sim, put, press, leave } = await night(1, { trialTasks: true, task: clock.id });
+    const a = seats[0]!;
+    expect(server.items).toHaveLength(1);
+    const key = server.items[0];
+    expect(key.kind).toBe("windingKey");
+    expect(clock.trial!.errand!.places).toContainEqual({ x: key.x, z: key.z, heightM: key.heightM });
+    put(a, clock);
+    press(a);
+    await waitFor(() => a.refused.length === 1);
+    expect(a.refused[0]!.reason).toBe(clock.trial!.errand!.missing);
+    expect(sim(a).task).toBeNull();
+    put(a, key);
+    press(a);
+    await waitFor(() => key.owner === a.id);
+    put(a, clock);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.opened[0]).toMatchObject({ stationId: clock.id, minigame: "clock", trial: true });
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: clock.id });
+    await waitFor(() => a.closed.length === 1);
+    expect(sim(a).tasks[0].done).toBe(true);
+    expect(key.owner).toBe(a.id);
+    await leave();
+  }, 20000);
+
+  it("friends nearby see the door, the key and the hands; what is nonsense counts as nothing; stepping away leaves the door and the time", async () => {
+    const { seats, server, sim, put, press, leave } = await night(2, { trialTasks: true, task: clock.id });
+    const [a, b] = seats as [Seat, Seat];
+    for (const s of seats) server.items.find((i: any) => !i.owner).owner = s.id;
+    let looks: any[] = [];
+    b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));
+    put(a, clock);
+    put(b, { x: clock.x + 1.5, z: clock.z - 1.5 });
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    const good = { door: 1, fitted: true, grip: true, turn: 45, minutes: 395 };
+    a.room.send("taskLook", { ...good, key: 3, lit: true });
+    await waitFor(() => looks.length === 1);
+    expect(looks[0]).toEqual({ stationId: clock.id, by: a.id, ...good });
+    a.room.send("taskLook", { door: 9, fitted: "yes", grip: 1, turn: -90, minutes: 1500 });
+    await waitFor(() => looks[0]?.door === 1 && looks[0]?.fitted === false);
+    expect(looks[0]).toEqual({ stationId: clock.id, by: a.id, door: 1, fitted: false, grip: false, turn: 270, minutes: 60 });
+    a.room.send("taskLook", { door: NaN, fitted: true, grip: true, turn: "x", minutes: Infinity });
+    await waitFor(() => looks[0]?.fitted === true);
+    expect(looks[0]).toEqual({ stationId: clock.id, by: a.id, door: 0, fitted: true, grip: true, turn: 0, minutes: 0 });
+    a.room.send("taskLook", good);
+    await waitFor(() => looks[0]?.minutes === 395);
+    a.room.send("taskCancel");
+    await waitFor(() => looks[0]?.by === "");
+    expect(looks[0]).toEqual({ stationId: clock.id, by: "", ...good, fitted: false, grip: false });
+    press(a);
+    await waitFor(() => a.opened.length === 2);
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: clock.id });
+    await waitFor(() => looks.length === 0);
+    await leave();
+  }, 20000);
+
+  it("the clock opens as it always did in a real night, needs no key and shows friends nothing", async () => {
+    const { seats, server, put, press, leave } = await night(1, { task: clock.id });
+    const a = seats[0]!;
+    expect(server.items).toHaveLength(0);
+    put(a, clock);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.opened[0]).toEqual({ stationId: clock.id, minigame: "clock", title: clock.name });
+    a.room.send("taskLook", { door: 1, fitted: true, grip: true, turn: 10, minutes: 10 });
+    await pause(100);
+    expect(server.taskLooks.size).toBe(0);
+    await leave();
+  }, 20000);
+
+  it("the possessed's fake winding looks to a friend exactly as a real one", async () => {
+    const seen = async (possessed: boolean) => {
+      const { seats, server, sim, put, press, leave } = await night(4, { trialTasks: true, possessed, task: clock.id });
+      const [a, b] = seats as [Seat, Seat];
+      sim(a).role = possessed ? "possessed" : "investigator";
+      server.items.find((i: any) => !i.owner).owner = a.id;
+      let looks: any[] = [];
+      b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));
+      put(a, clock);
+      put(b, { x: clock.x + 1.5, z: clock.z - 1.5 });
+      const shots: any[] = [];
+      const note = () => shots.push(looks.map((l) => ({ ...l, by: l.by === a.id ? "them" : l.by })));
+      press(a);
+      await waitFor(() => a.opened.length === 1);
+      a.room.send("taskLook", { door: 0.6, fitted: true, grip: false, turn: 80, minutes: 200 });
+      await waitFor(() => looks.length === 1);
+      note();
+      a.room.send("taskCancel");
+      await waitFor(() => looks[0]?.by === "");
+      note();
+      press(a);
+      await waitFor(() => a.opened.length === 2);
+      sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+      a.room.send("taskDone", { stationId: clock.id });
+      await waitFor(() => looks.length === 0);
+      await leave();
+      return shots;
+    };
+    expect(await seen(true)).toEqual(await seen(false));
+  }, 30000);
+
+  it("every errand's places are reachable with the relic room locked, near enough to take from, and no two errands share one", async () => {
     const nav = await NavMap.create(map, [map.relicDoor!]);
-    for (const p of trial.places) {
+    const all = errands.flatMap((t) => t.trial!.errand!.places);
+    expect(new Set(all.map((p) => `${p.x},${p.z}`)).size).toBe(all.length);
+    for (const p of all) {
       const at = nav.closest(p);
       expect(nav.leadsHome(at), JSON.stringify(p)).toBe(true);
       expect(Math.hypot(at.x - p.x, at.z - p.z), JSON.stringify(p)).toBeLessThan(config.bag.pickUpM - 0.3);
@@ -537,7 +646,8 @@ describe("a task being tried (GDD 26.18)", () => {
   });
 
   it("no door or hiding place shares the spot where E is refused, so nobody is caught there", () => {
-    for (const p of [...map.doors, ...map.hidingSpots])
-      expect(Math.hypot(p.x - letter.x, p.z - letter.z)).toBeGreaterThan(config.tasks.useRangeM + config.interact.rangeM);
+    for (const t of errands)
+      for (const p of [...map.doors, ...map.hidingSpots])
+        expect(Math.hypot(p.x - t.x, p.z - t.z), `${t.id} ${p.x},${p.z}`).toBeGreaterThan(config.tasks.useRangeM + config.interact.rangeM);
   });
 });
