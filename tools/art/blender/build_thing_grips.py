@@ -82,7 +82,25 @@ def notes(p):
     return box(p, (-0.012, -0.0008, -0.065), (0.083, 0.0008, 0.065), 0.0004)
 
 
+# Every handle the batch-one chores give the hand (bucket bail, pump lever, hammer shaft, coal scuttle's bail, the
+# furnace door's bar, the valve wheel's rim) is a round bar this thick, so one fist fits them all.
+HANDLE_R = 0.0135
+
+
+def handle(p):
+    """A round bar standing up the thing's y (Blender z), HANDLE_R thick, the fist round its middle."""
+    return np.maximum(np.hypot(p[:, 0], p[:, 1]) - HANDLE_R, np.abs(p[:, 2]) - 0.07)
+
+
+def nail(p):
+    """A wire nail standing point down (Blender -z), pinched just under its head: the head a thin disc at z 0.004."""
+    shank = np.maximum(np.hypot(p[:, 0], p[:, 1]) - 0.0017, np.maximum(-0.062 - p[:, 2], p[:, 2] - 0.004))
+    head = np.maximum(np.hypot(p[:, 0], p[:, 1]) - 0.0042, np.abs(p[:, 2] - 0.0048) - 0.0008)
+    return np.minimum(shank, head)
+
+
 r = 0.034
+h = HANDLE_R
 THINGS = {
     # spots: where each finger's pad lies and how much it matters; at: where the palm's middle lies; aim_k: how much the
     # forearm's aim matters (1 if not given).
@@ -122,9 +140,21 @@ THINGS = {
     "notes": dict(d=notes, forearm=(-0.3, 0.55, -0.78), fingers=(0.35, -0.2, 0.9), palm=(0.9, 0.2, -0.35), at=(-0.03, 0.02, -0.03), aim_k=2, free=("Middle", "Ring", "Pinky"), spots={
         "Thumb": ((0.002, 0.0008, 0.004), 1.5), "Index": ((0.002, -0.0008, 0.0), 1.5), "Middle": ((-0.008, -0.012, -0.022), 1),
         "Ring": ((-0.014, -0.006, -0.035), 0.8), "Pinky": ((-0.018, 0.0, -0.045), 0.6)}),
+    # A fist round a bar (a bucket's bail, a pump's lever, a hammer's shaft, the valve wheel's rim), as round the salt but
+    # closed: the fingers' pads come round the far side of the bar, side by side, the thumb over them from the other side.
+    # The forearm comes straight from behind the knuckles' line, so the wrist is straight whatever the bar is turned to.
+    "handle": dict(d=handle, forearm=(-0.25, 0.95, -0.15), fingers=(0.3, -0.95, 0.05), palm=(0.95, 0.3, 0), at=(-h - 0.006, 0.004, -0.004), spots={
+        "Index": ((h * 0.55, -h * 0.84, 0.022), 1), "Middle": ((h * 0.62, -h * 0.79, 0.002), 1), "Ring": ((h * 0.55, -h * 0.84, -0.017), 1),
+        "Pinky": ((h * 0.3, -h * 0.95, -0.033), 0.8), "Thumb": ((h * 0.45, h * 0.89, 0.016), 1)}),
+    # A nail pinched just under its head between the thumb's pad and the first finger's, point down, as you set one in
+    # wood; the other three fingers curl into the palm above the wood, touching nothing. The forearm comes from behind,
+    # above and the hand's own side, so the hand is over the nail and the wrist straight.
+    "nail": dict(d=nail, forearm=(-0.3, 0.75, 0.6), fingers=(0.25, -0.55, -0.8), palm=(0.9, 0.35, -0.2), at=(-0.024, 0.022, 0.02), aim_k=3, free=("Middle", "Ring", "Pinky"), spots={
+        "Thumb": ((0.0, 0.0019, -0.002), 1.5), "Index": ((0.0, -0.0019, -0.002), 1.5),
+        "Middle": ((-0.016, 0.004, 0.024), 1), "Ring": ((-0.022, 0.012, 0.03), 1), "Pinky": ((-0.026, 0.02, 0.036), 0.8)}),
 }
 if len(args) > 2:
-    THINGS = {args[2]: THINGS[args[2]]}
+    THINGS = {n: THINGS[n] for n in args[2].split(",")}
 # The middle of the palm's skin.
 _hand = wts[:, IDX["RightHand"]] > 0.6
 _k = (rest - HEAD["RightHand"]) @ fdir / np.linalg.norm(HEAD["RightHandMiddle1"] - HEAD["RightHand"])
@@ -267,6 +297,14 @@ if PREVIEW:
         if name == "salt":
             bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=0.09, vertices=64)
             things = [bpy.context.object]
+        elif name == "handle":
+            bpy.ops.mesh.primitive_cylinder_add(radius=HANDLE_R, depth=0.14, vertices=48)
+            things = [bpy.context.object]
+        elif name == "nail":
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.0017, depth=0.066, vertices=16, location=(0, 0, -0.029))
+            things = [bpy.context.object]
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.0042, depth=0.0016, vertices=24, location=(0, 0, 0.0048))
+            things.append(bpy.context.object)
         else:
             bpy.ops.mesh.primitive_cube_add(size=1)
             things = [bpy.context.object]

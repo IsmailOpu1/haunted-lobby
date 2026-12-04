@@ -87,6 +87,11 @@ export const config = {
     lighter: { name: "Brass lighter" },
     windingKey: { name: "Winding key" },
     operatorNotes: { name: "Operator's notes" },
+    // The batch of chores after the switchboard (GDD 26.18). A heavy thing slows you as a relic does (relicSlowPct)
+    // while it is in your bag: you carry it in your hand, not in the bag.
+    bucket: { name: "Zinc bucket" },
+    hammerNails: { name: "Hammer and nails" },
+    coalScuttle: { name: "Coal scuttle", heavy: true },
   },
   tasks: {
     perPlayer: 3,
@@ -130,6 +135,36 @@ export const config = {
       // (the hand comes back to it first), the key fitSec to go in or out and bagSec to come from the bag or go back to
       // it. The key goes in the hole at three o'clock: a stopped hand within keyClearDeg of it would be in the key's
       // way, so the clock stops stopShiftMin later until none is.
+      // Hold the trunk shut (T13, being tried, GDD 26.18): the hand takes the nails from the bag (bagSec) and sets one in
+      // each of `nails` marks (setSec each), then takes the hammer (bagSec). Held, the button leans you on the lid
+      // (pressSec; let go, liftSec); it is shut flush at pressedMin. Moving the mouse up raises the hammer (raisePerPx, at
+      // most raisePerSec; it sinks in lowerSec when the button is up); from raiseMin a move down faster than flickPxPerSec
+      // swings it, landing after blowSec. `blows` blows drive a nail home. Something inside heaves every heaveMinSec to
+      // heaveMaxSec (a scratch warnSec before it; the heave lasts heaveSec, lifting the lid heaveM). A blow landing in a
+      // heave bends the nail: the claw pulls it (pullSec) and a new one is set. Not leant on, the lid bursts up burstM for
+      // burstSec and knocks the nail under way back a blow. Unleant, it stands ajarM open. The last thump lasts quietSec.
+      nailTrunk: { nails: 3, bagSec: 0.9, setSec: 1.1, pressSec: 0.35, liftSec: 0.3, pressedMin: 0.9, raisePerPx: 0.012, raisePerSec: 2.6, lowerSec: 0.6, raiseMin: 0.6, flickPxPerSec: 450, blowSec: 0.24, blows: 3, heaveMinSec: 2.4, heaveMaxSec: 4.6, warnSec: 0.9, heaveSec: 0.5, heaveM: 0.025, ajarM: 0.018, burstM: 0.09, burstSec: 0.7, pullSec: 1.5, quietSec: 1.8, lookHz: 10 },
+      // Water the dead roses (T5, being tried): the hand takes the bucket from the bag and sets it under the pump's spout
+      // (placeSec). Hold the button on the lever and move the mouse down and up to pump (leverPerPx, at most
+      // leverMaxPerSec); the first primeStrokes strokes only cough, then each stroke down gives perStroke of a bucket.
+      // Strokes quicker than minStrokeSec lose the prime; standing loseSec loses it too. Full (fullAt), the hand lifts it
+      // (liftSec) and carries it over the pots: hold the button, move the mouse along (uPerPx, at most uMaxPerSec) and up to
+      // tip it (tiltPerPx, at most tiltMaxPerSec; it rights itself in rightSec without the button). Tipped past what its
+      // water needs, it pours up to flowPerSec. Water within potR of a pot soaks in at soakPerSec; faster, it pools, and
+      // past poolMax it runs over the rim and is lost. Each pot takes soakNeed. Empty with pots still dry, the bucket goes
+      // back under the spout. The bucket goes back to the bag at the end (bagSec).
+      waterRoses: { pots: 3, bagSec: 0.9, placeSec: 1.3, leverPerPx: 0.006, leverMaxPerSec: 3, primeStrokes: 2, perStroke: 0.15, minStrokeSec: 0.85, loseSec: 25, fullAt: 0.97, liftSec: 1.1, uPerPx: 0.0012, uMaxPerSec: 0.3, tiltPerPx: 0.005, tiltMaxPerSec: 0.9, rightSec: 0.7, flowPerSec: 0.22, potR: 0.075, soakPerSec: 0.075, poolMax: 0.05, soakNeed: 0.25, lookHz: 10 },
+      // Feed the furnace, then the valve (T14, being tried): two coal scuttles fetched (each heavy) stand by the furnace
+      // once brought. Hold the button on the firebox door's bar and move the mouse left to open it (doorPerPx, at most
+      // doorMaxPerSec; right shuts it); opened on a lit fire it may blow back (blowbackChance). The hand takes a scuttle
+      // (takeSec) to the mouth: move the mouse up to tip it (tiltPerPx, at most tiltMaxPerSec; righted in rightSec). Past
+      // tiltStart coal pours, up to coalPerSec of a scuttle; faster than chokeAt for chokeSec chokes the fire (smoke,
+      // fire down by chokeLoss). Each scuttle burnt is half the fire, which grows in fireSec. Emptied, it is set down
+      // (setSec). Both fed and the door shut, turn the valve wheel (wheelDegPerPx, at most wheelMaxDegPerSec; the hand
+      // takes it again every regripDeg in regripSec): the pressure settles, in about pressureSec, at the fire's height
+      // less ventShare of it times the valve's opening (openDeg is fully open), from startPressure, followed by the needle
+      // in needleSec. Held between safeMin and safeMax for holdSec, it is done; past dangerAt the boiler bangs.
+      furnace: { scuttles: 2, doorPerPx: 0.005, doorMaxPerSec: 1.4, blowbackChance: 0.4, takeSec: 1.1, tiltPerPx: 0.005, tiltMaxPerSec: 0.8, rightSec: 0.6, tiltStart: 0.35, coalPerSec: 0.28, chokeAt: 0.24, chokeSec: 0.5, chokeLoss: 0.15, fireSec: 4, setSec: 0.8, wheelDegPerPx: 0.4, wheelMaxDegPerSec: 110, regripDeg: 80, regripSec: 0.45, openDeg: 720, ventShare: 0.9, pressureSec: 3, startPressure: 0.12, needleSec: 0.6, safeMin: 0.52, safeMax: 0.7, holdSec: 4, dangerAt: 0.92, lookHz: 10 },
       windClock: { turns: 1.5, keyDegPerPx: 0.5, maxKeyDegPerSec: 240, twistDeg: 180, regripSec: 0.45, doorSec: 1.4, shutSec: 1.8, fitSec: 0.5, bagSec: 0.6, keyClearDeg: 14, stopShiftMin: 30, lookHz: 10 },
       // Turn the heavy valve wheel (at most maxDegPerSec) to bring the gauge's needle into the safe
       // band and keep it there holdSec. Each wheel position gives a steady pressure (fully open lowers
