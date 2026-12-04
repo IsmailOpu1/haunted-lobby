@@ -421,15 +421,15 @@ namespace Haunted.Game
         /// </summary>
         /// <summary>-logFeet: each frame, where a friend's feet, hips and facing are (to find a shake).</summary>
         static readonly bool FeetLog = Array.IndexOf(Environment.GetCommandLineArgs(), "-logFeet") >= 0;
-        static void LogFeet(View v)
+        static void LogFeet(View v, string tag = "FEET")
         {
             Transform Find(string n) { foreach (var t in v.Root.GetComponentsInChildren<Transform>()) if (t.name == "mixamorig:" + n) return t; return null; }
-            Transform l = Find("LeftFoot"), r = Find("RightFoot"), h = Find("Hips");
+            Transform l = Find("LeftFoot"), r = Find("RightFoot"), h = Find("Hips"), u = Find("LeftUpLeg"), k = Find("LeftLeg");
             if (l == null) return;
             string clips = "";
             var anim = v.Root.GetComponentInChildren<Animation>();
             if (anim != null) foreach (AnimationState s in anim) if (s.weight > 0.01f && anim.IsPlaying(s.name)) clips += s.name + ":" + s.weight.ToString("0.00") + " ";
-            Debug.Log("FEET " + Time.time.ToString("0.000") + " play " + v.Playing + " face " + v.FaceWipe.ToString("0.00") + " yaw " + v.Root.transform.eulerAngles.y.ToString("0.0") + " root " + v.Root.transform.position.ToString("F3") + " step " + v.Step.ToString("F3") + " L " + l.position.ToString("F3") + " R " + r.position.ToString("F3") + " hips " + h.position.ToString("F3") + " " + h.eulerAngles.ToString("F1") + " clips " + clips);
+            Debug.Log(tag + " " + Time.frameCount + " " + Time.time.ToString("0.000") + " play " + v.Playing + " face " + v.FaceWipe.ToString("0.00") + " yaw " + v.Root.transform.eulerAngles.y.ToString("0.0") + " root " + v.Root.transform.position.ToString("F3") + " step " + v.Step.ToString("F3") + " L " + l.position.ToString("F3") + " R " + r.position.ToString("F3") + " hips " + h.position.ToString("F3") + " " + h.eulerAngles.ToString("F1") + " upL " + u.eulerAngles.ToString("F1") + " kneeL " + k.localEulerAngles.ToString("F1") + " clips " + clips);
         }
 
         Vector3 StepIn(View v, Vector3 pos, float dt)
@@ -543,6 +543,7 @@ namespace Haunted.Game
             if (act != "") v.ProgressWas = v.State.Progress;
             // They walk on from what they were to take.
             if (v.Pose.Hand.Busy && Math.Abs(v.SimX - v.FetchX) + Math.Abs(v.SimZ - v.FetchZ) > WalksOnM) { v.Pose.Hand.Hurry(); v.Fetching = false; }
+            if (FeetLog) LogFeet(v, "PRE");
             v.Pose.Apply(w, dt);
             if (FeetLog) LogFeet(v);
             v.Pose.Hand.Tell();
