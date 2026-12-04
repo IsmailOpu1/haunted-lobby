@@ -109,9 +109,15 @@ namespace Haunted.Game
         public const float PadAlongM = 0.1f, PadOffM = -0.003f;
         public Vector3 Pad(double minuteDeg) { return MinuteTip(minuteDeg, PadAlongM) + Root.TransformDirection(P(0, 0, PadOffM)); }
 
+        /// <summary>A friend's hand on the key (pose_clock.py, settled 2026-12-04): the key is above their eyes and close,
+        /// so their forearm comes up from below. The grip is tipped this far up as a whole, and turns the key a quarter at a
+        /// time (palm up to palm toward their right), not your half turn: a forearm standing up cannot roll further without the arm
+        /// crossing the face.</summary>
+        public const float FriendTipDeg = 70, FriendTwistDeg = 90;
+
         /// <summary>
         /// Where a friend's left hand is at the clock, from what their look says (the turn the key shows; the hand rolls
-        /// with it half a turn at a time): on the key, on the minute hand, or on the door's edge as it moves. False: at their side.
+        /// with it a quarter turn at a time): on the key, on the minute hand, or on the door's edge as it moves. False: at their side.
         /// </summary>
         public bool FriendHand(float door, bool fitted, bool grip, float keyDeg, bool setting, double minutes, out Vector3 at, out Quaternion turn, out string kind)
         {
@@ -119,7 +125,7 @@ namespace Haunted.Game
             turn = Quaternion.identity;
             kind = "windingKey";
             if (setting) { at = Pad(minutes % 60 * 6); turn = PointTurn; kind = "point"; return true; }
-            if (fitted && grip) { at = Handle(); turn = KeyTurn(KeyStartDeg + Mathf.Repeat(keyDeg - KeyStartDeg, 180)); return true; }
+            if (fitted && grip) { at = Handle(); turn = Quaternion.AngleAxis(-FriendTipDeg, Root.right) * KeyTurn(KeyStartDeg + Mathf.Repeat(keyDeg - KeyStartDeg, FriendTwistDeg)); return true; }
             if (!fitted && door > 0.02f && door < 0.98f) { at = DoorEdge; turn = DoorTurn; return true; }
             return false;
         }

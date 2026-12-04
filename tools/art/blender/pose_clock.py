@@ -2,7 +2,8 @@
 
 Run: HAUNTED_ROOT=<checkout with assets-src> blender -b --factory-startup -P tools/art/blender/pose_clock.py -- <character id> <pictures folder> [json]
 The json may set D (the feet's middle to the dial, m), SX (the dial's middle to the player's right of theirs, m),
-roll (the key's turn, degrees), nod (the head, up is less) and tw (where the torch hand is). The player stands
+roll (the key's turn, degrees), pitch (the grip tipped up, less is up), nod (the head, up is less) and tw (where the
+torch hand is). The player stands
 upright facing the dial; the left hand pinches the key's handle in the dial's right winding hole (the hood's door
 open to the left), the torch hand lights the dial. Prints how far the arm reaches, the elbow's bend and how high
 the elbow is, and renders the pose from six sides. Settled on 2026-12-04: {"D":0.27,"SX":0.26,"pole":[0.4,0.1,-0.9]}:
@@ -54,6 +55,7 @@ HOLE = DIAL + Vector((-0.0587, 0, 0))
 HANDLE = HOLE + Vector((0, 0.0665, 0))
 ROLL = P.get("roll", 0)
 NOD = P.get("nod", -12)
+PITCH = P.get("pitch", -70)
 TW = Vector(P.get("tw", (-0.2, -0.12, 1.25)))
 X, Z = Vector((1, 0, 0)), Vector((0, 0, 1))
 
@@ -125,11 +127,15 @@ def pose():
             bb.rotation_mode = "XYZ"
             bb.rotation_euler = (math.radians(d), 0, 0)
     bpy.context.view_layer.update()
-    # The hand behind the handle: fingers ahead and up a little, the palm facing the key's flat (turned by the roll).
+    # The key's grip (build_thing_grips.py windingKey, as a hand is shaken: the thumb on top of the handle's lobe, the
+    # palm facing the player's right), rolled about the key's axis by the roll and then tipped up by PITCH as a whole:
+    # the key is above the eyes and close, so the forearm comes up from below, not along the key.
     r = math.radians(ROLL)
-    fd = Vector((-0.25, -0.9, 0.3)).normalized()
-    palm = Vector((-math.cos(r) * 0.85, 0, -0.5 - math.sin(r) * 0.5)).normalized()
-    wt = HANDLE + Vector((0.04, 0.07, -0.03))
+    p_ = math.radians(PITCH)
+    tip = Matrix.Rotation(p_, 3, X)
+    fd = tip @ Vector((0.1, -0.97, 0.15)).normalized()
+    palm = tip @ Vector((-math.cos(r), 0, math.sin(r)))
+    wt = HANDLE + tip @ Vector((0.03 * math.cos(r), 0.08, -0.03 * math.sin(r)))
     for _ in range(10):
         reach("Left", wt, Vector(P.get("pole", (0.6, 0.2, -0.75))))
         orient("Left", fd, palm)
@@ -153,7 +159,7 @@ S_, E_, W_ = H("LeftArm"), H("LeftForeArm"), H("LeftHand")
 bend = 180 - math.degrees((S_ - E_).angle(W_ - E_))
 length = (E_ - S_).length + (W_ - E_).length
 print("REACH", WHO, "pinch off the handle mm", round(miss * 1000), "shoulder to handle over the arm", round((HANDLE - S_).length / length, 3),
-      "elbow bend", round(bend), "elbow below the shoulder mm", round((S_.z - E_.z) * 1000), "wrist", tuple(round(v, 3) for v in W_),
+      "elbow bend", round(bend), "wrist bend", round(math.degrees((W_ - E_).angle(H("LeftHandMiddle1") - W_))), "elbow below the shoulder mm", round((S_.z - E_.z) * 1000), "wrist", tuple(round(v, 3) for v in W_),
       "eye", round(H("Head").z + 0.1, 3))
 
 # The clock: the hood with its dial, the door open to the left, the trunk and base; the key in the hole.
@@ -196,9 +202,9 @@ sc.collection.objects.link(cam)
 sc.camera = cam
 cam.data.lens = 35
 look_at = Vector((0.05, -0.2, 1.25))
-LOOKS = {"f-close": HANDLE + Vector((0, 0.05, -0.02))}
+LOOKS = {"f-close": HANDLE + Vector((0, 0.05, -0.02)), "g-side": HANDLE + Vector((0.1, 0.1, -0.15))}
 os.makedirs(OUT, exist_ok=True)
-for name, at in (("a-left", (1.9, -0.3, 1.4)), ("b-right", (-1.9, -0.2, 1.4)), ("c-back", (0.3, 2.0, 1.7)), ("d-front", (-0.9, -1.3, 1.9)), ("e-backright", (-1.2, 1.6, 1.7)), ("f-close", (-0.45, 0.25, 1.75))):
+for name, at in (("a-left", (1.9, -0.3, 1.4)), ("b-right", (-1.9, -0.2, 1.4)), ("c-back", (0.3, 2.0, 1.7)), ("d-front", (-0.9, -1.3, 1.9)), ("e-backright", (-1.2, 1.6, 1.7)), ("f-close", (-0.45, 0.25, 1.75)), ("g-side", (-0.75, -0.12, 1.7))):
     cam.location = at
     cam.rotation_euler = (LOOKS.get(name, look_at) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
     sc.render.filepath = os.path.join(OUT, WHO + "-" + name + ".png")
