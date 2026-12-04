@@ -2368,6 +2368,17 @@ namespace Haunted.Game
                                     if (r.transform.IsChildOf(w.Door) || r.transform.IsChildOf(w.Key))
                                         Debug.Log("Clock part " + r.name + " " + r.enabled + " " + r.gameObject.activeInHierarchy + " bounds " + r.bounds.center.ToString("F3") + " size " + r.bounds.size.ToString("F3") + " layer " + r.gameObject.layer + " lightmap " + r.lightmapIndex + " mats " + string.Join(",", r.sharedMaterials.Select(m => m == null ? "null" : m.name + "/" + m.shader.name)));
                                 Debug.Log("Clock door turn " + w.Door.localEulerAngles.ToString("F1") + " eye " + me.Camera.transform.position.ToString("F3"));
+                                // A test's lamp in front of the hood, to see it by more than the torch.
+                                if (body.ContainsKey("lamp") && w.Root.Find("Test lamp") == null)
+                                {
+                                    var lamp = new GameObject("Test lamp").AddComponent<Light>();
+                                    lamp.transform.SetParent(w.Root, false);
+                                    lamp.transform.localPosition = Shapes.P(-0.4, 2.1, 0.9);
+                                    lamp.type = LightType.Point;
+                                    lamp.range = 4;
+                                    lamp.intensity = (float)Json.Num(body, "lamp");
+                                    lamp.color = new Color(1, 0.85f, 0.7f);
+                                }
                             }
                     }
                     // The bag's own keys, without a keyboard: the same calls the keys make.
