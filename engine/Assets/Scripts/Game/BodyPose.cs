@@ -445,6 +445,9 @@ namespace Haunted.Game
         /// <summary>The hand's turn with the thing in it turned `thing`.</summary>
         static Quaternion HandFor(Hold h, Quaternion thing) { return thing * Quaternion.Inverse(h.Turn); }
 
+        /// <summary>How far forward the body is bent now (degrees, hips and back together).</summary>
+        public float Lean { get { return lean; } }
+
         /// <summary>Of the lean over the keys, this much is at the hips.</summary>
         const float HipShare = 0.8f;
 
