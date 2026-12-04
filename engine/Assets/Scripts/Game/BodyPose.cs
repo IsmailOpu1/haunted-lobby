@@ -117,7 +117,7 @@ namespace Haunted.Game
         public const string Keys = "keys";
         /// <summary>Where they stand to play: right of the key their hand is at, this far out from where it is pressed, and how much they go along with the hand (metres, metres, share).</summary>
         public const float PlaySideM = 0.13f, PlayOffM = 0.46f, PlayAlong = 0.3f;
-        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.75f, SourM = 0.055f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 48, PlayLeanGain = 160, PlayTipDeg = 3, PlaySlopeDeg = 18, PlayRollDeg = 10, PlayReach = 1.27f;
+        const float PlayHoverM = 0.02f, PlayDownSec = 0.06f, PlayHeldSec = 0.14f, PlayUpSec = 0.2f, SourSec = 0.75f, SourM = 0.055f, SourHeadDeg = 5, PlayInDeg = 8, PlayTurnDeg = 22, PlayLeanDeg = 48, PlayTipDeg = 3, PlaySlopeDeg = 18, PlayRollDeg = 10, PlayReach = 1.27f;
         bool keys;
         int pressesSeen = -1, wrongsSeen = -1;
         float pressAge = 9, sourAge = 9;
@@ -447,10 +447,19 @@ namespace Haunted.Game
 
         /// <summary>How far forward the body is bent now (degrees, hips and back together).</summary>
         public float Lean { get { return lean; } }
-        /// <summary>The key's way from the shoulder over the arm's length, while playing.</summary>
-        public float KeyOverArm { get { return keyOverArm; } }
-        float keyOverArm;
-        public string Probe = "";
+
+        /// <summary>The least bend (degrees) that brings the shoulder to PlayReach arms from the key.</summary>
+        float PlayBend(Arm a, Vector3 axis)
+        {
+            Vector3 pivot = (upLegL.position + upLegR.position) / 2, shoulder = a.Upper.position - pivot;
+            float want = a.Reach * PlayReach;
+            float Far(float deg) { return (at - pivot - Quaternion.AngleAxis(deg, axis) * shoulder).magnitude; }
+            if (Far(0) <= want) return 0;
+            if (Far(PlayLeanDeg) > want) return PlayLeanDeg;
+            float lo = 0, hi = PlayLeanDeg;
+            for (int i = 0; i < 12; i++) { float m = (lo + hi) / 2; if (Far(m) > want) lo = m; else hi = m; }
+            return hi;
+        }
 
         /// <summary>Of the lean over the keys, this much is at the hips.</summary>
         const float HipShare = 0.8f;
@@ -565,11 +574,10 @@ namespace Haunted.Game
             Bend(spine2, Vector3.up, twist * 0.35f);
             float shortBy = busy > 0 ? Mathf.Max(0, (at - left.Upper.position).magnitude - left.Reach * 0.9f) : 0;
             float wantLean = Mathf.Min(LeanMaxDeg, shortBy * 130) * busy;
-            // At the keys: bent over just until the key is as far from the shoulder as on the character posed in
-            // Blender (pose_piano.py prints it), the lean going on from where it is, so it settles there.
-            keyOverArm = (at - left.Upper.position).magnitude / left.Reach;
-            Probe = "d " + (at - left.Upper.position).magnitude.ToString("0.000") + " reach " + left.Reach.ToString("0.000") + " nowArm " + ((left.Fore.position - left.Upper.position).magnitude + (left.Hand.position - left.Fore.position).magnitude).ToString("0.000") + " at " + at.ToString("F3") + " sh " + left.Upper.position.ToString("F3") + " wrist " + left.Hand.position.ToString("F3") + " " + left.Upper.name;
-            if (keys && wipe > 0) wantLean = Mathf.Clamp(lean + (keyOverArm - PlayReach) * left.Reach * PlayLeanGain, 0, PlayLeanDeg) * busy;
+            // At the keys: bent over at the hips just until the key is as far from the shoulder as on the
+            // characters posed in Blender (pose_piano.py prints it). The bones are still as the clip stood them,
+            // so the shoulder is taken round the hips to see where each bend would put it.
+            if (keys && wipe > 0) wantLean = PlayBend(left, rightward) * busy;
             if (w.LeanDeg > 0) { wantLean = Mathf.Max(wantLean, w.LeanDeg); lean = Mathf.Max(lean, w.LeanDeg); }
             // Low on the pane they bend to it.
             if (!keys) wantLean = Mathf.Max(wantLean, Mathf.Min(WipeLeanDeg, (left.Upper.position.y - at.y - WipeLowM) * WipeLowLeanDeg) * wiping);
