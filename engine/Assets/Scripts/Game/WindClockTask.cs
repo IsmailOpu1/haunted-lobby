@@ -24,11 +24,11 @@ namespace Haunted.Game
         static readonly Vector3 OpenLook = new Vector3(0.05f, -0.02f, 0.2f), ShutLook = new Vector3(-0.05f, 0, 0.1f);
         /// <summary>The bag, from your eyes (right, up, forward), and where the hand waits before it starts.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.15f, -0.75f, 0.3f), RestAt = new Vector3(-0.12f, -0.5f, 0.35f);
-        /// <summary>The forearm's way from a pinch and from a pointing finger, in their grips' frames: as Blender made them (build_thing_grips.py prints it; Blender x, z, -y), and how long it is.</summary>
-        static readonly Vector3 PinchArm = new Vector3(0.34f, -0.8f, -0.49f).normalized, PointArm = new Vector3(-0.05f, 0.6f, -0.8f).normalized;
+        /// <summary>The forearm's way from a pointing finger, in its grip's frame, as Blender made it (build_thing_grips.py
+        /// prints it; Blender x, z, -y); and from the key's pinch, about 20 degrees below Blender's (-0.16, -0.06, -0.98) so
+        /// it leaves your view low on your own side, not through your eyes (the wrist takes the difference). How long it is.</summary>
+        static readonly Vector3 PinchArm = new Vector3(-0.25f, -0.4f, -0.88f).normalized, PointArm = new Vector3(-0.05f, 0.6f, -0.8f).normalized;
         const float ArmM = 0.3f;
-        /// <summary>Turning the key the elbow keeps below it, swaying this share of the way with the hand's roll.</summary>
-        const float ElbowSway = 0.35f;
         /// <summary>The door: let go of it this far round, opening (it swings on by itself) and shutting; the hand then drops this far.</summary>
         const float LetGoOpen = 0.45f, LetGoShut = 0.12f, DropM = 0.1f;
         /// <summary>Letting go of the key: the fingers come this far off it.</summary>
@@ -315,12 +315,12 @@ namespace Haunted.Game
             palm.localRotation = Quaternion.Inverse(eye.rotation) * turn;
             if (hand != null)
             {
-                // The forearm comes the way the grip was made for, so the wrist stays straight (as far as RiggedHand lets it bend).
-                // On the key the elbow stays below it, as it is mid-twist, and sways a little with the roll: the wrist and
-                // forearm roll, the elbow does not go round.
+                // The forearm comes the way the grip was made for, so the wrist stays nearly straight (as far as RiggedHand lets it bend).
+                // On the key the elbow stays put: the forearm lies nearly along the key, and turning it is the forearm rolling
+                // about its own length, as yours does turning a key.
                 bool onKey = !pointing && logic.Now != WindClockLogic.Step.Open && !Shutting;
                 var arm = pointing ? PointArm : PinchArm;
-                var elbow = at + (onKey ? Quaternion.Slerp(KeyTurn(0), turn, ElbowSway) : turn) * arm * ArmM;
+                var elbow = at + (onKey ? KeyTurn(0) : turn) * arm * ArmM;
                 hand.Forearm(Tool.TransformPoint(eye.InverseTransformPoint(elbow)));
                 var r = clock.Root;
                 System.Func<Vector3, string> local = v => { var l = r.InverseTransformDirection(v.normalized); return "(" + l.x.ToString("0.00") + " " + l.y.ToString("0.00") + " " + l.z.ToString("0.00") + ")"; };

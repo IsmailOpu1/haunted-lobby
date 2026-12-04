@@ -70,7 +70,8 @@ def winding_key(p):
 
 r = 0.034
 THINGS = {
-    # spots: where each finger's pad lies and how much it matters; at: where the palm's middle lies.
+    # spots: where each finger's pad lies and how much it matters; at: where the palm's middle lies; aim_k: how much the
+    # forearm's aim matters (1 if not given).
     "salt": dict(d=salt, forearm=(-0.22, 0.94, -0.2), fingers=(0.3, -0.95, 0.1), palm=(0.95, 0.3, 0), at=(-r, 0.005, -0.002), spots={
         "Index": ((r * 0.62, -r * 0.79, 0.026), 1), "Middle": ((r * 0.72, -r * 0.7, 0.006), 1), "Ring": ((r * 0.66, -r * 0.75, -0.013), 1),
         "Pinky": ((r * 0.42, -r * 0.9, -0.03), 0.7), "Thumb": ((r * 0.35, r * 0.93, 0.02), 1)}),
@@ -88,14 +89,14 @@ THINGS = {
     # others curled into the palm and the thumb tucked against the middle finger, touching nothing.
     "point": dict(d=keys, forearm=(-0.05, 0.8, 0.6), fingers=(0.02, -0.7, -0.7), palm=(0.05, 0.6, -0.8), at=(-0.003, 0.051, 0.079), free=("Middle", "Ring", "Pinky", "Thumb"), spots={
         "Index": ((0, 0, 0), 2), "Middle": ((-0.02, 0.066, 0.06), 1), "Ring": ((-0.037, 0.068, 0.062), 1), "Pinky": ((-0.052, 0.07, 0.066), 0.8), "Thumb": ((0.012, 0.055, 0.045), 0.8)}),
-    # The winding key pinched by its handle's near lobe, the thumb's pad on top and the first finger's under it,
-    # the hand below and behind it, palm up, the forearm coming up from below as it does to a key above your eyes,
-    # so the wrist turns it. The other fingers curl into the palm and touch nothing.
-    # The forearm is on the hand's own side and about 45 degrees below the key's axis, so as the hand turns the key half
-    # a turn the elbow stays below it (the game holds it there; the wrist takes the rest).
-    "windingKey": dict(d=winding_key, forearm=(0.15, 0.7, -0.7), fingers=(-0.15, -0.85, 0.5), palm=(-0.15, -0.5, 0.85), at=(0.012, 0.045, -0.035), free=("Middle", "Ring", "Pinky"), spots={
-        "Thumb": ((0.008, 0.002, 0.0017), 1.5), "Index": ((0.008, 0.002, -0.0017), 1.5),
-        "Middle": ((-0.004, 0.045, -0.017), 0.8), "Ring": ((-0.019, 0.044, -0.014), 0.8), "Pinky": ((-0.033, 0.042, -0.011), 0.7)}),
+    # The winding key pinched by its handle's near lobe as you shake a hand: the thumb's pad on top, the first finger
+    # under it, the palm on the lobe's side facing it and the other three fingers curled below, touching nothing.
+    # The forearm comes from the body, about 25 degrees off the key's axis (a little below it, on the hand's own side),
+    # so turning the key half a turn turns the forearm about its own length: the elbow stays put, the wrist takes the rest.
+    # (Blender's view of this is the game's mirrored: the game's left hand is this right one.)
+    "windingKey": dict(d=winding_key, forearm=(-0.25, 0.88, -0.4), fingers=(0.3, -0.85, 0.4), palm=(0.95, 0.28, -0.13), at=(-0.022, 0.03, -0.012), aim_k=5, free=("Middle", "Ring", "Pinky"), spots={
+        "Thumb": ((-0.008, 0.006, 0.0017), 1.5), "Index": ((-0.008, -0.002, -0.0017), 1.5),
+        "Middle": ((-0.012, 0.03, -0.02), 0.4), "Ring": ((-0.015, 0.036, -0.033), 0.4), "Pinky": ((-0.018, 0.042, -0.044), 0.3)}),
 }
 if len(args) > 2:
     THINGS = {args[2]: THINGS[args[2]]}
@@ -145,7 +146,7 @@ def finds(t):
         p = at(G, 1, PALM)
         c += ((p - palm_at) ** 2).sum() * 1e6 * (0.02 if "free" in t else 0.06) + (0 if "free" in t else 1) * (max(0, t["d"](p[None])[0] - 0.004) * 1000) ** 2 * 0.15
         aim = math.degrees(math.acos(np.clip(unit(at(G, 0, heads[0]) - at(G, 0, tails[0])) @ aim_to, -1, 1)))
-        return c + (aim / 7) ** 2
+        return c + (aim / 7) ** 2 * t.get("aim_k", 1)
 
     f1 = unit(np.array(t["fingers"], float))
     p1 = unit(to_palm - f1 * (to_palm @ f1))
