@@ -44,7 +44,7 @@ namespace Haunted.Game
         readonly Vector3[] fellFrom;
         readonly Quaternion[] fellTurn;
         readonly bool[] falling;
-        readonly List<Spark> sparks = new List<Spark>();
+        readonly List<Burst> sparks = new List<Burst>();
 
         public PlugBoard(Transform station)
         {
@@ -319,7 +319,7 @@ namespace Haunted.Game
         public void Spark(int jack, bool gentle)
         {
             var at = Root.TransformPoint(Face(jacks[jack].U, jacks[jack].V, 0.01));
-            sparks.Add(new Spark(at, Root.TransformDirection(Vector3.back), gentle));
+            sparks.Add(new Burst(at, Root.TransformDirection(Vector3.back), gentle));
         }
 
         public void Tick(float dt)
@@ -328,7 +328,7 @@ namespace Haunted.Game
         }
 
         /// <summary>A brief spray of glowing specks and a blue-white flash, gone in a third of a second.</summary>
-        class Spark
+        class Burst
         {
             readonly List<Transform> specks = new List<Transform>();
             readonly List<Vector3> speed = new List<Vector3>();
@@ -338,7 +338,7 @@ namespace Haunted.Game
             const float LifeSec = 0.35f;
             static readonly Vector3 Size = new Vector3(0.0015f, 0.0015f, 0.006f);
 
-            public Spark(Vector3 at, Vector3 outward, bool gentle)
+            public Burst(Vector3 at, Vector3 outward, bool gentle)
             {
                 root = new GameObject("Spark");
                 root.transform.position = at;
