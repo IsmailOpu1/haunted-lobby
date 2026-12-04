@@ -80,10 +80,13 @@ namespace Haunted.Game
             }
         }
 
+        public static readonly bool Muted = Array.IndexOf(Environment.GetCommandLineArgs(), "-mute") >= 0;
+
         /// <summary>Puts the volume into effect (the browser's volume node: every sound, voices too).</summary>
         public static void ApplyVolume()
         {
-            AudioListener.volume = Volume / 100f;
+            // -mute: a test run makes no sound, whatever the player's own volume is (and that is left as it is).
+            AudioListener.volume = Muted ? 0 : Volume / 100f;
         }
 
         /// <summary>Tells the night something changed; Menus.cs calls it after each change.</summary>

@@ -419,6 +419,19 @@ namespace Haunted.Game
         /// A task is worked at from further off than an arm reaches, so the drawn body steps up to it (or a
         /// little back), and away again after. Only a look: the server has them where they were.
         /// </summary>
+        /// <summary>-logFeet: each frame, where a friend's feet, hips and facing are (to find a shake).</summary>
+        static readonly bool FeetLog = Array.IndexOf(Environment.GetCommandLineArgs(), "-logFeet") >= 0;
+        static void LogFeet(View v)
+        {
+            Transform Find(string n) { foreach (var t in v.Root.GetComponentsInChildren<Transform>()) if (t.name == "mixamorig:" + n) return t; return null; }
+            Transform l = Find("LeftFoot"), r = Find("RightFoot"), h = Find("Hips");
+            if (l == null) return;
+            string clips = "";
+            var anim = v.Root.GetComponentInChildren<Animation>();
+            if (anim != null) foreach (AnimationState s in anim) if (s.weight > 0.01f && anim.IsPlaying(s.name)) clips += s.name + ":" + s.weight.ToString("0.00") + " ";
+            Debug.Log("FEET " + Time.time.ToString("0.000") + " play " + v.Playing + " face " + v.FaceWipe.ToString("0.00") + " yaw " + v.Root.transform.eulerAngles.y.ToString("0.0") + " root " + v.Root.transform.position.ToString("F3") + " step " + v.Step.ToString("F3") + " L " + l.position.ToString("F3") + " R " + r.position.ToString("F3") + " hips " + h.position.ToString("F3") + " " + h.eulerAngles.ToString("F1") + " clips " + clips);
+        }
+
         Vector3 StepIn(View v, Vector3 pos, float dt)
         {
             var job = v.State.Health == "alive" && v.Pose != null ? v.Job : null;
@@ -531,6 +544,7 @@ namespace Haunted.Game
             // They walk on from what they were to take.
             if (v.Pose.Hand.Busy && Math.Abs(v.SimX - v.FetchX) + Math.Abs(v.SimZ - v.FetchZ) > WalksOnM) { v.Pose.Hand.Hurry(); v.Fetching = false; }
             v.Pose.Apply(w, dt);
+            if (FeetLog) LogFeet(v);
             v.Pose.Hand.Tell();
             if (v.Pose.StruckNow) v.Lighter.Strike();
             foreach (var kv in v.Things) kv.Value.SetActive(v.Pose.InHand == kv.Key);

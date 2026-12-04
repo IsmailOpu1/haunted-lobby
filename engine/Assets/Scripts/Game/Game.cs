@@ -1174,7 +1174,7 @@ namespace Haunted.Game
             yield return new WaitForSecondsRealtime(0.2f);
             Move(menus.RangePoint(0, 0.5f), false);
             yield return new WaitForSecondsRealtime(0.3f);
-            check("volume dragged to 50%: " + Options.Volume + ", heard at " + AudioListener.volume, Options.Volume == 50 && Mathf.Approximately(AudioListener.volume, 0.5f));
+            check("volume dragged to 50%: " + Options.Volume + ", heard at " + AudioListener.volume, Options.Volume == 50 && Mathf.Approximately(AudioListener.volume, Options.Muted ? 0 : 0.5f));
             yield return click("Photosensitivity mode", -1);
             check("photosensitivity toggled", Options.Photosensitive != photo);
             yield return click("Photosensitivity mode", -1);
