@@ -26,11 +26,13 @@ namespace Haunted.Game
         /// <summary>The bag, from your eyes (right, up, forward), and where the hand waits before it starts.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.15f, -0.75f, 0.3f), RestAt = new Vector3(-0.12f, -0.5f, 0.35f);
         /// <summary>The forearm's way from a pointing finger, in its grip's frame, as Blender made it (build_thing_grips.py
-        /// prints it; Blender x, z, -y); and from the key's pinch, about 30 degrees below and left of Blender's (-0.16, -0.06,
-        /// -0.98), so with your eye a little right of the key it leaves your view low on your own side, not at your eyes (the
-        /// wrist takes the difference). How long it is.</summary>
-        static readonly Vector3 PinchArm = new Vector3(-0.4f, -0.45f, -0.8f).normalized, PointArm = new Vector3(-0.05f, 0.6f, -0.8f).normalized;
+        /// prints it; Blender x, z, -y). From the key's pinch: about 20 degrees below and left of Blender's (-0.16, -0.06,
+        /// -0.98) and under 30 off the key's axis, so at a twist's ends the wrist bends no more than about 35 degrees, and with
+        /// your eye a little right of the key the forearm leaves your view low on your own side. How long it is.</summary>
+        static readonly Vector3 PinchArm = new Vector3(-0.33f, -0.33f, -0.88f).normalized, PointArm = new Vector3(-0.05f, 0.6f, -0.8f).normalized;
         const float ArmM = 0.3f;
+        /// <summary>How much longer your forearm is drawn here (RiggedHand.ForearmLong).</summary>
+        const float ClockForearmLong = 1f;
         /// <summary>The door: let go of it this far round, opening (it swings on by itself) and shutting; the hand then drops this far.</summary>
         const float LetGoOpen = 0.45f, LetGoShut = 0.12f, DropM = 0.1f;
         /// <summary>Letting go of the key: the fingers come this far off it.</summary>
@@ -87,6 +89,9 @@ namespace Haunted.Game
             {
                 pinch = e.Held.Work(Tool, Vector3.zero, "windingKey", pinchPalm);
                 point = e.Held.Work(Tool, Vector3.zero, BodyPose.Point, pointPalm);
+                // Your forearm comes toward your eyes here: drawn twice as long it is twice as thick, a slab across the view.
+                if (pinch != null) pinch.ForearmLong = ClockForearmLong;
+                if (point != null) point.ForearmLong = ClockForearmLong;
             }
             if (pinch != null) pinch.OwnColours();
             if (point != null) point.OwnColours();

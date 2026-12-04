@@ -29,8 +29,9 @@ namespace Haunted.Game
         Quaternion foreTurn, wristTurn;
         /// <summary>A wrist bends no further than this to bring the forearm where it comes from (degrees).</summary>
         const float WristMaxDeg = 42;
-        /// <summary>The forearm is drawn this much longer, away from the hand: where it ends is out of view.</summary>
-        const float ForearmLong = 2f;
+        /// <summary>The forearm is drawn this much longer, away from the hand, so where it ends is out of view: and as much
+        /// thicker, since it grows evenly. A hand whose forearm comes near your eyes has it shorter.</summary>
+        public float ForearmLong = 2f;
 
         /// <summary>In its own colours, as the body beside it in a mirror has them: not toned for the torch's close light.</summary>
         public void OwnColours()
