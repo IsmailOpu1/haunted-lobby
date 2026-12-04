@@ -15,8 +15,9 @@ namespace Haunted.Game
     public class WindClockTask : HandsTask
     {
         /// <summary>Where your eyes are as you work: before the dial and back from it, so the whole dial is in view and the
-        /// torch in your right hand lights it from the front, not across it from beside the hood's pillar.</summary>
-        const float EyeRightM = -0.03f, EyeOutM = 0.6f;
+        /// torch in your right hand lights it from the front, not across it from beside the hood's pillar; a little right of
+        /// the key, so your left forearm comes in from the lower left and not at your eyes.</summary>
+        const float EyeRightM = 0.15f, EyeOutM = 0.6f;
         /// <summary>Opening the door you stand back and to its free edge's side, out of its swing, and look between it and
         /// the dial (right, up from the dial's middle, out from it). Shutting it you stay before the dial, the open door
         /// edge-on at your left (from the side its glass would fill the view), and look a little toward it.</summary>
@@ -25,9 +26,10 @@ namespace Haunted.Game
         /// <summary>The bag, from your eyes (right, up, forward), and where the hand waits before it starts.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.15f, -0.75f, 0.3f), RestAt = new Vector3(-0.12f, -0.5f, 0.35f);
         /// <summary>The forearm's way from a pointing finger, in its grip's frame, as Blender made it (build_thing_grips.py
-        /// prints it; Blender x, z, -y); and from the key's pinch, about 20 degrees below Blender's (-0.16, -0.06, -0.98) so
-        /// it leaves your view low on your own side, not through your eyes (the wrist takes the difference). How long it is.</summary>
-        static readonly Vector3 PinchArm = new Vector3(-0.25f, -0.4f, -0.88f).normalized, PointArm = new Vector3(-0.05f, 0.6f, -0.8f).normalized;
+        /// prints it; Blender x, z, -y); and from the key's pinch, about 30 degrees below and left of Blender's (-0.16, -0.06,
+        /// -0.98), so with your eye a little right of the key it leaves your view low on your own side, not at your eyes (the
+        /// wrist takes the difference). How long it is.</summary>
+        static readonly Vector3 PinchArm = new Vector3(-0.4f, -0.45f, -0.8f).normalized, PointArm = new Vector3(-0.05f, 0.6f, -0.8f).normalized;
         const float ArmM = 0.3f;
         /// <summary>The door: let go of it this far round, opening (it swings on by itself) and shutting; the hand then drops this far.</summary>
         const float LetGoOpen = 0.45f, LetGoShut = 0.12f, DropM = 0.1f;
@@ -316,8 +318,8 @@ namespace Haunted.Game
             if (hand != null)
             {
                 // The forearm comes the way the grip was made for, so the wrist stays nearly straight (as far as RiggedHand lets it bend).
-                // On the key the elbow stays put: the forearm lies nearly along the key, and turning it is the forearm rolling
-                // about its own length, as yours does turning a key.
+                // With the key the elbow stays put, low on your own side: on the clock the forearm lies nearly along the key,
+                // and turning it is the forearm rolling about its own length, as yours does turning a key.
                 bool onKey = !pointing && logic.Now != WindClockLogic.Step.Open && !Shutting;
                 var arm = pointing ? PointArm : PinchArm;
                 var elbow = at + (onKey ? KeyTurn(0) : turn) * arm * ArmM;
