@@ -129,6 +129,8 @@ if HINGE is None:
         if pose(HINGE) < 0.008: break
 miss = pose(HINGE)
 print("HINGE", HINGE, "wrist pitch", best[1], "finger off the key mm", round(miss * 1000), "wrist over the key mm", round((H("LeftHand").z - TOP) * 1000), "wrist behind it mm", round((H("LeftHand").y - PAD.y) * 1000), "elbow", tuple(round(v, 3) for v in H("LeftForeArm")))
+# The game bends as far as this: shoulder to key over the arm's length (BodyPose.PlayReach).
+print("KEY/ARM", round((PAD - H("LeftArm")).length / ((H("LeftForeArm") - H("LeftArm")).length + (H("LeftHand") - H("LeftForeArm")).length), 3))
 
 # The torch in the right hand, along the way it points.
 w = arm.matrix_world @ B("RightHand").head; m = arm.matrix_world @ B("RightHandMiddle1").head
