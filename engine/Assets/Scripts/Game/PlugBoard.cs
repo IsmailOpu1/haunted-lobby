@@ -430,8 +430,9 @@ namespace Haunted.Game
             readonly Light light;
             readonly GameObject root;
             float age;
-            /// <summary>The light's brightest, at the spark, fading out over its first part.</summary>
-            const float LifeSec = 0.35f, LightPeak = 0.9f, LightSec = 0.12f;
+            /// <summary>How long the specks fly; the light's brightest, fading over its first part; and how far out from the
+            /// board it sits (right on it, the jack's face takes so much light it blooms over the whole view).</summary>
+            const float LifeSec = 0.35f, LightPeak = 0.5f, LightSec = 0.12f, LightOutM = 0.06f;
             static readonly Vector3 Size = new Vector3(0.0015f, 0.0015f, 0.006f);
 
             public Burst(Vector3 at, Vector3 outward, bool gentle)
@@ -450,7 +451,10 @@ namespace Haunted.Game
                     speed.Add((outward + Random.insideUnitSphere * 0.9f).normalized * Random.Range(0.6f, 1.8f));
                 }
                 if (gentle) return;
-                light = root.AddComponent<Light>();
+                var glow = new GameObject("Spark light");
+                glow.transform.SetParent(root.transform, false);
+                glow.transform.position = at + outward.normalized * LightOutM;
+                light = glow.AddComponent<Light>();
                 light.type = LightType.Point;
                 light.color = Hex(0xbfd6ff);
                 // A blue-white wink on the board and the hand, not a flash that whites out the view.
