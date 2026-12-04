@@ -4,7 +4,7 @@ namespace Haunted.Sim
 {
     /// <summary>
     /// The new clock (GDD 26.18): it has run down and stopped. Open the hood's door, fit the key you fetched and wind it
-    /// (one way only, a quarter turn at most before the fingers take it again), take the key out, then push the minute
+    /// (one way only, half a turn at most before the fingers take it again), take the key out, then push the minute
     /// hand round to the time in the guest book (ClockLogic, the old clock's rules) and shut the door. The key is out
     /// before the hands move, so the minute hand never passes through it. Its numbers are config.tasks.hands.windClock.
     /// </summary>
@@ -112,7 +112,7 @@ namespace Haunted.Sim
                     break;
                 case Step.Shut:
                     if (Door >= 1) play("door");
-                    Door = Math.Max(0, Door - dt / N("doorSec"));
+                    Door = Math.Max(0, Door - dt / N("shutSec"));
                     if (Door <= 0) { Now = Step.Done; play("shut"); }
                     break;
             }

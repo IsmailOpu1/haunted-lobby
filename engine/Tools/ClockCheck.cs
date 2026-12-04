@@ -59,7 +59,7 @@ static class ClockCheck
             for (int i = 0; i < 30; i++) l.Update(dt, false, 40);
             Expect(l.Wound == 0, "nor without the button down" + at);
 
-            // A long drag turns it a quarter at most before the fingers let go and take it again.
+            // A long drag turns it half a turn at most before the fingers let go and take it again.
             double twisted = 0;
             bool slipped = false;
             int regrips = 0;
@@ -72,7 +72,7 @@ static class ClockCheck
                 if (!letGo && l.Regrip > 0) regrips++;
                 twisted = Math.Max(twisted, l.Twist);
             }
-            Expect(twisted <= N("twistDeg") + 1e-6 && regrips >= 2 && l.Wound > 0, "the fingers take a quarter turn at a time" + at);
+            Expect(twisted <= N("twistDeg") + 1e-6 && regrips >= 2 && l.Wound > 0, "the fingers take half a turn at a time" + at);
             Expect(!slipped, "the key does not turn while the fingers take it again" + at);
             double worst = 0, before = l.Wound;
             for (int i = 0; i < 4000 && l.Now == WindClockLogic.Step.Wind; i++)
@@ -99,8 +99,9 @@ static class ClockCheck
             Expect(l.Now == WindClockLogic.Step.Set && Clue.Gap(l.Clock.Minutes, 200) <= 1, "stepping away keeps the hands" + at);
             until(() => l.Now != WindClockLogic.Step.Set, 5);
             Expect(l.Now == WindClockLogic.Step.Shut, "let go on the time, the clock is set" + at);
-            until(() => l.Done, 5);
+            double shut = until(() => l.Done, 5);
             Expect(l.Done && l.Door == 0 && heard.Last() == "shut", "and the door shuts" + at);
+            Expect(Math.Abs(shut - N("shutSec")) < 2 * dt + 1e-9, "in shutSec" + at);
             l.Left();
             Expect(l.Done, "left when done, it stays done" + at);
 
