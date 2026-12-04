@@ -396,6 +396,11 @@ namespace Haunted.Game
             public PianoKeyboard Board;
             public double Key;
             public int Presses, Wrongs;
+            /// <summary>At the clock instead: its door, whether the key is in and held, its turn, and whether a finger sets the hands (GDD 26.18).</summary>
+            public WindingClock Wind;
+            public float Door, Turn;
+            public bool Fitted, Grip, Setting;
+            public double Minutes;
         }
 
         /// <summary>Nothing solid between two simulation points (the game's collision); for looks only.</summary>
@@ -485,14 +490,14 @@ namespace Haunted.Game
             }
             v.Step = v.PoseKnown ? Vector3.MoveTowards(v.Step, by, (v.Fetching ? FetchMps : StepMps) * dt) : goal;
             bool there = (v.Step - goal).magnitude < NearlyThereM;
-            v.Reaching = job != null && !job.Wipe && !job.Play && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
+            v.Reaching = job != null && !job.Wipe && !job.Play && job.Wind == null && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
             v.Wiping = job != null && job.Wipe && there;
             if (v.Wiping) { v.ReachAt = job.At.position + job.At.right * job.U + job.At.up * job.V; v.Pane = -job.At.forward; }
             v.Playing = job != null && job.Play && there && goal != Vector3.zero;
             if (v.Playing) { v.ReachAt = job.Board.Spot(job.Key); v.Pane = -job.Board.Root.forward; }
             v.FaceWipe = Mathf.MoveTowards(v.FaceWipe, v.Wiping || v.Playing ? 1 : 0, dt * FaceWipePerSec);
             // Down on their haunches until they are done with it, and not while still walking.
-            v.Kneeling = job != null && !job.Play && there && job.At.position.y - pos.y < LowWorkM || job == null && v.Fetching && v.FetchAt.y - pos.y < LowFetchM;
+            v.Kneeling = job != null && !job.Play && job.Wind == null && there && job.At.position.y - pos.y < LowWorkM || job == null && v.Fetching && v.FetchAt.y - pos.y < LowFetchM;
             return v.Step;
         }
 
@@ -518,7 +523,7 @@ namespace Haunted.Game
             if (job == null || !job.Lit) v.LitAt = Time.timeAsDouble;
             string act = alive ? v.State.Action ?? "" : "", holds = alive ? v.State.Holding ?? "" : "";
             v.Poured = act == "salt" ? Mathf.MoveTowards(v.Poured, 1, dt / PourSec) : 0;
-            string thing = job != null ? (job.Wipe || job.Play ? "" : "lighter") : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" ? "camera" : holds;
+            string thing = job != null ? (job.Wipe || job.Play || job.Wind != null ? "" : "lighter") : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" ? "camera" : holds;
             if (!alive || Array.IndexOf(BodyPose.Kinds, thing) < 0) thing = "";
             var w = new BodyPose.Wanted
             {

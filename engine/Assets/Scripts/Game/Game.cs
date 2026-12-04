@@ -2036,6 +2036,7 @@ namespace Haunted.Game
                 if (l.By == room.SessionId || (hands.Active && l.StationId == openStation)) continue;
                 if (stations.Hands(l.StationId) is MirrorModel mirror) { ShowMirrorLook(l, mirror, near, work); continue; }
                 if (stations.Hands(l.StationId) is PianoModel piano) { ShowPianoLook(l, piano, near, work); continue; }
+                if (stations.Hands(l.StationId) is ClockModel clockModel) { ShowClockLook(l, clockModel, near, work); continue; }
                 var model = stations.Hands(l.StationId) as LetterModel;
                 if (model == null) continue;
                 // What you did yourself you know best.
@@ -2060,6 +2061,12 @@ namespace Haunted.Game
                 var model = stations.Hands(id) as LetterModel;
                 if (model != null && model.Kept == null && id != openStation) model.Fancy().Rest(0, 0);
                 if (stations.Hands(id) is MirrorModel mirror && mirror.Kept == null && id != openStation) mirror.Mist();
+                // A friend's clock with no look left: done (it swings) or forgotten; as you left it, if you did.
+                if (stations.Hands(id) is ClockModel clockModel && id != openStation)
+                {
+                    if (clockModel.Winding != null && clockModel.Kept == null) { clockModel.Winding.SetDoor(0); clockModel.Winding.SetKey(false, 0, 0); }
+                    clockModel.ShowTime();
+                }
             }
             stations.Refresh();
         }
@@ -2113,6 +2120,35 @@ namespace Haunted.Game
             s.Wrongs = l.Wrongs;
             s.Notes = l.Notes;
         }
+
+        /// <summary>A friend at the clock: its door, the key in it and the hands as they have them, heard at the clock.</summary>
+        void ShowClockLook(Night.TaskLook l, ClockModel model, HashSet<string> near, Dictionary<string, RemotePlayers.Work> work)
+        {
+            // What you did yourself you know best.
+            if (l.By == "" && model.Kept != null) return;
+            near.Add(l.StationId);
+            var clock = model.Fancy();
+            if (l.By != "") work[l.By] = new RemotePlayers.Work { At = model.Root.transform, Wind = clock, Door = (float)l.Door, Fitted = l.Fitted, Grip = l.Grip, Turn = (float)l.Turn, Setting = l.Setting, Minutes = l.Minutes };
+            bool first = !looksShown.TryGetValue(l.StationId, out var s);
+            if (first) looksShown[l.StationId] = s = new Night.TaskLook { Door = l.Door, Fitted = l.Fitted, Turn = l.Turn, Wound = l.Wound };
+            var at = clock.Root.TransformPoint(Shapes.P(0, WindingClock.PivotY, WindingClock.DialZ));
+            if (!first)
+            {
+                // The door creaks as it starts to move and shuts with a knock; the key goes in, and clicks as it is wound.
+                if (l.Door != s.Door && (s.Door <= 0 || s.Door >= 1)) TaskSounds.PlayAt("clockDoor", at, ClockHeardM, 0);
+                if (l.Door <= 0 && s.Door > 0) TaskSounds.PlayAt("clockShut", at, ClockHeardM, 0);
+                if (l.Fitted && !s.Fitted) TaskSounds.PlayAt("keyIn", at, ClockHeardM, 0);
+                if (l.Wound > s.Wound && Math.Floor(l.Wound * WindClockLogic.Full / 30) != Math.Floor(s.Wound * WindClockLogic.Full / 30)) TaskSounds.PlayAt("ratchet", at, ClockHeardM, 0);
+                if (l.Wound >= 1 && s.Wound < 1) TaskSounds.PlayAt("wound", at, ClockHeardM, 0);
+            }
+            s.Door = l.Door;
+            s.Fitted = l.Fitted;
+            s.Wound = l.Wound;
+            clock.SetDoor((float)l.Door);
+            clock.SetKey(l.Fitted, l.Fitted ? 1 : 0, (float)l.Turn);
+            model.SetHands(l.Minutes % 60 * 6, l.Minutes / 720 * 360);
+        }
+        const float ClockHeardM = 2.5f;
 
         /// <summary>The pianos' keys go down and come up again, but for the one you are at.</summary>
         void PianosRest(float dt)

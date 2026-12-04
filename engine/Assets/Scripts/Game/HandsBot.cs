@@ -326,14 +326,15 @@ namespace Haunted.Game
         {
             var l = t.logic;
             var step = (WindClockLogic.Step)(-1);
-            int n = 0;
+            int n = 0, inStep = 0;
             double since = 0;
             System.Action shoot = () => Shot(ShotDir + "/clock-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + ".png");
             while (!t.Done)
             {
                 since += Dt;
                 // A picture as each step begins and a few through it.
-                if (l.Now != step || since > 0.25 && n < 60) { step = l.Now; since = 0; shoot(); }
+                if (l.Now != step) inStep = 0;
+                if (l.Now != step || since > 0.2 && inStep < 8) { step = l.Now; since = 0; inStep++; shoot(); }
                 if (l.Now == WindClockLogic.Step.Wind)
                 {
                     if (!Me.HandDown) Press();

@@ -14,19 +14,20 @@ namespace Haunted.Game
     /// </summary>
     public class WindClockTask : HandsTask
     {
-        /// <summary>Where your eyes are as you work: to the dial's right and out from it (as pose_clock.py stands the body).</summary>
-        const float EyeRightM = 0.22f, EyeOutM = 0.3f;
+        /// <summary>Where your eyes are as you work: before the dial and back from it, so the whole dial is in view and the
+        /// torch in your right hand lights it from the front, not across it from beside the hood's pillar.</summary>
+        const float EyeRightM = -0.03f, EyeOutM = 0.6f;
         /// <summary>The bag, from your eyes (right, up, forward), and where the hand waits before it starts.</summary>
-        static readonly Vector3 BagAt = new Vector3(-0.12f, -0.7f, 0.12f), RestAt = new Vector3(-0.1f, -0.45f, 0.25f);
+        static readonly Vector3 BagAt = new Vector3(-0.15f, -0.75f, 0.3f), RestAt = new Vector3(-0.12f, -0.5f, 0.35f);
         /// <summary>The forearm's way from a pinch and from a pointing finger, in their grips' frames (build_thing_grips.py), and how long it is.</summary>
-        static readonly Vector3 PinchArm = new Vector3(0.35f, -0.5f, -0.8f).normalized, PointArm = new Vector3(0.08f, 0.22f, -0.96f).normalized;
+        static readonly Vector3 PinchArm = new Vector3(0.35f, -0.5f, -0.8f).normalized, PointArm = new Vector3(0.05f, 0.6f, -0.8f).normalized;
         const float ArmM = 0.3f;
         /// <summary>The door: let go of it this far round, opening and shutting; the hand then drops this far.</summary>
         const float LetGoOpen = 0.62f, LetGoShut = 0.12f, DropM = 0.1f;
-        /// <summary>Letting go of the key: the fingers come this far off it. The pad on the minute hand: this far along it, and off its face.</summary>
-        const float RegripOffM = 0.018f, AlongM = 0.1f, PadOffM = 0.003f;
-        /// <summary>The pointing finger along the dial, turned from straight up toward ten o'clock, and tipped into it.</summary>
-        const float PointLeanDeg = 30, PointTipDeg = 12;
+        /// <summary>Letting go of the key: the fingers come this far off it. The pad on the minute hand: this far along it, and off its face (the grip holds the pad 4 mm off a face).</summary>
+        const float RegripOffM = 0.018f, AlongM = 0.1f, PadOffM = -0.003f;
+        /// <summary>The pointing finger along the dial, turned from straight up toward ten o'clock (the grip tips it into the dial).</summary>
+        const float PointLeanDeg = 30, PointTipDeg = 0;
         /// <summary>The key is put in with its handle upright: each twist is then half a turn from palm left to palm right.</summary>
         const float KeyStartDeg = -90;
 
@@ -78,7 +79,7 @@ namespace Haunted.Game
             if (e.Held != null)
             {
                 pinch = e.Held.Work(Tool, Vector3.zero, "windingKey", pinchPalm);
-                point = e.Held.Work(Tool, Vector3.zero, BodyPose.Keys, pointPalm);
+                point = e.Held.Work(Tool, Vector3.zero, BodyPose.Point, pointPalm);
             }
             if (pinch != null) pinch.OwnColours();
             if (point != null) point.OwnColours();
@@ -311,8 +312,10 @@ namespace Haunted.Game
             palm.localRotation = Quaternion.Inverse(eye.rotation) * turn;
             if (hand != null)
             {
-                // The forearm comes the way the grip was made for, so the wrist stays straight: the elbow goes round with a twist.
-                var elbow = at + turn * (pointing ? PointArm : PinchArm) * ArmM;
+                // The forearm comes the way the grip was made for, so the wrist stays straight (as far as RiggedHand lets it bend).
+                // On the key the elbow stays where it is mid-twist, below it: the wrist and forearm roll, the elbow does not go round.
+                bool onKey = !pointing && logic.Now != WindClockLogic.Step.Open && !Shutting;
+                var elbow = at + (onKey ? KeyTurn(0) : turn) * (pointing ? PointArm : PinchArm) * ArmM;
                 hand.Forearm(Tool.TransformPoint(eye.InverseTransformPoint(elbow)));
             }
         }

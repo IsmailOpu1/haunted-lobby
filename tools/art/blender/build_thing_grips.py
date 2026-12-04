@@ -7,7 +7,7 @@ with the forearm where the body will have it. Made on the right hand; the body m
 Run: HAUNTED_ROOT=<checkout with assets-src> blender -b --factory-startup -t 2 --python-exit-code 1
      -P tools/art/blender/build_thing_grips.py -- <character id> [preview folder [one of the things]]
 Writes the grips "salt", "camera", "relic", "glass" (the palm flat on the mirror), "keys" (a hand over a
-keyboard, the first finger's pad on a key) and "windingKey" (the clock's key pinched by its handle) into engine/Assets/Resources/Things/body_<id>.json, after
+keyboard, the first finger's pad on a key), "point" (the first finger out, the others curled) and "windingKey" (the clock's key pinched by its handle) into engine/Assets/Resources/Things/body_<id>.json, after
 body_grips.py wrote the others. The things' sizes are Grasp.cs's.
 """
 import os
@@ -84,6 +84,10 @@ THINGS = {
     # The other fingers are curled a little over the keys next to it, and touch nothing (free).
     "keys": dict(d=keys, forearm=(-0.08, 0.96, 0.22), fingers=(0.04, -0.95, -0.28), palm=(0.05, 0.2, -0.95), at=(-0.012, 0.085, 0.042), free=("Middle", "Ring", "Pinky", "Thumb"), spots={
         "Index": ((0, 0, 0), 2), "Middle": ((-0.024, 0.0, 0.017), 0.6), "Ring": ((-0.046, 0.01, 0.018), 0.6), "Pinky": ((-0.066, 0.032, 0.017), 0.5), "Thumb": ((0.03, 0.06, 0.016), 0.5)}),
+    # The first finger pointing, its pad on a flat face (the clock's minute hand), the finger tipped into it; the
+    # others curled into the palm and the thumb tucked against the middle finger, touching nothing.
+    "point": dict(d=keys, forearm=(-0.05, 0.8, 0.6), fingers=(0.02, -0.7, -0.7), palm=(0.05, 0.6, -0.8), at=(-0.003, 0.051, 0.079), free=("Middle", "Ring", "Pinky", "Thumb"), spots={
+        "Index": ((0, 0, 0), 2), "Middle": ((-0.02, 0.066, 0.06), 1), "Ring": ((-0.037, 0.068, 0.062), 1), "Pinky": ((-0.052, 0.07, 0.066), 0.8), "Thumb": ((0.012, 0.055, 0.045), 0.8)}),
     # The winding key pinched by its handle's near lobe, the thumb's pad on top and the first finger's under it,
     # the hand behind and to the right, so the wrist turns it. The other fingers curl under and touch nothing.
     "windingKey": dict(d=winding_key, forearm=(-0.35, 0.8, -0.5), fingers=(0.45, -0.85, 0.15), palm=(0.85, 0, -0.5), at=(-0.035, 0.045, -0.02), free=("Middle", "Ring", "Pinky"), spots={
@@ -234,10 +238,10 @@ if PREVIEW:
         else:
             bpy.ops.mesh.primitive_cube_add(size=1)
             things = [bpy.context.object]
-            things[0].scale = (0.046, 0.021, 0.0034) if name == "windingKey" else (0.124, 0.052, 0.08) if name == "camera" else (0.3, 0.004, 0.34) if name == "glass" else (0.3, 0.3, 0.004) if name == "keys" else (0.09,) * 3
+            things[0].scale = (0.046, 0.021, 0.0034) if name == "windingKey" else (0.124, 0.052, 0.08) if name == "camera" else (0.3, 0.004, 0.34) if name == "glass" else (0.3, 0.3, 0.004) if name in ("keys", "point") else (0.09,) * 3
             if name == "glass":
                 things[0].location.y = -0.002
-            if name == "keys":
+            if name in ("keys", "point"):
                 things[0].location.z = -0.002
             if name == "windingKey":
                 bpy.ops.mesh.primitive_cylinder_add(radius=0.0032, depth=0.0665, rotation=(math.pi / 2, 0, 0), location=(0, -0.0665 / 2, 0))
