@@ -80,6 +80,7 @@ namespace Haunted.Game
             logic = m.Kept ?? new PlugBoardLogic(Heard, PlugBoardLogic.Holes(cables), PlugBoardLogic.Jacks(count), lines);
             m.Kept = logic;
             board.SetLines(lines);
+            board.SetLamp(true);
             Parts.AddRange(board.Plugs);
             Tool = new GameObject("Hand").transform;
             plugPalm = new GameObject("Plug grip").transform;

@@ -30,8 +30,11 @@ namespace Haunted.Game
         public const float PinchLeftM = 0.0355f;
         static readonly int[] Colors = { 0xb03a2e, 0x2e7d4f, 0x2f5fa8, 0xc9a23a };
         static readonly string[] ColorNames = { "red", "green", "blue", "yellow" };
-        /// <summary>The written face of the card is this far out of its middle (its thickness and bow).</summary>
-        const double InkOut = 0.003;
+        /// <summary>The picture light over the board: its wall plate on the board's face this high, its bulb this far out and
+        /// up from there (build_switchboard_parts.py HOOD_OUT, HOOD_UP).</summary>
+        const float LampV = 0.39f, BulbOut = 0.125f, BulbUp = 0.02f;
+        /// <summary>Its light: warm, wide and soft, enough to read the notes and find the jacks by.</summary>
+        const float LampIntensity = 1.4f, LampRangeM = 1.3f, LampAngleDeg = 125, LampInnerDeg = 70;
 
         public readonly Transform Root;
         public readonly List<GameObject> Plugs = new List<GameObject>();
@@ -39,7 +42,8 @@ namespace Haunted.Game
         readonly FacePoint[] jacks, holes;
         readonly List<Material> lampGlass = new List<Material>();
         readonly List<Cord> cords = new List<Cord>();
-        readonly TextMesh[] lineText = new TextMesh[4];
+        readonly Material card, bulb;
+        readonly Light lamp;
         /// <summary>Where each plug was when it began to fall back, and how it lay.</summary>
         readonly Vector3[] fellFrom;
         readonly Quaternion[] fellTurn;
@@ -59,8 +63,6 @@ namespace Haunted.Game
             if (source == null) Debug.LogWarning("No switchboard parts model");
             // The parts look out along their +z; the board's out is the station's -z.
             var outTurn = Quaternion.Euler(0, 180, 0);
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var enamel = Mat(Hex(0xe4dccb), Look.Lit);
             for (int j = 0; j < count; j++)
             {
                 var at = jacks[j];
@@ -76,9 +78,9 @@ namespace Haunted.Game
                     r.sharedMaterials = mats;
                 }
                 Part(source, "Plate", Root, Face(at.U, at.V - 0.038, 0), outTurn);
-                var face = Shape(Root, Plane(0.037, 0.023), Vector3.one, enamel, at.U, BoardY + at.V - 0.038, FrontZ + 0.0012);
+                // The number on white enamel, painted so it is seen only where light falls on it.
+                var face = Shape(Root, Plane(0.037, 0.023), Vector3.one, PlateMat(j + 1), at.U, BoardY + at.V - 0.038, FrontZ + 0.0012);
                 face.name = "Enamel " + (j + 1);
-                Words(Root, (j + 1).ToString(), 0.016, Hex(0x15100c), at.U, BoardY + at.V - 0.0375, FrontZ + 0.0016, FontStyle.Bold, font);
             }
             for (int i = 0; i < cables; i++)
             {
@@ -118,12 +120,49 @@ namespace Haunted.Game
             Part(source, "Clip", Root, Face(NotesU, NotesV + 0.058, 0), outTurn);
             Notes = new GameObject("Notes").transform;
             Notes.SetParent(Root, false);
-            Part(source, "Notes", Notes, Vector3.zero, outTurn);
-            var writing = new GameObject("Writing").transform;
-            writing.SetParent(Notes, false);
-            WriteNotes(writing, font);
+            card = Mat(Color.white, Look.Lit);
+            card.mainTexture = CardTexture(null);
+            Swap(Part(source, "Notes", Notes, Vector3.zero, outTurn), "notes", card);
             Notes.gameObject.SetActive(false);
+            // The picture light over the board, and its bulb's light (on while someone works the board).
+            bulb = Mat(Hex(0x3a3020), Look.Glow);
+            Swap(Part(source, "Light", Root, Face(0, LampV, 0), outTurn), "lamp_bulb", bulb);
+            var lightAt = new GameObject("Board light").transform;
+            lightAt.SetParent(Root, false);
+            lightAt.localPosition = Face(0, LampV + BulbUp, BulbOut);
+            lightAt.localRotation = Quaternion.LookRotation(Face(0, -0.12, 0) - lightAt.localPosition);
+            lamp = lightAt.gameObject.AddComponent<Light>();
+            lamp.type = LightType.Spot;
+            lamp.color = Hex(0xffc48a);
+            lamp.intensity = LampIntensity;
+            lamp.range = LampRangeM;
+            lamp.spotAngle = LampAngleDeg;
+            lamp.innerSpotAngle = LampInnerDeg;
+            lamp.shadows = LightShadows.Soft;
             Rest(null);
+        }
+
+        /// <summary>A part's materials of this name (from the model) replaced by the game's.</summary>
+        static void Swap(Transform part, string name, Material with)
+        {
+            if (part == null) return;
+            foreach (var r in part.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials;
+                for (int k = 0; k < mats.Length; k++) if (mats[k] != null && mats[k].name.StartsWith(name)) mats[k] = with;
+                r.sharedMaterials = mats;
+            }
+        }
+
+        /// <summary>The picture light on (someone works the board) or off.</summary>
+        public void SetLamp(bool on)
+        {
+            if (lamp.enabled == on) return;
+            lamp.enabled = on;
+            var c = on ? Hex(0xffe2b0) : Hex(0x3a3020);
+            if (bulb.HasProperty("_EmissionColor")) bulb.SetColor("_EmissionColor", on ? Hex(0xffc27a) * 2.2f : Color.black);
+            if (bulb.HasProperty("_BaseColor")) bulb.SetColor("_BaseColor", c);
+            bulb.color = c;
         }
 
         /// <summary>The operator's notes where they were left (the errand's item): the same card, its face toward -z, the
@@ -132,11 +171,10 @@ namespace Haunted.Game
         {
             var source = Resources.Load<GameObject>("Things/switchboard_parts");
             if (source == null) { Debug.LogWarning("No switchboard parts model"); return; }
-            Part(source, "Notes", parent, Vector3.zero, Quaternion.Euler(0, 180, 0));
-            var writing = new GameObject("Writing").transform;
-            writing.SetParent(parent, false);
-            Heading(writing, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+            if (looseCard == null) { looseCard = Mat(Color.white, Look.Lit); looseCard.mainTexture = CardTexture(null); }
+            Swap(Part(source, "Notes", parent, Vector3.zero, Quaternion.Euler(0, 180, 0)), "notes", looseCard);
         }
+        static Material looseCard;
 
         static Material SignMat(int cable)
         {
@@ -145,12 +183,87 @@ namespace Haunted.Game
             return m;
         }
 
-        static TextMesh Words(Transform parent, string text, double size, Color color, double x, double y, double z, FontStyle style, Font font)
+        // ---------- Writing, painted into the card's and the plates' pictures (lit as the paper is) ----------
+
+        /// <summary>Picture pixels per metre on the card and the plates.</summary>
+        const float PxPerM = 4000;
+        const float CardW = 0.095f, CardH = 0.13f;
+        static readonly Dictionary<int, TextPainter> pens = new Dictionary<int, TextPainter>();
+        static TextPainter Pen(float sizeM)
         {
-            var t = Text(parent, text, size, color, x, y, z, style);
-            t.font = font;
-            t.GetComponent<Renderer>().sharedMaterial = WorldText(font);
-            return t;
+            int px = Mathf.RoundToInt(sizeM * PxPerM);
+            if (!pens.TryGetValue(px, out var pen)) pens[px] = pen = new TextPainter(px, "Night lines " + string.Join(" ", ColorNames) + " to 0123456789");
+            return pen;
+        }
+
+        /// <summary>The operator's notes: an old buff card with its title, a ruled line under it, and for each cable its sign,
+        /// its colour and, in red ink, the number it goes to (want null: not yet written in).</summary>
+        static Texture2D CardTexture(int[] want)
+        {
+            int w = Mathf.RoundToInt(CardW * PxPerM), h = Mathf.RoundToInt(CardH * PxPerM);
+            var px = new Color32[w * h];
+            var paper = new Color32(0xe0, 0xd3, 0xb4, 0xff);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    // A little grain and a faint yellowing toward the edges.
+                    uint n = (uint)(x * 73856093 ^ y * 19349663) % 1000;
+                    float edge = Mathf.Max(Mathf.Abs(x - w / 2f) / (w / 2f), Mathf.Abs(y - h / 2f) / (h / 2f));
+                    float k = 1 - n / 1000f * 0.035f - Mathf.Max(0, edge - 0.8f) * 0.25f;
+                    px[y * w + x] = new Color32((byte)(paper.r * k), (byte)(paper.g * k), (byte)(paper.b * k * 0.98f), 0xff);
+                }
+            Color32 ink = new Color32(0x24, 0x1a, 0x12, 0xff), faint = new Color32(0x9a, 0x86, 0x66, 0xff), red = new Color32(0x7a, 0x16, 0x0c, 0xff);
+            float X(double m) { return (float)((m + CardW / 2) * PxPerM); }
+            float Y(double m) { return (float)((CardH / 2 - m) * PxPerM); }
+            Pen(0.0085f).Write(px, w, h, "Night lines", X(0), Y(0.047), ink, w - 40);
+            Rule(px, w, h, X(-0.036), X(0.036), Y(0.038), 2, ink);
+            for (int i = 0; i < ColorNames.Length; i++)
+            {
+                double y = 0.022 - i * 0.022;
+                Sign(px, w, h, Stations.SignTexture(i), X(-0.03), Y(y), 0.013f * PxPerM);
+                Pen(0.0062f).Write(px, w, h, ColorNames[i], X(-0.004), Y(y), ink, 0.026f * PxPerM);
+                Rule(px, w, h, X(-0.04), X(0.042), Y(y - 0.0105), 1, faint);
+                if (want != null && i < want.Length) Pen(0.011f).Write(px, w, h, "to " + (want[i] + 1), X(0.029), Y(y), red, 0.03f * PxPerM);
+            }
+            return TextPainter.Picture(px, w, h);
+        }
+
+        /// <summary>A plate's white enamel with its number.</summary>
+        static Material PlateMat(int number)
+        {
+            if (plateMats.TryGetValue(number, out var m)) return m;
+            int w = Mathf.RoundToInt(0.037f * PxPerM), h = Mathf.RoundToInt(0.023f * PxPerM);
+            var px = new Color32[w * h];
+            var enamel = new Color32(0xe4, 0xdc, 0xcb, 0xff);
+            for (int i = 0; i < px.Length; i++) px[i] = enamel;
+            Pen(0.016f).Write(px, w, h, number.ToString(), w / 2f, h / 2f, new Color32(0x15, 0x10, 0x0c, 0xff), w - 10);
+            m = Mat(Color.white, Look.Lit);
+            m.mainTexture = TextPainter.Picture(px, w, h);
+            return plateMats[number] = m;
+        }
+        static readonly Dictionary<int, Material> plateMats = new Dictionary<int, Material>();
+
+        /// <summary>A line across the picture at canvas y (down), from x0 to x1, this many pixels thick.</summary>
+        static void Rule(Color32[] px, int w, int h, float x0, float x1, float y, int thick, Color32 ink)
+        {
+            for (int t = 0; t < thick; t++)
+            {
+                int row = h - 1 - Mathf.RoundToInt(y) - t;
+                if (row < 0 || row >= h) continue;
+                for (int x = Mathf.Max(0, Mathf.RoundToInt(x0)); x < Mathf.Min(w, Mathf.RoundToInt(x1)); x++) px[row * w + x] = ink;
+            }
+        }
+
+        /// <summary>A cable's sign (Stations.SignTexture), this many pixels square, centred on (cx, cy) (canvas, y down).</summary>
+        static void Sign(Color32[] px, int w, int h, Texture2D sign, float cx, float cy, float size)
+        {
+            for (int y = 0; y < Mathf.CeilToInt(size); y++)
+                for (int x = 0; x < Mathf.CeilToInt(size); x++)
+                {
+                    int ix = Mathf.RoundToInt(cx - size / 2) + x, iy = Mathf.RoundToInt(cy - size / 2) + y;
+                    if (ix < 0 || ix >= w || iy < 0 || iy >= h) continue;
+                    px[(h - 1 - iy) * w + ix] = sign.GetPixelBilinear((x + 0.5f) / size, 1 - (y + 0.5f) / size);
+                }
         }
 
         /// <summary>A copy of one of the model's parts, laid at a place in the station.</summary>
@@ -173,31 +286,12 @@ namespace Haunted.Game
         static float Out(Vector3 p) { return -p.z - FrontZ; }
         public Vector3 HoleTop(int i) { return P(holes[i].U, DeskY, FrontZ + HoleOut); }
 
-        /// <summary>The notes' card: a title and a line for each cable: its sign, its colour and the number it goes to.</summary>
-        void WriteNotes(Transform page, Font font)
-        {
-            Heading(page, font);
-            for (int i = 0; i < lineText.Length; i++) lineText[i] = Words(page, "?", 0.011, Hex(0x6a1208), 0.03, LineY(i), InkOut, FontStyle.BoldAndItalic, font);
-        }
-
-        /// <summary>The card's printed part: its title and, for each cable, its sign and colour.</summary>
-        static void Heading(Transform page, Font font)
-        {
-            var ink = Hex(0x1e1610);
-            Words(page, "Night lines", 0.0085, ink, 0, 0.047, InkOut, FontStyle.BoldAndItalic, font);
-            Box(page, 0.07, 0.0006, 0.0003, 0x3a2a1a, 0, 0.038, InkOut);
-            for (int i = 0; i < ColorNames.Length; i++)
-            {
-                Shape(page, Plane(0.014, 0.014), Vector3.one, SignMat(i), -0.03, LineY(i), InkOut);
-                Words(page, ColorNames[i], 0.0062, ink, -0.004, LineY(i), InkOut, FontStyle.Italic, font);
-            }
-        }
-        static double LineY(int i) { return 0.022 - i * 0.022; }
-
         /// <summary>The night's lines on the notes: cable i to jack want[i] (numbered from 1).</summary>
         public void SetLines(int[] want)
         {
-            for (int i = 0; i < lineText.Length && i < want.Length; i++) lineText[i].text = "to " + (want[i] + 1);
+            var old = card.mainTexture;
+            card.mainTexture = CardTexture(want);
+            if (old != null) Object.Destroy(old);
         }
 
         /// <summary>The notes: shown at their pinch (the world) turned so (+z into what they face), or in the bag.</summary>
@@ -312,6 +406,7 @@ namespace Haunted.Game
             for (int i = 0; i < Plugs.Count; i++) Pose(i, home != null && home[i], want != null ? want[i] : 0, 0, null, Quaternion.identity, 0, 0);
             Lamps(home != null && want != null ? Lit(home, want) : new bool[jacks.Length], 0);
             Notes.gameObject.SetActive(false);
+            SetLamp(false);
         }
         public void Rest(PlugBoardLogic kept) { Rest(kept != null ? kept.Home : null, kept != null ? kept.Want : null); }
 

@@ -11,6 +11,8 @@ Each part is its own object, named as below, with its origin where the game plac
   The lamp's glass is "lamp", which the game lights. The plate's rim leaves its middle open for the game's enamel number.
 - Notes: a stiff card, its middle at the origin, its written face looking along the game's +z (written by the game).
 - Clip: a bulldog clip, its jaws' bite at the origin, the card held in it below; its back on the board at game z 0.
+- Light: a brass picture light over the board: its wall plate's back at the origin (on the board), an arm out along the
+  game's +z and a long hood open toward the board below it, a tube bulb inside ("lamp_bulb", which the game lights).
 """
 import sys
 from math import cos, pi, sin
@@ -32,6 +34,8 @@ PLATE_W, PLATE_H, PLATE_RIM, PLATE_OUT = 0.044, 0.03, 0.0035, 0.0018
 HOLE_R, HOLE_IN_R = 0.0125, 0.0058
 NOTES_W, NOTES_H, NOTES_T = 0.095, 0.13, 0.0014
 CLIP_W = 0.04
+# The picture light: hood length and radius, how far out and up its middle is from the wall plate, its bulb.
+HOOD_L, HOOD_R, HOOD_T, HOOD_OUT, HOOD_UP, BULB_R = 0.46, 0.03, 0.0016, 0.125, 0.02, 0.0075
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -58,6 +62,7 @@ LAMP = mat("lamp", (0.22, 0.17, 0.09), 0.0, 0.12)
 CARD = mat("notes", (0.78, 0.7, 0.52), 0.0, 0.8)
 CARD_BACK = mat("notes_back", (0.62, 0.55, 0.4), 0.0, 0.85)
 STEEL = mat("clip_steel", (0.08, 0.075, 0.07), 0.8, 0.45)
+BULB = mat("lamp_bulb", (0.9, 0.82, 0.6), 0.0, 0.3)
 
 
 def link(name, bm, material):
@@ -236,7 +241,64 @@ clip = join("Clip", [
     box("c_wire_t", (-cw + 0.004, -0.0075, 0.0285), (cw - 0.004, -0.006, 0.03), BRASS),
 ])
 
-for o in (plug, jack, lamp, plate, hole, notes, clip):
+# The picture light. The hood is a long shell round Blender's x axis, open on the side toward the board and down
+# (Blender +y and -z), so the bulb inside lights the board and not your eyes.
+def hood():
+    bm = bmesh.new()
+    seg = 28
+    open_at = -1.05  # the opening's middle, radians in the y-z plane from +y toward +z (down and back to the board)
+    a0, a1 = open_at + 1.25, open_at + 2 * pi - 1.25
+    rings = []
+    for x in (-HOOD_L / 2, HOOD_L / 2):
+        ring = []
+        for k in range(seg + 1):
+            a = a0 + (a1 - a0) * k / seg
+            for r in (HOOD_R, HOOD_R - HOOD_T):
+                ring.append(bm.verts.new((x, -HOOD_OUT + r * cos(a), HOOD_UP + r * sin(a))))
+        rings.append(ring)
+    L, R = rings
+    for k in range(seg):
+        o0, i0, o1, i1 = 2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 3
+        bm.faces.new((L[o0], L[o1], R[o1], R[o0]))
+        bm.faces.new((L[i1], L[i0], R[i0], R[i1]))
+    for ring, flip in ((L, False), (R, True)):
+        for k in range(seg):
+            f = (ring[2 * k], ring[2 * k + 1], ring[2 * k + 3], ring[2 * k + 2])
+            bm.faces.new(f[::-1] if flip else f)
+    for k in (0, seg):
+        f = (L[2 * k], R[2 * k], R[2 * k + 1], L[2 * k + 1])
+        bm.faces.new(f if k == 0 else f[::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = link("l_hood", bm, BRASS)
+    for p_ in o.data.polygons:
+        p_.use_smooth = True
+    return o
+
+
+def tube(name, a, b, r, material, segments=16):
+    """A round tube from a to b."""
+    d = Vector(b) - Vector(a)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=segments, radius1=r, radius2=r, depth=d.length)
+    o = link(name, bm, material)
+    o.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+    o.location = (Vector(a) + Vector(b)) / 2
+    for p_ in o.data.polygons:
+        p_.use_smooth = True
+    return o
+
+
+light = join("Light", [
+    box("l_plate", (-0.028, -0.006, -0.018), (0.028, 0.0, 0.018), BRASS, 0.002),
+    tube("l_arm", (0, -0.005, 0.0), (0, -HOOD_OUT + 0.012, HOOD_UP - 0.012), 0.0045, BRASS),
+    hood(),
+    tube("l_cap_l", (-HOOD_L / 2 + 0.004, -HOOD_OUT, HOOD_UP), (-HOOD_L / 2 + 0.03, -HOOD_OUT, HOOD_UP), 0.011, BRASS),
+    tube("l_cap_r", (HOOD_L / 2 - 0.03, -HOOD_OUT, HOOD_UP), (HOOD_L / 2 - 0.004, -HOOD_OUT, HOOD_UP), 0.011, BRASS),
+    tube("l_bulb", (-HOOD_L / 2 + 0.03, -HOOD_OUT, HOOD_UP), (HOOD_L / 2 - 0.03, -HOOD_OUT, HOOD_UP), BULB_R, BULB),
+])
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+for o in (plug, jack, lamp, plate, hole, notes, clip, light):
     lo = Vector([min(v.co[i] for v in o.data.vertices) for i in range(3)])
     hi = Vector([max(v.co[i] for v in o.data.vertices) for i in range(3)])
     print("%s size (m): x %.4f y %.4f z %.4f" % (o.name, hi.x - lo.x, hi.y - lo.y, hi.z - lo.z))
@@ -249,6 +311,7 @@ if len(out) > 1:
     sc = bpy.context.scene
     for k, o in enumerate((plug, jack, lamp, plate, hole, notes, clip)):
         o.location.x += -0.24 + k * 0.07
+    light.location = (0.0, 0.0, 0.11)
     plug.rotation_euler = (0, 0, pi / 2.6)
     sc.world = bpy.data.worlds.new("w")
     sc.world.color = (0.05, 0.05, 0.05)
@@ -266,7 +329,7 @@ if len(out) > 1:
     sc.camera = co
     cam.lens = 50
     sc.render.resolution_x, sc.render.resolution_y = 1200, 500
-    co.location = (0.0, -0.75, 0.16)
+    co.location = (0.0, -0.85, 0.22)
     co.rotation_euler = (Vector((0, 0, 0)) - Vector(co.location)).to_track_quat("-Z", "Y").to_euler()
     sc.render.filepath = out[1]
     bpy.ops.render.render(write_still=True)

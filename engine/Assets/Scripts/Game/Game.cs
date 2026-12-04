@@ -2234,6 +2234,8 @@ namespace Haunted.Game
             board.Tick(dt);
             bool notesUp = l.Paper >= 0.5 && l.Paper < 3.5;
             board.SetNotes(notesUp, board.NotesPinch, board.BoardTurn);
+            // The board's light is on while someone works it.
+            board.SetLamp(l.By != "");
             if (l.By == "") return;
             // Their left hand: on the notes as they clip them or take them back, on the plug they hold or pull out.
             bool onNotes = l.Paper >= 0.5 && l.Paper < 1.5 || l.Paper >= 3 && l.Paper < 3.5;
