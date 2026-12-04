@@ -458,6 +458,104 @@ while (env.FRIEND_SHOW === "piano") {
   note("again");
 }
 
+/** The grandfather clock in the Main Hall (its dial faces north), where they stand at it and where they wait. */
+const CLOCK = { x: 0, z: 18.207, stand: { x: -0.12, z: 17.45 }, back: { x: -1.3, z: 16.6 }, watcher: { x: 1.3, z: 16.9 } };
+const w = config.tasks.hands.windClock;
+/** The guest book's time this match (Clue.Time: FNV-1a of the room and the station), and where the clock stopped (WindClockLogic.Stopped). */
+function clueTime(seed: string, id: string) {
+  let h = 0x811c9dc5;
+  for (const ch of seed + "/" + id) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  const m = (h % 144) * 5;
+  return m === 0 ? 15 : m;
+}
+const inTheWay = (m: number) => [((m % 60) * 6), (m / 720) * 360].some((deg) => Math.abs(((((deg - 90) % 360) + 540) % 360) - 180) < w.keyClearDeg);
+function stopped(target: number) {
+  let m = (target + 360) % 720;
+  for (let i = 0; i < 24 && inTheWay(m); i++) m = (m + w.stopShiftMin) % 720;
+  return m;
+}
+const target = clueTime(room.roomId, "task-clock");
+const c = { door: 0, fitted: false, grip: false, turn: -90, wound: 0, setting: false, minutes: stopped(target) };
+const full = w.turns * 360;
+
+/** Over sec seconds, step(t) for t from 0 to 1, telling the look lookHz times a second. */
+async function over(sec: number, step: (t: number) => void) {
+  const start = Date.now();
+  for (let t = 0; t < 1; ) {
+    await pause(1 / w.lookHz);
+    t = Math.min(1, (Date.now() - start) / 1000 / sec);
+    step(t);
+    send("taskLook", { ...c });
+  }
+}
+
+/** At the clock: open it if shut, fetch and fit the key, wind up to woundTo (degrees), and, wound, put it away, set the hands and shut it. */
+async function wind(woundTo: number) {
+  use();
+  for (let i = 0; i < 100 && !opened; i++) await pause(0.05);
+  if (!opened) return note("the clock did not open");
+  note("at the clock");
+  done = false;
+  send("taskLook", { ...c });
+  // The hand reaches the door's edge, then swings it open.
+  if (c.door < 1) await over(w.doorSec, (t) => (c.door = t < 0.35 ? 0 : (t - 0.35) / 0.65));
+  if (c.wound < full) {
+    await over(w.bagSec, () => {});
+    await over(w.fitSec, () => (c.fitted = c.grip = true));
+    // Half a turn at a time, then the fingers let go and take it again.
+    while (c.wound < woundTo) {
+      const twist = Math.min(w.twistDeg - ((c.wound % w.twistDeg) + w.twistDeg) % w.twistDeg, woundTo - c.wound);
+      const from = c.wound;
+      await over(twist / 150, (t) => { c.wound = from + twist * t; c.turn = -90 + c.wound; });
+      if (c.wound >= woundTo) break;
+      c.grip = false;
+      await over(w.regripSec, () => {});
+      c.grip = true;
+    }
+    if (c.wound < full) {
+      c.fitted = c.grip = false;
+      send("taskCancel");
+      await pause(0.8);
+      return note("left it half wound");
+    }
+    await over(w.fitSec, () => {});
+    c.fitted = c.grip = false;
+    await over(w.bagSec, () => {});
+  }
+  // The minute hand pushed round the short way to the time in the book.
+  c.setting = true;
+  const from = c.minutes, gap = ((target - from + 1080) % 720) - 360;
+  await over(Math.abs(gap) / 120 + 0.4, (t) => (c.minutes = (from + gap * t * t * (3 - 2 * t) + 720) % 720));
+  c.setting = false;
+  await over(w.shutSec, (t) => (c.door = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4));
+  send("taskDone", { stationId: "task-clock" });
+  await pause(0.8);
+  note(done ? "wound and set it" : "the clock was not done");
+}
+
+while (env.FRIEND_SHOW === "clock") {
+  room.send("debug", { giveTask: "task-clock" });
+  room.send("debug", { teleport: CLOCK.back });
+  Object.assign(c, { door: 0, fitted: false, grip: false, turn: -90, wound: 0, setting: false, minutes: stopped(target) });
+  await pause(0.6);
+  if (!state().flashlightOn) send("flashlight");
+  room.send("debug", { spawnItem: "windingKey" });
+  await pause(0.4);
+  use();
+  await look(turn(CLOCK.watcher.x, CLOCK.watcher.z), 0);
+  await pause(1);
+  for (const woundTo of [full / 2 + 60, full]) {
+    await walk(CLOCK.stand.x, CLOCK.stand.z);
+    await look(turn(CLOCK.x, CLOCK.z), 0.15, 0.6);
+    await wind(woundTo);
+    await pause(0.5);
+    await walk(CLOCK.back.x, CLOCK.back.z);
+    await look(turn(CLOCK.watcher.x, CLOCK.watcher.z), 0);
+    await pause(2);
+  }
+  note("again");
+}
+
 for (;;) {
   room.send("debug", { giveTask: "task-letter" });
   room.send("debug", { teleport: { x: -20.5, z: -0.8 } });
