@@ -34,7 +34,7 @@ namespace Haunted.Game
         /// up from there (build_switchboard_parts.py HOOD_OUT, HOOD_UP).</summary>
         const float LampV = 0.39f, BulbOut = 0.125f, BulbUp = 0.02f;
         /// <summary>Its light: warm, wide and soft, enough to read the notes and find the jacks by.</summary>
-        const float LampIntensity = 1.4f, LampRangeM = 1.3f, LampAngleDeg = 125, LampInnerDeg = 70;
+        const float LampIntensity = 0.85f, LampRangeM = 1.3f, LampAngleDeg = 125, LampInnerDeg = 70;
 
         public readonly Transform Root;
         public readonly List<GameObject> Plugs = new List<GameObject>();
@@ -234,7 +234,7 @@ namespace Haunted.Game
             if (plateMats.TryGetValue(number, out var m)) return m;
             int w = Mathf.RoundToInt(0.037f * PxPerM), h = Mathf.RoundToInt(0.023f * PxPerM);
             var px = new Color32[w * h];
-            var enamel = new Color32(0xe4, 0xdc, 0xcb, 0xff);
+            var enamel = new Color32(0xcf, 0xc5, 0xae, 0xff);
             for (int i = 0; i < px.Length; i++) px[i] = enamel;
             Pen(0.016f).Write(px, w, h, number.ToString(), w / 2f, h / 2f, new Color32(0x15, 0x10, 0x0c, 0xff), w - 10);
             m = Mat(Color.white, Look.Lit);
@@ -452,8 +452,9 @@ namespace Haunted.Game
                 light = root.AddComponent<Light>();
                 light.type = LightType.Point;
                 light.color = Hex(0xbfd6ff);
-                light.range = 1.5f;
-                light.intensity = 3;
+                // A blue-white wink on the board and the hand, not a flash that whites out the view.
+                light.range = 0.6f;
+                light.intensity = 0.9f;
             }
 
             public bool Update(float dt)

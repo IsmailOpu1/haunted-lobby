@@ -19,10 +19,11 @@ namespace Haunted.Game
         /// <summary>Where your eyes are as you work (the board's axes: right, out from its face): before the desk, a little
         /// right of the board's middle, so your left forearm comes in from the lower left.</summary>
         const float EyeRightM = 0.06f, EyeOutM = 0.75f;
-        /// <summary>How far down you look (degrees): at the desk to take a plug (the plugs above the hint, the lower jacks at
-        /// the top), and at the board as the plug comes up to it (the lamps to the lower jacks and the notes). The working
-        /// view is too narrow for both at once, so it rises with the plug as it is carried up, as your eyes would.</summary>
-        const float DeskLookDeg = 40, BoardLookDeg = 16;
+        /// <summary>Where on the board's face you look (v, up from its middle): low, at the desk, to take a plug (the plugs sit
+        /// above the hint at the bottom of the screen), and between the rows of jacks as the plug comes up to them (both
+        /// rows and the notes above the hint). The working view is too narrow for both at once (about 45 degrees tall), so
+        /// it rises with the plug as it is carried up, as your eyes would.</summary>
+        const float DeskLookV = -0.55f, BoardLookV = 0.04f;
         /// <summary>The bag, from your eyes (right, up, forward), and where the hand waits before it starts.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.15f, -0.75f, 0.3f), RestAt = new Vector3(-0.12f, -0.5f, 0.35f);
         /// <summary>The hand waits for the next plug above the desk, before the holes (the board's u, v, out).</summary>
@@ -188,7 +189,7 @@ namespace Haunted.Game
             {
                 beats++;
                 // Put down or home: back to the desk for the next.
-                if (logic.Held < 0 && events.Face != null && logic.Now == PlugBoardLogic.Step.Plug) events.Face(LookAt(DeskLookDeg, -0.03));
+                if (logic.Held < 0 && events.Face != null && logic.Now == PlugBoardLogic.Step.Plug) events.Face(LookAt(DeskLookV, -0.03));
                 heldSeen = logic.Held;
                 closed = 0;
             }
@@ -196,7 +197,7 @@ namespace Haunted.Game
             if (logic.Held >= 0 && events.Face != null)
             {
                 float up = Ease(Mathf.Clamp01(((float)logic.At.V - (float)PlugBoardLogic.HoleV - 0.06f) / 0.3f)) * (float)logic.Lift;
-                events.Face(LookAt(Mathf.Lerp(DeskLookDeg, BoardLookDeg, up), Mathf.Lerp(-0.03f, (float)logic.At.U, 0.3f)));
+                events.Face(LookAt(Mathf.Lerp(DeskLookV, BoardLookV, up), Mathf.Lerp(-0.03f, (float)logic.At.U, 0.3f)));
             }
             if (logic.Sparks != sparksSeen)
             {
@@ -227,16 +228,13 @@ namespace Haunted.Game
             switch (logic.Now)
             {
                 case PlugBoardLogic.Step.FromBag: case PlugBoardLogic.Step.Clip: case PlugBoardLogic.Step.ToBag: events.Face(Vector3.Lerp(board.NotesPinch, board.Middle, 0.45f)); return;
-                case PlugBoardLogic.Step.Plug: events.Face(LookAt(DeskLookDeg, -0.03)); return;
-                default: events.Face(LookAt(BoardLookDeg, -0.03)); return;
+                case PlugBoardLogic.Step.Plug: events.Face(LookAt(DeskLookV, -0.03)); return;
+                default: events.Face(LookAt(BoardLookV, -0.03)); return;
             }
         }
 
-        /// <summary>A point on the board's face this far right, that many degrees below your eyes.</summary>
-        Vector3 LookAt(float deg, double u)
-        {
-            return board.Root.TransformPoint(PlugBoard.Face(u, eyeY - PlugBoard.BoardY - EyeOutM * Mathf.Tan(deg * Mathf.Deg2Rad), 0));
-        }
+        /// <summary>A point on the board's face, v up from its middle and u right (the world).</summary>
+        Vector3 LookAt(float v, double u) { return board.Root.TransformPoint(PlugBoard.Face(u, v, 0)); }
 
         /// <summary>The plugs, their cords and the lamps as the rules have them.</summary>
         void Show(float dt)
