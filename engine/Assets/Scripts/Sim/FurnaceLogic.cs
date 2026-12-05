@@ -15,7 +15,7 @@ namespace Haunted.Sim
     {
         public enum Step { Open, Take, Feed, Down, More, Shut, Valve, Done }
 
-        readonly Play play;
+        Play play;
         readonly Random dice;
         public Step Now { get; private set; }
         /// <summary>Scuttles brought (they stand by the furnace) and burnt.</summary>
@@ -46,8 +46,13 @@ namespace Haunted.Sim
             tiltPace = new Pace(N("tiltMaxPerSec"));
             wheelPace = new Pace(N("wheelMaxDegPerSec"));
             Pressure = Needle = N("startPressure");
+            // Banked low overnight: a few embers still glow, enough to blow back when the door lets the air in.
+            Fire = FireTo = N("startFire");
             Now = Step.Open;
         }
+
+        /// <summary>Sounds go to another ear (the view, once built).</summary>
+        public void Rehear(Play to) { play = to; }
 
         public static double N(string key) { return HandsConfig.N("furnace", key); }
 
@@ -65,7 +70,7 @@ namespace Haunted.Sim
         }
 
         /// <summary>You stepped away: what is burnt stays and the fire burns on; the door stays as it is; a scuttle in hand
-        /// is set down with what is left in it; the valve stays where it is.</summary>
+        /// is set down with what is left in it (emptied, it counts as burnt); the valve stays where it is.</summary>
         public void Left()
         {
             if (Now == Step.Done) return;
@@ -75,6 +80,8 @@ namespace Haunted.Sim
             HandDeg = 0;
             Held = 0;
             choking = 0;
+            // A scuttle emptied but not yet set down counts as burnt: it is set down as you go.
+            if ((Now == Step.Feed || Now == Step.Down) && Coal <= 1e-9) { Fed++; Coal = 1; }
             Now = Fed >= Scuttles ? (Door > 0.02 ? Step.Shut : Step.Valve) : Door >= 1 ? (HasCoal ? Step.Take : Step.More) : Step.Open;
             if (Now == Step.Take) Coal = Coal <= 0 ? 1 : Coal;
         }

@@ -85,6 +85,26 @@ static class FurnaceCheck
             until(() => l.Done, 20, false);
             Expect(l.Done && heard.Contains("settled"), "held in the band for holdSec: done" + at);
 
+            // Banked embers: some first openings blow back at you, from Update alone.
+            int blew = 0;
+            for (int seed = 0; seed < 40; seed++)
+            {
+                var b = new FurnaceLogic((k, p) => { }, seed);
+                b.Bring(1);
+                for (double t = 0; t < 3 && b.Door < 1; t += dt) b.Update(dt, true, 200 * dt, 0);
+                if (b.Blowbacks > 0) blew++;
+            }
+            Expect(N("startFire") > 0.15 && blew > 0 && blew < 40, "the banked fire blows back at some openings, not all" + at);
+
+            // Stepping away with the scuttle emptied but not yet set down: it counts as burnt, and is not to pour again.
+            var e = new FurnaceLogic((k, p) => { }, 2);
+            e.Bring(2);
+            for (double t = 0; t < 3 && e.Door < 1; t += dt) e.Update(dt, true, 200 * dt, 0);
+            for (double t = 0; t < 5 && e.Now != FurnaceLogic.Step.Feed; t += dt) e.Update(dt, false, 0, 0);
+            for (double t = 0; t < 30 && e.Coal > 0; t += dt) e.Update(dt, true, 0, e.Tilt < 0.6 ? -0.4 * dt / N("tiltPerPx") : 0);
+            e.Left();
+            Expect(e.Fed == 1 && e.Coal == 1 && e.Now == FurnaceLogic.Step.Take, "stepping away with a scuttle emptied keeps it burnt; the other is taken next" + at);
+
             // Left shut, the pressure runs into the red and the boiler bangs.
             var r = new FurnaceLogic((k, p) => heard.Add(k), 1);
             r.Bring(2);
