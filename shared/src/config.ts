@@ -157,7 +157,8 @@ export const config = {
       waterRoses: { pots: 3, sideSec: 0.9, placeSec: 1.3, leverPerPx: 0.006, leverMaxPerSec: 3, primeStrokes: 2, perStroke: 0.15, minStrokeSec: 0.85, loseSec: 25, fullAt: 0.97, liftSec: 1.1, uPerPx: 0.0012, uMaxPerSec: 0.3, tiltPerPx: 0.005, tiltMaxPerSec: 0.9, rightSec: 0.7, flowPerSec: 0.22, potR: 0.075, soakPerSec: 0.075, poolMax: 0.05, soakNeed: 0.25, lookHz: 10 },
       // Feed the furnace, then the valve (T14, being tried): two coal scuttles fetched (each heavy) stand by the furnace
       // once brought. Hold the button on the firebox door's bar and move the mouse right to open it, its hinge on the right
-      // (doorPerPx, at most doorMaxPerSec; left shuts it). The fire was banked overnight (startFire): opened
+      // (doorPerPx, at most doorMaxPerSec; left shuts it); pulled past doorFreeAt it swings on open by
+      // its own weight (doorSwingPerSec). The fire was banked overnight (startFire): opened
       // on it the first time, it may blow back (blowbackChance). The hand takes a scuttle
       // (takeSec) to the mouth: move the mouse up to tip it (tiltPerPx, at most tiltMaxPerSec; righted in rightSec). Past
       // tiltStart coal pours, up to coalPerSec of a scuttle; faster than chokeAt for chokeSec chokes the fire (smoke,
@@ -166,7 +167,7 @@ export const config = {
       // takes it again every regripDeg in regripSec): the pressure settles, in about pressureSec, at the fire's height
       // less ventShare of it times the valve's opening (openDeg is fully open), from startPressure, followed by the needle
       // in needleSec. Held between safeMin and safeMax for holdSec, it is done; past dangerAt the boiler bangs.
-      furnace: { scuttles: 2, doorPerPx: 0.005, doorMaxPerSec: 0.8, blowbackChance: 0.4, takeSec: 1.6, tiltPerPx: 0.005, tiltMaxPerSec: 0.8, rightSec: 0.6, tiltStart: 0.35, coalPerSec: 0.28, chokeAt: 0.24, chokeSec: 0.5, chokeLoss: 0.15, fireSec: 4, setSec: 1.1, wheelDegPerPx: 0.4, wheelMaxDegPerSec: 110, regripDeg: 80, regripSec: 0.45, openDeg: 720, ventShare: 0.9, pressureSec: 3, startPressure: 0.12, startFire: 0.25, needleSec: 0.6, safeMin: 0.52, safeMax: 0.7, holdSec: 4, dangerAt: 0.92, lookHz: 10 },
+      furnace: { scuttles: 2, doorPerPx: 0.005, doorMaxPerSec: 0.8, doorFreeAt: 0.6, doorSwingPerSec: 0.45, blowbackChance: 0.4, takeSec: 1.6, tiltPerPx: 0.005, tiltMaxPerSec: 0.8, rightSec: 0.6, tiltStart: 0.35, coalPerSec: 0.28, chokeAt: 0.24, chokeSec: 0.5, chokeLoss: 0.15, fireSec: 4, setSec: 1.1, wheelDegPerPx: 0.4, wheelMaxDegPerSec: 110, regripDeg: 80, regripSec: 0.45, openDeg: 720, ventShare: 0.9, pressureSec: 3, startPressure: 0.12, startFire: 0.25, needleSec: 0.6, safeMin: 0.52, safeMax: 0.7, holdSec: 4, dangerAt: 0.92, lookHz: 10 },
       windClock: { turns: 1.5, keyDegPerPx: 0.5, maxKeyDegPerSec: 240, twistDeg: 180, regripSec: 0.45, doorSec: 1.4, shutSec: 1.8, fitSec: 0.5, bagSec: 0.6, keyClearDeg: 14, stopShiftMin: 30, lookHz: 10 },
       // Turn the heavy valve wheel (at most maxDegPerSec) to bring the gauge's needle into the safe
       // band and keep it there holdSec. Each wheel position gives a steady pressure (fully open lowers

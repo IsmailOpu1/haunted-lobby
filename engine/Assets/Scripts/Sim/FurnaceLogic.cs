@@ -5,7 +5,7 @@ namespace Haunted.Sim
     /// <summary>
     /// Feed the furnace, then the valve (T14, GDD 26.18): two scuttles of coal are fetched and stand by the laundry's
     /// boiler once brought. Hold the button on the firebox door's bar and move the mouse right to swing it open (its hinge
-    /// is on the right; on a lit fire it may blow back at you). Your hand takes a scuttle by its bail to the mouth: move the mouse up to tip it, and
+    /// is on the right; past doorFreeAt it swings on by itself; on the banked fire it may blow back at you). Your hand takes a scuttle by its bail to the mouth: move the mouse up to tip it, and
     /// the coal slides in; tip it too fast and the fire chokes (smoke, and the fire sinks). Emptied, it is set down. With
     /// one only brought, the door is left open: fetch the other. Both burnt, shut the door; the pressure climbs with the
     /// fire. Turn the valve wheel, hand over hand, until the needle sits in the safe band for a while: done. Its numbers
@@ -95,7 +95,9 @@ namespace Haunted.Sim
             switch (Now)
             {
                 case Step.Open:
-                    Swing(dt, holding, dragX);
+                    // Pulled past doorFreeAt, the heavy door swings on open by its own weight (the hand lets it go).
+                    if (Door >= N("doorFreeAt")) { Door = Math.Min(1, Door + dt * N("doorSwingPerSec")); }
+                    else Swing(dt, holding, dragX);
                     if (Door >= 1)
                     {
                         Door = 1;

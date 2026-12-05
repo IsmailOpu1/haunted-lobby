@@ -21,12 +21,14 @@ the game places it:
   face toward +z and its claw toward -z.
 - Nail, BentNail: a wire nail point down, the origin under its head (where fingers pinch it). NailPaper: a twist of brown
   paper with three nails' heads showing, lying on its side, its middle on the origin's floor.
-- Scuttle: a coal hod, its foot's middle at the origin, its lip ahead (+z); its bail's roll at (0, SCUTTLE_BAIL_Y, 0)
-  across x. Coal: the heap in it. CoalBed: lumps on a firebox's floor (material "ember", which the game lights). Lump:
+- Scuttle: a coal hod, its foot's middle at the origin, its lip ahead (+z), a cast grip low behind for tipping it.
+  ScuttleBail: its bail, which swings in its ears: the origin on their pivot (0, SCUTTLE_EAR_Y, -0.012 on the hod); upright,
+  its roll (across x) is SCUTTLE_BAIL_Y - SCUTTLE_EAR_Y above it. Coal: the heap in it. CoalBed: lumps on a firebox's floor (material "ember", which the game lights). Lump:
   one lump, for those that fall.
 - Firebox: a cast-iron firebox front, the middle of its back at the origin (against the boiler), standing out +z FB_D;
   the mouth open in front, sooty inside, a grate on its floor. FireDoor: its door, the origin on its hinge line at the
-  mouth's left (HINGE_X; the door runs to +x), a bar handle on two posts. Wheel: the valve's handwheel, its hub at the
+  mouth's left (HINGE_X; the door runs to +x), its foot resting just over the sill, a bar handle on two posts
+  (its middle at (DOOR_W - 0.045, DOOR_MID 0.019, 0.068)). Wheel: the valve's handwheel, its hub at the
   origin, facing +z.
 """
 import math
@@ -43,7 +45,7 @@ EAR_Y, BAIL_H = 0.185, 0.13
 LEVER_UP, LEVER_LEN, LEVER_GRIP = math.radians(42), 0.32, 0.25
 STUB, PUMP_PIVOT, SPOUT_X, SPOUT_Y, PLUNGER_LONG = 0.06, (-0.045, 0.47), 0.182, 0.245, 0.13
 HEAD_Y = 0.235
-SCUTTLE_BAIL_Y = 0.36
+SCUTTLE_BAIL_Y, SCUTTLE_EAR_Y = 0.36, 0.254
 FB_W, FB_H, FB_D, MOUTH_W, MOUTH_H = 0.44, 0.36, 0.12, 0.28, 0.2
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -414,12 +416,15 @@ remap(rim, lip_out)
 part("Scuttle", [
     hod, rim,
     lathe("hod_foot", [(0.0, 0.0), (0.1, 0.0), (0.104, 0.006), (0.1, 0.022), (0.0, 0.022)], IRON, 32),
-    path_rod("hod_bail", bail_arc(0.134, SCUTTLE_BAIL_Y - 0.25, 0.25, -0.012), 0.003, IRON, 8),
-    rod("hod_roll", (-0.064, SCUTTLE_BAIL_Y - 0.004, -0.012), (0.064, SCUTTLE_BAIL_Y - 0.004, -0.012), HANDLE_R, WOOD, 18),
     # The cast grip low behind, for tipping it.
     path_rod("hod_back", [(-0.04, 0.06, -0.108), (-0.04, 0.04, -0.14), (0.04, 0.04, -0.14), (0.04, 0.06, -0.108)], 0.007, IRON, 8),
     box("ear_l", (-0.137, 0.24, -0.024), (-0.124, 0.268, 0.0), IRON, 0.003),
     box("ear_r", (0.124, 0.24, -0.024), (0.137, 0.268, 0.0), IRON, 0.003),
+])
+# The bail swings free in its ears: its own part, the origin on the ears' pivot (0, SCUTTLE_EAR_Y, -0.012), upright.
+part("ScuttleBail", [
+    path_rod("hod_bail", bail_arc(0.134, SCUTTLE_BAIL_Y - SCUTTLE_EAR_Y, 0.0, 0.0), 0.003, IRON, 8),
+    rod("hod_roll", (-0.064, SCUTTLE_BAIL_Y - SCUTTLE_EAR_Y - 0.004, 0.0), (0.064, SCUTTLE_BAIL_Y - SCUTTLE_EAR_Y - 0.004, 0.0), HANDLE_R, WOOD, 18),
 ])
 rnd = random.Random(5)
 heap = [lathe("coal_fill", [(0.0, 0.205), (0.118, 0.195), (0.0, 0.2)], COAL, 24)]
@@ -452,24 +457,28 @@ for k in range(11):
     x = -FB_W / 2 + 0.022 + k * (FB_W - 0.044) / 10
     for y in (FB_H / 2 - 0.02, -FB_H / 2 + 0.022):
         fb.append(rod(f"rv{k}_{y:.2f}", (x, y, FB_D), (x, y, FB_D + 0.004), 0.0055, IRON, 8))
-DOOR_W, DOOR_H, HINGE_X = MOUTH_W + 0.03, MOUTH_H + 0.03, -MOUTH_W / 2 - 0.022
-for y in (-DOOR_H / 2 + 0.035, DOOR_H / 2 - 0.035):
+# The door shuts down onto the sill (its foot just over it) and laps the mouth above: its hinge line's y 0 is the mouth's middle.
+DOOR_W, HINGE_X = MOUTH_W + 0.03, -MOUTH_W / 2 - 0.022
+DOOR_LO, DOOR_HI = -MOUTH_H / 2 + 0.004, MOUTH_H / 2 + 0.034
+DOOR_MID = (DOOR_LO + DOOR_HI) / 2
+HINGE_YS = (DOOR_LO + 0.035, DOOR_HI - 0.035)
+for y in HINGE_YS:
     fb.append(box(f"hinge_strap{y:.2f}", (HINGE_X - 0.04, y - 0.012, FB_D), (HINGE_X - 0.008, y + 0.012, FB_D + 0.008), IRON, 0.002))
 part("Firebox", fb)
 door = [
-    box("dr", (0.008, -DOOR_H / 2, 0.0), (DOOR_W, DOOR_H / 2, 0.016), IRON, 0.004),
-    box("dr_rim", (0.02, -DOOR_H / 2 + 0.012, 0.016), (DOOR_W - 0.012, DOOR_H / 2 - 0.012, 0.022), IRON, 0.002),
+    box("dr", (0.008, DOOR_LO, 0.0), (DOOR_W, DOOR_HI, 0.016), IRON, 0.004),
+    box("dr_rim", (0.02, DOOR_LO + 0.012, 0.016), (DOOR_W - 0.012, DOOR_HI - 0.012, 0.022), IRON, 0.002),
 ]
-door += [box(f"slot{k}", (0.1 + k * 0.022, 0.045, 0.021), (0.112 + k * 0.022, 0.08, 0.024), SOOT) for k in range(5)]
-for y in (-DOOR_H / 2 + 0.035, DOOR_H / 2 - 0.035):
+door += [box(f"slot{k}", (0.1 + k * 0.022, DOOR_MID + 0.045, 0.021), (0.112 + k * 0.022, DOOR_MID + 0.08, 0.024), SOOT) for k in range(5)]
+for y in HINGE_YS:
     door.append(rod(f"knuckle{y:.2f}", (0, y - 0.022, 0.008), (0, y + 0.022, 0.008), 0.011, IRON, 12))
     door.append(box(f"strap{y:.2f}", (0.0, y - 0.012, 0.012), (0.09, y + 0.012, 0.02), IRON, 0.002))
 # The bar handle: round (HANDLE_R), standing off the door on two brass posts, room for the fingers behind it.
 hx = DOOR_W - 0.045
 door += [
-    rod("post_lo", (hx, -0.075, 0.02), (hx, -0.075, 0.068), 0.006, BRASS, 10),
-    rod("post_hi", (hx, 0.075, 0.02), (hx, 0.075, 0.068), 0.006, BRASS, 10),
-    rod("bar", (hx, -0.085, 0.068), (hx, 0.085, 0.068), HANDLE_R, BRASS, 18),
+    rod("post_lo", (hx, DOOR_MID - 0.075, 0.02), (hx, DOOR_MID - 0.075, 0.068), 0.006, BRASS, 10),
+    rod("post_hi", (hx, DOOR_MID + 0.075, 0.02), (hx, DOOR_MID + 0.075, 0.068), 0.006, BRASS, 10),
+    rod("bar", (hx, DOOR_MID - 0.085, 0.068), (hx, DOOR_MID + 0.085, 0.068), HANDLE_R, BRASS, 18),
 ]
 part("FireDoor", door)
 WHEEL_R = 0.12

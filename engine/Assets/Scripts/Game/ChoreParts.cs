@@ -52,6 +52,8 @@ namespace Haunted.Game
                 case "coalScuttle":
                     Part("Scuttle", parent, Vector3.zero, Quaternion.identity);
                     Part("Coal", parent, Vector3.zero, Quaternion.identity);
+                    // Its bail lying back over the hod.
+                    Part("ScuttleBail", parent, ScuttleEars, Quaternion.Euler(-72, 0, 0));
                     return true;
                 default:
                     return false;
@@ -77,14 +79,18 @@ namespace Haunted.Game
             }
             else
             {
-                Part("Scuttle", hang, new Vector3(0, -ScuttleBailM, 0), Quaternion.identity);
-                Part("Coal", hang, new Vector3(0, -ScuttleBailM, 0), Quaternion.identity);
+                var foot = new Vector3(0, -ScuttleEarsY - ScuttleBailM, -ScuttleEars.z);
+                Part("Scuttle", hang, foot, Quaternion.identity);
+                Part("Coal", hang, foot, Quaternion.identity);
+                Part("ScuttleBail", hang, new Vector3(0, -ScuttleBailM, 0), Quaternion.identity);
             }
             return thing;
         }
 
-        /// <summary>The bucket's bail's roll above its ears, and the scuttle's above its foot (build_chores_parts.py BAIL_H, SCUTTLE_BAIL_Y).</summary>
-        public const float BucketBailM = 0.13f, ScuttleBailM = 0.36f;
+        /// <summary>The bucket's bail's roll above its ears, and the scuttle's above its ears' pivot (build_chores_parts.py BAIL_H,
+        /// SCUTTLE_BAIL_Y - 0.004 - SCUTTLE_EAR_Y); the scuttle's ears' pivot on the hod (its bail's origin).</summary>
+        public const float BucketBailM = 0.13f, ScuttleBailM = 0.102f, ScuttleEarsY = 0.254f;
+        public static readonly Vector3 ScuttleEars = new Vector3(0, ScuttleEarsY, -0.012f);
 
         /// <summary>A loose item of these kinds lies with its origin on what it lies on.</summary>
         public static bool Stands(string kind) { return kind == "hammerNails" || kind == "bucket" || kind == "coalScuttle"; }
