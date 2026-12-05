@@ -620,7 +620,8 @@ namespace Haunted.Game
                     for (int f = 0; f < 5; f++) { shoot("burst"); yield return Wait(0.12); }
                     continue;
                 }
-                if (!Me.HandDown) Press();
+                // A player's own click leaves the view where the task turned it (Press() lets it go, as aiming would).
+                if (!Me.HandDown) { Hands.Press(true); Me.HandDown = true; }
                 if (l.Press < 0.95) { look(); yield return null; continue; }
                 bool intoHeave = careless && burstOnce && !bentOnce;
                 // Wait out a scratch and its heave (unless careless: then strike into it).
