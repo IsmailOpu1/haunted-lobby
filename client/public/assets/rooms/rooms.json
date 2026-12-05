@@ -31,7 +31,7 @@
       "cellar-stairs"
     ],
     "files": {
-      "rooms/main-hall.gltf": 738349,
+      "rooms/main-hall.gltf": 774668,
       "rooms/main-hall-lightmap.ktx2": 292172,
       "rooms/main-hall.bin": 5685612,
       "textures/e0a16b4a7908d4608e95.ktx2": 4800478,
@@ -1496,7 +1496,7 @@
       "back-stairs"
     ],
     "files": {
-      "rooms/service-room.gltf": 848077,
+      "rooms/service-room.gltf": 889928,
       "rooms/service-room-lightmap.ktx2": 616925,
       "rooms/service-room.bin": 6349552,
       "textures/ff0114b41a675f429166.ktx2": 3442743,
@@ -2037,7 +2037,7 @@
       "guest1-wardrobe-south"
     ],
     "files": {
-      "rooms/guest-room-1.gltf": 368237,
+      "rooms/guest-room-1.gltf": 386569,
       "rooms/guest-room-1-lightmap.ktx2": 1302114,
       "rooms/guest-room-1.bin": 1922392,
       "textures/ff0114b41a675f429166.ktx2": 3442743,
@@ -2763,7 +2763,7 @@
       "nursery-cupboard"
     ],
     "files": {
-      "rooms/nursery.gltf": 329145,
+      "rooms/nursery.gltf": 345515,
       "rooms/nursery-lightmap.ktx2": 807580,
       "rooms/nursery.bin": 3273088,
       "textures/ff0114b41a675f429166.ktx2": 3442743,
@@ -3022,9 +3022,9 @@
       "back-stairs"
     ],
     "files": {
-      "rooms/laundry.gltf": 387866,
-      "rooms/laundry-lightmap.ktx2": 813154,
-      "rooms/laundry.bin": 1819860,
+      "rooms/laundry.gltf": 371706,
+      "rooms/laundry-lightmap.ktx2": 818421,
+      "rooms/laundry.bin": 1824340,
       "textures/c562b7f2bf337e1d0e35.ktx2": 3326367,
       "textures-1k/c562b7f2bf337e1d0e35.ktx2": 677464,
       "textures/991ab1cdb0d772b155e8.ktx2": 3287806,
