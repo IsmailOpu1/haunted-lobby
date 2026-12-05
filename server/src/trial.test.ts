@@ -767,23 +767,38 @@ describe("a task being tried (GDD 26.18)", () => {
     };
     const first = await take(1);
     expect(a.opened[0]).toMatchObject({ stationId: boiler.id, trial: true, brought: 1 });
+    // With one of two there, finishing is refused (and what is there stays).
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: boiler.id });
+    await waitFor(() => a.closed.length === 1);
+    expect(a.closed[0]!.reason).toBe("cancelled");
+    expect(sim(a).tasks[0].done).toBe(false);
+    expect(sim(a).tasks[0].brought).toBe(1);
+    press(a);
+    await waitFor(() => a.opened.length === 2);
     // Set down at the furnace: gone from the hand and the house; the second still to fetch.
     expect(server.items).not.toContain(first);
     expect(player(a).holding).toBe("");
     expect(server.moveMode(player(a))).toBe("normal");
     a.room.send("taskCancel");
-    await waitFor(() => a.closed.length === 1);
+    await waitFor(() => a.closed.length === 2);
     // It opens again with what is there, and no more is laid out for it.
     press(a);
-    await waitFor(() => a.opened.length === 2);
-    expect(a.opened[1]!.brought).toBe(1);
+    await waitFor(() => a.opened.length === 3);
+    expect(a.opened[2]!.brought).toBe(1);
     a.room.send("taskCancel");
-    await waitFor(() => a.closed.length === 2);
+    await waitFor(() => a.closed.length === 3);
     server.spawnErrandItems();
     expect(server.items).toHaveLength(3);
-    await take(3);
-    expect(a.opened[2]!.brought).toBe(2);
+    await take(4);
+    expect(a.opened[3]!.brought).toBe(2);
     expect(sim(a).tasks[0].brought).toBe(2);
+    // With both burnt it is done, though neither is in the hand.
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: boiler.id });
+    await waitFor(() => a.closed.length === 4);
+    expect(a.closed[3]!.reason).toBe("done");
+    expect(sim(a).tasks[0].done).toBe(true);
     // A Wisp brings them all.
     server.becomeWisp(player(b));
     put(b, boiler);

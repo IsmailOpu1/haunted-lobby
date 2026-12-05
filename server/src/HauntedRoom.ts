@@ -2181,9 +2181,12 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (sim.task.kind === "relic") return this.finishSearch(sessionId, sim, player, stationId);
 
     const def = this.map.tasks.find((d) => d.id === stationId)!;
-    if (!this.hasErrandItem(sessionId, player, def)) return this.closeTask(sessionId, "cancelled");
-
     const task = sim.tasks.find((t) => t.stationId === stationId);
+    // A task that needs several (the furnace's coal) has used them up at it: it is done only with all of them brought.
+    const need = this.trialOf(def)?.errand?.count ?? 1;
+    const short = need > 1 && player.health !== "dead" && (task?.brought ?? 0) < need;
+    if (short || !this.hasErrandItem(sessionId, player, def, task)) return this.closeTask(sessionId, "cancelled");
+
     if (task && !task.done) {
       task.done = true;
       // A possessed player's task is fake: it looks done to them, but the bar does not move (GDD 9).
