@@ -18,6 +18,8 @@ const mirror = map.tasks.find((t) => t.id === "task-mirror")!;
 const piano = map.tasks.find((t) => t.id === "task-piano")!;
 const clock = map.tasks.find((t) => t.id === "task-clock")!;
 const switchboard = map.tasks.find((t) => t.id === "task-switchboard")!;
+const roses = map.tasks.find((t) => t.id === "task-roses")!;
+const boiler = map.tasks.find((t) => t.id === "task-boiler")!;
 const errands = map.tasks.filter((t) => t.trial?.errand);
 const fogged = (hex: string) => hex.repeat(config.tasks.hands.wipe.cols * config.tasks.hands.wipe.rows);
 
@@ -703,6 +705,93 @@ describe("a task being tried (GDD 26.18)", () => {
     await waitFor(() => looks.length === 0);
     await leave();
   }, 20000);
+
+  it("a big thing hangs from the hand: it cannot be put away, nothing else big is taken with it, the bucket does not slow you and coal does", async () => {
+    const { seats, server, sim, player, put, press, leave } = await night(1, { trialTasks: true, task: roses.id });
+    const a = seats[0]!;
+    expect(server.items).toHaveLength(1);
+    const bucket = server.items[0];
+    expect(bucket.kind).toBe("bucket");
+    put(a, bucket);
+    press(a);
+    await waitFor(() => bucket.owner === a.id);
+    // Straight into the hand, and it stays there.
+    await waitFor(() => player(a).holding === "bucket");
+    expect(sim(a).held).toBe(bucket.id);
+    a.room.send("hold", { what: "" });
+    await waitFor(() => a.refused.length === 1);
+    expect(a.refused[0]!.reason).toBe("Too big for the bag: put it down first.");
+    expect(player(a).holding).toBe("bucket");
+    expect(server.moveMode(player(a))).toBe("normal");
+    // A scuttle by them: their hands are full.
+    server.spawnItem("coalScuttle", bucket.x, bucket.z);
+    const coal = server.items.find((i: any) => i.kind === "coalScuttle");
+    press(a);
+    await waitFor(() => a.refused.length === 2);
+    expect(a.refused[1]!.reason).toBe("Your hands are full.");
+    expect(coal.owner).toBe("");
+    // Put down, the hand is free for the coal, which slows them.
+    a.room.send("dropItem", { id: bucket.id });
+    await waitFor(() => bucket.owner === "" && player(a).holding === "");
+    bucket.x += 3;
+    press(a);
+    await waitFor(() => coal.owner === a.id && player(a).holding === "coalScuttle");
+    expect(server.moveMode(player(a))).toBe("carry");
+    // Downed, it falls with everything else.
+    server.dropAllItems(a.id, { x: 0, z: 0 });
+    expect(coal.owner).toBe("");
+    await leave();
+  }, 20000);
+
+  it("the furnace needs two scuttles, brought one at a time and set down as it opens; with one there it opens again; a Wisp brings both", async () => {
+    const { seats, server, sim, player, put, press, leave } = await night(2, { trialTasks: true, task: boiler.id });
+    const [a, b] = [seats[0]!, seats[1]!];
+    // Two for each who has the task, in different places.
+    expect(server.items).toHaveLength(4);
+    expect(server.items.every((i: any) => i.kind === "coalScuttle")).toBe(true);
+    expect(new Set(server.items.map((i: any) => `${i.x},${i.z}`)).size).toBe(4);
+    for (const i of server.items) expect(boiler.trial!.errand!.places).toContainEqual({ x: i.x, z: i.z, heightM: i.heightM });
+    put(a, boiler);
+    press(a);
+    await waitFor(() => a.refused.length === 1);
+    expect(a.refused[0]!.reason).toBe(boiler.trial!.errand!.missing);
+    const take = async (n: number) => {
+      const coal = server.items.find((i: any) => !i.owner);
+      put(a, coal);
+      press(a);
+      await waitFor(() => coal.owner === a.id);
+      put(a, boiler);
+      press(a);
+      await waitFor(() => a.opened.length === n);
+      return coal;
+    };
+    const first = await take(1);
+    expect(a.opened[0]).toMatchObject({ stationId: boiler.id, trial: true, brought: 1 });
+    // Set down at the furnace: gone from the hand and the house; the second still to fetch.
+    expect(server.items).not.toContain(first);
+    expect(player(a).holding).toBe("");
+    expect(server.moveMode(player(a))).toBe("normal");
+    a.room.send("taskCancel");
+    await waitFor(() => a.closed.length === 1);
+    // It opens again with what is there, and no more is laid out for it.
+    press(a);
+    await waitFor(() => a.opened.length === 2);
+    expect(a.opened[1]!.brought).toBe(1);
+    a.room.send("taskCancel");
+    await waitFor(() => a.closed.length === 2);
+    server.spawnErrandItems();
+    expect(server.items).toHaveLength(3);
+    await take(3);
+    expect(a.opened[2]!.brought).toBe(2);
+    expect(sim(a).tasks[0].brought).toBe(2);
+    // A Wisp brings them all.
+    server.becomeWisp(player(b));
+    put(b, boiler);
+    press(b);
+    await waitFor(() => b.opened.length === 1);
+    expect(b.opened[0]!.brought).toBe(2);
+    await leave();
+  }, 30000);
 
   it("every errand's places are reachable with the relic room locked, near enough to take from, and no two errands share one", async () => {
     const nav = await NavMap.create(map, [map.relicDoor!]);

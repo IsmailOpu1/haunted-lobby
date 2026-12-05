@@ -132,13 +132,15 @@
       "name": "Operator's notes"
     },
     "bucket": {
-      "name": "Zinc bucket"
+      "name": "Zinc bucket",
+      "hand": true
     },
     "hammerNails": {
       "name": "Hammer and nails"
     },
     "coalScuttle": {
       "name": "Coal scuttle",
+      "hand": true,
       "heavy": true
     }
   },
@@ -230,7 +232,7 @@
       },
       "waterRoses": {
         "pots": 3,
-        "bagSec": 0.9,
+        "sideSec": 0.9,
         "placeSec": 1.3,
         "leverPerPx": 0.006,
         "leverMaxPerSec": 3,

@@ -2314,7 +2314,46 @@
       "x": 112.2,
       "z": -20,
       "visible": false,
-      "noisy": false
+      "noisy": false,
+      "trial": {
+        "errand": {
+          "item": "coalScuttle",
+          "missing": "The furnace needs coal: fetch a scuttle.",
+          "count": 2,
+          "places": [
+            {
+              "x": 84,
+              "z": 10.8,
+              "heightM": 0
+            },
+            {
+              "x": 82,
+              "z": -4.4,
+              "heightM": 0
+            },
+            {
+              "x": 81.5,
+              "z": -13.3,
+              "heightM": 0
+            },
+            {
+              "x": 92,
+              "z": 17.8,
+              "heightM": 0
+            },
+            {
+              "x": 110,
+              "z": 10.9,
+              "heightM": 0
+            },
+            {
+              "x": 112.3,
+              "z": -5.3,
+              "heightM": 0
+            }
+          ]
+        }
+      }
     }
   ],
   "relicSpots": [
