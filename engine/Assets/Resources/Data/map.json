@@ -2319,6 +2319,7 @@
         "errand": {
           "item": "coalScuttle",
           "missing": "The furnace needs coal: fetch a scuttle.",
+          "countMin": 1,
           "count": 2,
           "places": [
             {

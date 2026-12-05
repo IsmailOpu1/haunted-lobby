@@ -244,14 +244,14 @@
         "liftSec": 1.1,
         "uPerPx": 0.0012,
         "uMaxPerSec": 0.3,
-        "tiltPerPx": 0.005,
-        "tiltMaxPerSec": 0.9,
+        "tiltMaxPerSec": 0.6,
         "rightSec": 0.7,
+        "pourPerSec": 0.07,
         "flowPerSec": 0.22,
         "potR": 0.075,
         "soakPerSec": 0.075,
-        "poolMax": 0.05,
-        "soakNeed": 0.25,
+        "poolMax": 0.09,
+        "soakNeed": 0.22,
         "lookHz": 10
       },
       "furnace": {
