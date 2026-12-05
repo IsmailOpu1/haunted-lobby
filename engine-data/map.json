@@ -2238,7 +2238,40 @@
       "x": 122.53,
       "z": 3.3,
       "visible": false,
-      "noisy": false
+      "noisy": false,
+      "trial": {
+        "errand": {
+          "item": "hammerNails",
+          "missing": "You need a hammer and nails.",
+          "places": [
+            {
+              "x": 117.7,
+              "z": -0.45,
+              "heightM": 0.76
+            },
+            {
+              "x": 111.95,
+              "z": -12.2,
+              "heightM": 0.8
+            },
+            {
+              "x": 101.6,
+              "z": 6.8,
+              "heightM": 0.551
+            },
+            {
+              "x": 85.25,
+              "z": -7.45,
+              "heightM": 0.78
+            },
+            {
+              "x": 115.5,
+              "z": 5.75,
+              "heightM": 0.746
+            }
+          ]
+        }
+      }
     },
     {
       "id": "task-boiler",
