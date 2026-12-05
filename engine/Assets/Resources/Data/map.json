@@ -2157,7 +2157,40 @@
       "x": -8.65,
       "z": -6,
       "visible": false,
-      "noisy": false
+      "noisy": false,
+      "trial": {
+        "errand": {
+          "item": "bucket",
+          "missing": "You need a bucket.",
+          "places": [
+            {
+              "x": 12,
+              "z": -4.85,
+              "heightM": 0
+            },
+            {
+              "x": 19.9,
+              "z": -21.5,
+              "heightM": 0
+            },
+            {
+              "x": 11.2,
+              "z": -12.5,
+              "heightM": 0
+            },
+            {
+              "x": 6.6,
+              "z": 18.15,
+              "heightM": 0
+            },
+            {
+              "x": -22.5,
+              "z": -9.5,
+              "heightM": 0
+            }
+          ]
+        }
+      }
     },
     {
       "id": "task-candelabra",
