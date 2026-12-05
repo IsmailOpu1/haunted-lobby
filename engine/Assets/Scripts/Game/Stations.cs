@@ -44,6 +44,13 @@ namespace Haunted.Game
     {
         public List<GameObject> Jugs, Mats;
         public GameObject Vase, Pump, Bucket;
+        /// <summary>The bench drawn by the game (when the room's bake does not draw it), or null.</summary>
+        public GameObject Table;
+        /// <summary>The roses watered (GDD 26.18): the pump, bucket and pots, made the first time they are asked for (the old
+        /// puzzle's parts and the room's baked pump, pail and roses are then hidden); what you have done of it so far.</summary>
+        public Func<PottingBench> Fancy;
+        public PottingBench Board;
+        public Haunted.Sim.WaterRosesLogic Kept;
         public Action<int[], int> SetPuzzle;
         /// <summary>The jug in your hand (or -1) leaves the table.</summary>
         public Action<int[], int, int> SetWater;
@@ -139,6 +146,8 @@ namespace Haunted.Game
         const double SHUTTER_OPEN_RAD = 1.9, LETTER_DROP_M = 0.2, LETTER_HEIGHT_M = 0.2;
         const double GAUGE_SWEEP_RAD = 135 * Math.PI / 180, VASE_HEIGHT_M = 0.3, CLOCK_FACE_Y = 1.75, CLOCK_FACE_M = 0.22;
         const double JUG_M_PER_MEASURE = 0.035, JUG_RADIUS_M = 0.065, ROSES_TABLE_Y = 0.75, AWAY_Y = -10;
+        /// <summary>The potting bench's top (PottingBench).</summary>
+        public const double RosesTableY = ROSES_TABLE_Y;
         const double DIG_DEPTH_M = 0.3, SEARCHED_DEPTH = 0.4, PIANO_KEYS_M = 1.3, PIANO_KEY_Y = 0.785, PIANO_CARD_Y = 1.12;
         const int PIANO_KEY = 0xe6decb, PIANO_KEY_LIT = 0xf0b040;
         const double MOBILE_TURN_RAD_PER_SEC = 1.5, BOARD_Y = 1.3, BOARD_FRONT_Z = -0.025, BOARD_ROW_M = 0.2, SOCKET_GAP_M = 0.2, SOCKET_PLATE_M = 0.07;
@@ -764,7 +773,7 @@ namespace Haunted.Game
         {
             var g = NewRoot("Roses");
             double y = ROSES_TABLE_Y;
-            if (!dressed) Box(g, 1.5, y, 0.5, WOOD, 0, y / 2, 0);
+            var table = dressed ? null : Box(g, 1.5, y, 0.5, WOOD, 0, y / 2, 0);
             // The pump, at the left end: you fill a jug from its spout.
             var pump = Box(g, 0.1, 0.36, 0.1, IRON, -0.62, y + 0.18, -0.05, "pump");
             if (!dressed)
@@ -825,7 +834,9 @@ namespace Haunted.Game
             };
             var first = (Dictionary<string, object>)((List<object>)HandsConfig.Raw("roses", "puzzles"))[0];
             setPuzzle(((List<object>)first["jugs"]).Select(v => Convert.ToInt32(v)).ToArray(), Convert.ToInt32(first["target"]));
-            return new StationView { Root = g, Hands = new RosesModel { Kind = "roses", Root = g, Jugs = jugs, Mats = mats, Vase = vase, Pump = pump, Bucket = bucket, SetPuzzle = setPuzzle, SetWater = setWater } };
+            var roses = new RosesModel { Kind = "roses", Root = g, Jugs = jugs, Mats = mats, Vase = vase, Pump = pump, Bucket = bucket, SetPuzzle = setPuzzle, SetWater = setWater, Table = table };
+            roses.Fancy = () => roses.Board ?? (roses.Board = new PottingBench(roses));
+            return new StationView { Root = g, Hands = roses };
         }
 
         /// <summary>stations.ts louvredShutter: a painted louvred shutter, 0.54 x 1.3 x 0.04, its hinge side at x 0.</summary>

@@ -16,7 +16,7 @@ namespace Haunted.Sim
     {
         public enum Step { FromBag, Place, Pump, Lift, Pour, Back, ToBag, Done }
 
-        readonly Play play;
+        Play play;
         /// <summary>Where along the bench the spout and each pot are (meters, right of the bench's middle).</summary>
         public readonly double SpoutU;
         public readonly double[] PotU;
@@ -52,6 +52,9 @@ namespace Haunted.Sim
         }
 
         public static double N(string key) { return HandsConfig.N("waterRoses", key); }
+
+        /// <summary>Kept from an earlier go (stepping away keeps it): its sounds now go to the new one.</summary>
+        public void Rehear(Play to) { play = to; }
 
         public bool Done { get { return Now == Step.Done; } }
         public bool Soaked(int i) { return Soak[i] >= N("soakNeed") - 1e-9; }

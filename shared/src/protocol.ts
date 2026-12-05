@@ -272,7 +272,31 @@ export interface TrunkLook {
   [driven: `d${number}`]: number;
 }
 
-export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook);
+/**
+ * The roses' (T5). pump: the lever (0 up, 1 down); step: WaterRosesLogic.Step's number; bag, place, lift: the bag trip,
+ * the bucket set under the spout (or back to it), lifted (each 0 to 1); water: in the bucket (0 to 1); u: where along the
+ * bench its lip is (metres); tilt: how far it is tipped (0 to 1); flow: how fast it pours now; primed: the pump has
+ * caught (0 or 1); strokes, coughs, spills: counts; s0, s1, ...: what each pot has soaked up; p0, p1, ...: the water
+ * standing on it.
+ */
+export interface RosesLook {
+  pump: number;
+  step: number;
+  bag: number;
+  place: number;
+  lift: number;
+  water: number;
+  u: number;
+  tilt: number;
+  flow: number;
+  primed: number;
+  strokes: number;
+  coughs: number;
+  spills: number;
+  [pot: `${"s" | "p"}${number}`]: number;
+}
+
+export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook | RosesLook);
 
 /** id: the item's, the jar's or the relic's. x, z, heightM: where it lay or falls. to: who is given it. */
 export interface HandMove {

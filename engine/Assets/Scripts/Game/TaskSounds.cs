@@ -525,7 +525,100 @@ namespace Haunted.Game
                     Osc(b, Wave.Triangle, Exp(760, 520, 0, 0.1), Tone(0.25, 0.1, 0), 0, 0.12);
                     return b;
                 }
-                // The new switchboard's (GDD 26.18).
+                // The roses watered (T5, GDD 26.18).
+                case "bucketDown":
+                {
+                    // A zinc bucket set down on the boards: a hollow thump and the bail's wire rattling down.
+                    var b = New(0.6);
+                    Osc(b, Wave.Sine, Exp(170, 110, 0, 0.15), Tone(0.3, 0.2, 0), 0, 0.22);
+                    Noise(b, Filter.BandPass, Fixed(900), 2.5, Tone(0.12, 0.12, 0), 0, 0.14);
+                    Osc(b, Wave.Triangle, Fixed(2400), Tone(0.05, 0.25, 0.12), 0.12, 0.4);
+                    Noise(b, Filter.HighPass, Fixed(3500), 1, t => 0.03 * Math.Max(0, 1 - (t - 0.14) / 0.3) * (0.5 + 0.5 * Math.Sin(2 * Math.PI * 31 * t)), 0.14, 0.45);
+                    return b;
+                }
+                case "bucketUp":
+                {
+                    // Lifted by its bail: the wire creaks in its ears and the water slops against the zinc.
+                    var b = New(0.7);
+                    Noise(b, Filter.BandPass, Exp(2600, 3200, 0, 0.2), 8, Tone(0.05, 0.2, 0), 0, 0.22);
+                    Noise(b, Filter.LowPass, Exp(700, 400, 0.15, 0.6), 1.2, t => 0.1 * Math.Sin(Math.PI * Math.Min(1, (t - 0.15) / 0.45)) * (0.6 + 0.4 * Math.Sin(2 * Math.PI * 5 * t)), 0.15, 0.6);
+                    return b;
+                }
+                case "pumpLever":
+                {
+                    // The lever coming back up: iron on iron at the pivot, a dry squeak.
+                    var b = New(0.3);
+                    Noise(b, Filter.BandPass, Exp(1400, 2100, 0, 0.2), 10, t => 0.05 * Math.Sin(Math.PI * Math.Min(1, t / 0.22)), 0, 0.22);
+                    Osc(b, Wave.Triangle, Fixed(820), Tone(0.04, 0.08, 0.2), 0.2, 0.28);
+                    return b;
+                }
+                case "pumpCough":
+                {
+                    // Not yet primed: air sucked up the pipe, a wet gurgle and a gasp from the spout.
+                    var b = New(0.7);
+                    Noise(b, Filter.LowPass, Exp(300, 900, 0, 0.3), 1.5, t => 0.14 * Math.Min(1, t / 0.05) * Math.Max(0, 1 - t / 0.35) * (0.5 + 0.5 * Math.Sin(2 * Math.PI * 17 * t)), 0, 0.35);
+                    Noise(b, Filter.BandPass, Exp(1800, 900, 0.3, 0.6), 2, Tone(0.08, 0.25, 0.32), 0.32, 0.6);
+                    return b;
+                }
+                case "pumpPrimed":
+                {
+                    // It catches: a deep gulp down the pipe, then water.
+                    var b = New(0.6);
+                    Osc(b, Wave.Sine, Exp(140, 70, 0, 0.25), Tone(0.25, 0.25, 0), 0, 0.3);
+                    Noise(b, Filter.LowPass, Fixed(1300), 1, Tone(0.08, 0.3, 0.2), 0.2, 0.55);
+                    return b;
+                }
+                case "pumpGush":
+                {
+                    // A stroke's gush into the bucket: water splashing on zinc and on water, the bucket ringing faintly.
+                    var b = New(0.9);
+                    Noise(b, Filter.BandPass, Exp(1600, 900, 0, 0.7), 0.7, t => 0.16 * Math.Min(1, t / 0.04) * Math.Max(0, 1 - t / 0.75), 0, 0.75);
+                    Noise(b, Filter.LowPass, Fixed(500), 1, t => 0.08 * Math.Min(1, t / 0.08) * Math.Max(0, 1 - t / 0.6), 0, 0.6);
+                    Osc(b, Wave.Sine, Fixed(1150), Tone(0.02, 0.6, 0.02), 0.02, 0.7);
+                    return b;
+                }
+                case "pumpLosePrime":
+                {
+                    // Worked too fast: the water drops back down the pipe with a hollow suck and a rattle of the plunger.
+                    var b = New(0.8);
+                    Noise(b, Filter.LowPass, Exp(1200, 200, 0, 0.5), 1.4, t => 0.15 * Math.Min(1, t / 0.03) * Math.Max(0, 1 - t / 0.5), 0, 0.5);
+                    Osc(b, Wave.Sine, Exp(220, 60, 0.05, 0.5), Tone(0.15, 0.45, 0.05), 0.05, 0.55);
+                    Osc(b, Wave.Triangle, Fixed(1900), Tone(0.05, 0.05, 0.5), 0.5, 0.56);
+                    Osc(b, Wave.Triangle, Fixed(1700), Tone(0.04, 0.05, 0.6), 0.6, 0.66);
+                    return b;
+                }
+                case "pourStart":
+                {
+                    // Water coming over the rim onto dry soil: a soft patter that swells.
+                    var b = New(0.6);
+                    Noise(b, Filter.BandPass, Exp(700, 1100, 0, 0.5), 0.8, t => 0.12 * Math.Min(1, t / 0.4), 0, 0.6);
+                    return b;
+                }
+                case "pourStop":
+                {
+                    // The bucket righted: the last drops.
+                    var b = New(0.6);
+                    Noise(b, Filter.BandPass, Fixed(1000), 0.8, t => 0.1 * Math.Max(0, 1 - t / 0.25), 0, 0.25);
+                    foreach (var d in new[] { 0.3, 0.42, 0.51 }) Osc(b, Wave.Sine, Exp(1800, 900, d, d + 0.05), Tone(0.04, 0.05, d), d, d + 0.06);
+                    return b;
+                }
+                case "waterSpill":
+                {
+                    // Over the pot's rim: water splattering on the flagstones, loud in the quiet courtyard.
+                    var b = New(0.9);
+                    Noise(b, Filter.BandPass, Exp(1300, 600, 0, 0.8), 0.6, t => 0.22 * Math.Min(1, t / 0.03) * Math.Max(0, 1 - t / 0.85), 0, 0.85);
+                    Noise(b, Filter.HighPass, Fixed(2600), 1, t => 0.06 * Math.Max(0, 1 - t / 0.5) * (0.5 + 0.5 * Math.Sin(2 * Math.PI * 37 * t)), 0, 0.5);
+                    return b;
+                }
+                case "soilSoaked":
+                {
+                    // The pot has drunk its fill: a slow suck of wet soil and a last bubble.
+                    var b = New(0.7);
+                    Noise(b, Filter.LowPass, Exp(600, 250, 0, 0.5), 2, t => 0.08 * Math.Sin(Math.PI * Math.Min(1, t / 0.5)), 0, 0.5);
+                    Osc(b, Wave.Sine, Exp(380, 620, 0.48, 0.56), Tone(0.05, 0.08, 0.48), 0.48, 0.58);
+                    return b;
+                }
+                // The trunk nailed shut (T13, GDD 26.18).
                 case "nailsRustle":
                 {
                     // The twist of brown paper opened on the lid: a crackle of paper and the nails in it chinking together.
@@ -648,6 +741,7 @@ namespace Haunted.Game
                     Noise(b, Filter.BandPass, Fixed(900), 6, Tone(0.05, 0.4, 0.05), 0.05, 0.45);
                     return b;
                 }
+                // The new switchboard's (GDD 26.18).
                 case "notesClip":
                 {
                     // A bulldog clip's jaws let go on the card: a steel snap and the card's tap on the board.

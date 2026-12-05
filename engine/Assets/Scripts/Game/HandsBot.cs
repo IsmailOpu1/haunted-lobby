@@ -204,6 +204,7 @@ namespace Haunted.Game
             if (task is SwitchboardTask) return Switchboard((SwitchboardTask)task);
             if (task is PlugBoardTask) return Plugs((PlugBoardTask)task);
             if (task is NailTrunkTask) return Nails((NailTrunkTask)task);
+            if (task is WaterRosesTask) return Roses((WaterRosesTask)task);
             if (task is FingerPianoTask) return Finger((FingerPianoTask)task);
             if (task is PalmMirrorTask) return Palm((PalmMirrorTask)task);
             if (task is MirrorTask) return Mirror((MirrorTask)task);
@@ -650,6 +651,95 @@ namespace Haunted.Game
             Release();
         }
         bool leftTrunk;
+
+        /// <summary>
+        /// The roses (T5) as a careful player: the pump worked at an easy pace (about a stroke a second) until the bucket is
+        /// full, then each pot watered with the lip held over it, tipping just enough that the soil drinks it all; back to
+        /// the pump when the bucket is empty. -rosesCareless: three quick strokes once primed (it loses its prime) and the
+        /// first pot poured too fast (it runs over). -rosesLeave: steps away with one pot soaked.
+        /// </summary>
+        IEnumerator Roses(WaterRosesTask t)
+        {
+            var l = t.logic;
+            int n = 0, inStep = 0;
+            double since = 0;
+            var step = (WaterRosesLogic.Step)(-1);
+            Action<string> shoot = what => { Debug.Log("Hands test: roses " + n.ToString("00") + " " + l.Now + " " + what + " lever " + l.Lever.ToString("0.00") + " water " + l.Water.ToString("0.00") + " u " + l.U.ToString("0.00") + " tilt " + l.Tilt.ToString("0.00") + " flow " + l.Flow.ToString("0.000") + " soak " + string.Join(",", l.Soak.Select(v => v.ToString("0.00")).ToArray())); Shot(ShotDir + "/roses-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + (what != "" ? "-" + what : "") + ".png"); };
+            Action look = () =>
+            {
+                since += Dt;
+                if (l.Now != step) inStep = 0;
+                if (l.Now != step || since > 0.6 && inStep < 4) { step = l.Now; since = 0; inStep++; shoot(""); }
+            };
+            bool careless = Environment.CommandLine.Contains("-rosesCareless"), leave = Environment.CommandLine.Contains("-rosesLeave");
+            bool rushed = false, spilt = false;
+            double perPx = WaterRosesLogic.N("leverPerPx"), uPerPx = WaterRosesLogic.N("uPerPx"), need = WaterRosesLogic.N("soakNeed");
+            Debug.Log("Hands test: the roses at " + l.Now + ", water " + l.Water.ToString("0.00") + ", soaked " + string.Join(",", l.Soak.Select(v => v.ToString("0.00")).ToArray()));
+            while (!t.Done)
+            {
+                if (l.Now == WaterRosesLogic.Step.Pump)
+                {
+                    // A player's own click leaves the view where the task turned it.
+                    if (!Me.HandDown) { Hands.Press(true); Me.HandDown = true; }
+                    // Quick strokes, once: the pump loses its prime.
+                    bool quick = careless && !rushed && l.Primed && l.Water > 0.2;
+                    int strokes = quick ? 3 : 1;
+                    for (int k = 0; k < strokes && l.Now == WaterRosesLogic.Step.Pump; k++)
+                    {
+                        double down = quick ? 0.3 : 0.6, up = quick ? 0.25 : 0.5;
+                        for (double a = 0; a < down && l.Now == WaterRosesLogic.Step.Pump; a += Dt) { vy = 1.05 / perPx / down; look(); yield return null; }
+                        if (quick && k == 1) shoot("rushed");
+                        for (double a = 0; a < up && l.Now == WaterRosesLogic.Step.Pump; a += Dt) { vy = -1.05 / perPx / up; look(); yield return null; }
+                    }
+                    vy = 0;
+                    if (quick) rushed = true;
+                    // Full: let go of the lever.
+                    if (l.Water >= WaterRosesLogic.N("fullAt")) { Release(); shoot("full"); while (l.Now == WaterRosesLogic.Step.Pump) yield return null; }
+                    continue;
+                }
+                if (l.Now != WaterRosesLogic.Step.Pour) { Release(); look(); yield return null; continue; }
+                if (leave && !leftRoses && Enumerable.Range(0, l.Soak.Length).Count(l.Soaked) >= 1)
+                {
+                    leftRoses = true;
+                    Shot(ShotDir + "/roses-leaving.png");
+                    Debug.Log("Hands test: the roses left with " + Enumerable.Range(0, l.Soak.Length).Count(l.Soaked) + " soaked");
+                    Release();
+                    Send("taskCancel", null);
+                    yield return Wait(1);
+                    yield break;
+                }
+                int pot = Enumerable.Range(0, l.Soak.Length).FirstOrDefault(i => !l.Soaked(i));
+                double aim = PottingBench.PotU[pot] - PottingBench.AimLeftM;
+                if (!Me.HandDown) { Hands.Press(true); Me.HandDown = true; }
+                // Carried along to the pot, upright, at an easy pace.
+                while (Math.Abs(l.U - aim) > 0.004 && l.Now == WaterRosesLogic.Step.Pour)
+                {
+                    vy = l.Tilt > 0.02 ? 200 : 0;
+                    vx = Math.Sign(aim - l.U) * Math.Min(0.22, Math.Abs(aim - l.U) / Dt) / uPerPx;
+                    look();
+                    yield return null;
+                }
+                vx = 0;
+                bool rush = careless && !spilt;
+                // Tipped just enough: pouring about as fast as the soil drinks (faster once, careless).
+                while (l.Now == WaterRosesLogic.Step.Pour && !l.Soaked(pot) && l.Water > 1e-6)
+                {
+                    double want = rush ? 0.2 : 0.07;
+                    bool pooling = !rush && l.Pool[pot] > WaterRosesLogic.N("poolMax") * 0.6;
+                    vy = pooling || l.Flow > want * 1.2 ? 30 : l.Flow < want * 0.8 ? -45 : 0;
+                    if (rush && l.Spills > 0) { spilt = true; rush = false; shoot("spill"); }
+                    look();
+                    yield return null;
+                }
+                // Righted before moving on.
+                vy = 0;
+                Release();
+                while (l.Tilt > 0.02 && l.Now == WaterRosesLogic.Step.Pour) { look(); yield return null; }
+                shoot(l.Soaked(pot) ? "soaked" : "empty");
+            }
+            Release();
+        }
+        bool leftRoses;
         int plugPictures;
 
         /// <summary>The palm taken to there, as steadily as a careful player.</summary>

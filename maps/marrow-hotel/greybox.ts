@@ -515,7 +515,24 @@ export const marrowHotelGreybox = buildMap({
         // At the piano's own place, its case flush with the west wall (22.9 is the wall's face).
         { ...task("task-piano", "Tune the piano", "Ballroom", "piano", -22.55, -13, false, true), trial: {} },
         // On the potting bench against the courtyard's west wall (its pump and pail on the bench).
-        task("task-roses", "Water the dead roses", "Garden Courtyard", "roses", -8.65, -6),
+        {
+          ...task("task-roses", "Water the dead roses", "Garden Courtyard", "roses", -8.65, -6),
+          trial: {
+            errand: {
+              item: "bucket",
+              missing: "You need a bucket.",
+              // On the floor where a maid or the cook might have left it, none of them another errand's: by the kitchen
+              // sink, in the service room's back passage, in the east corridor, by the hall's luggage, in the ballroom.
+              places: [
+                { x: 12.0, z: -4.85, heightM: 0 },
+                { x: 19.9, z: -21.5, heightM: 0 },
+                { x: 11.2, z: -12.5, heightM: 0 },
+                { x: 6.6, z: 18.15, heightM: 0 },
+                { x: -22.5, z: -9.5, heightM: 0 },
+              ],
+            },
+          },
+        },
         task("task-candelabra", "Light the candelabra", "Restaurant", "candelabra", 16, 12, true),
         task("task-stove", "Turn off the stove", "Kitchen", "stove", 22.55, -1),
       ],

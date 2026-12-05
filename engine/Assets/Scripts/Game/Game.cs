@@ -2039,6 +2039,7 @@ namespace Haunted.Game
                 if (stations.Hands(l.StationId) is ClockModel clockModel) { ShowClockLook(l, clockModel, near, work); continue; }
                 if (stations.Hands(l.StationId) is SwitchboardModel switchboard) { if (l.Plugs >= 0) ShowPlugLook(l, switchboard, near, work, dt); continue; }
                 if (stations.Hands(l.StationId) is TrunkModel trunkModel) { if (l.Chore != null && l.Chore.ContainsKey("nails")) ShowTrunkLook(l, trunkModel, near, work, dt); continue; }
+                if (stations.Hands(l.StationId) is RosesModel rosesModel) { if (l.Chore != null && l.Chore.ContainsKey("pump")) ShowRosesLook(l, rosesModel, near, work, dt); continue; }
                 var model = stations.Hands(l.StationId) as LetterModel;
                 if (model == null) continue;
                 // What you did yourself you know best.
@@ -2080,6 +2081,12 @@ namespace Haunted.Game
                 {
                     choresShown.Remove(id);
                     trunkModel.Board.Rest(trunkModel.Kept);
+                }
+                // A friend's roses with no look left: the bucket back in their bag, the soil as wet as they left it.
+                if (stations.Hands(id) is RosesModel rosesModel && rosesModel.Board != null && id != openStation)
+                {
+                    choresShown.Remove(id);
+                    rosesModel.Board.Rest(rosesModel.Kept);
                 }
             }
             stations.Refresh();
@@ -2372,6 +2379,76 @@ namespace Haunted.Game
             if (job != null) work[l.By] = job;
         }
 
+        /// <summary>Where a friend stands at the potting bench (its axes, three's): this far out from its front, along it at the
+        /// work less this much; leaning in so far as they work.</summary>
+        const float RosesStandOutM = 0.42f, RosesStandLeftM = 0.16f, RosesLeanDeg = 10;
+
+        /// <summary>A friend at the potting bench (T5): the bucket under the spout and the lever going, the water gushing,
+        /// the bucket lifted by its bail and tipped over a pot, the soil darkening; the sounds of it, where it is.</summary>
+        void ShowRosesLook(Night.TaskLook l, RosesModel model, HashSet<string> near, Dictionary<string, RemotePlayers.Work> work, float dt)
+        {
+            if (l.By == "" && model.Kept != null) return;
+            near.Add(l.StationId);
+            var bench = model.Fancy();
+            var c = l.Chore;
+            bool first = !choresShown.TryGetValue(l.StationId, out var s);
+            if (first) choresShown[l.StationId] = s = new ChoreShown { Was = new Dictionary<string, double>(c) };
+            looksShown[l.StationId] = l;
+            var step = (WaterRosesLogic.Step)(int)Num(c, "step");
+            var wasStep = (WaterRosesLogic.Step)(int)Num(s.Was, "step");
+            Func<string, bool> rose = key => Num(c, key) > Num(s.Was, key);
+            var pumpAt = bench.SpoutLip;
+            if (!first)
+            {
+                if (rose("coughs")) TaskSounds.PlayAt("pumpCough", pumpAt, ClockHeardM, 0);
+                if (Num(c, "primed") > 0 && Num(s.Was, "primed") <= 0) TaskSounds.PlayAt("pumpPrimed", pumpAt, ClockHeardM, 0);
+                if (Num(c, "primed") <= 0 && Num(s.Was, "primed") > 0 && step == WaterRosesLogic.Step.Pump) TaskSounds.PlayAt("pumpLosePrime", pumpAt, ClockHeardM, 0);
+                if (rose("strokes") && Num(c, "primed") > 0) TaskSounds.PlayAt("pumpGush", pumpAt, ClockHeardM, 0);
+                if (rose("water") && step == WaterRosesLogic.Step.Pump) s.Blow = 0.35;
+                if ((step == WaterRosesLogic.Step.Pump || step == WaterRosesLogic.Step.Lift) && wasStep != step && (wasStep == WaterRosesLogic.Step.Place || wasStep == WaterRosesLogic.Step.Back)) TaskSounds.PlayAt("bucketDown", pumpAt, ClockHeardM, 0);
+                if (step == WaterRosesLogic.Step.Pour && wasStep != step) TaskSounds.PlayAt("bucketUp", bench.Middle, ClockHeardM, 0);
+                if (Num(c, "flow") > 0 && Num(s.Was, "flow") <= 0) TaskSounds.PlayAt("pourStart", bench.Middle, ClockHeardM, 0);
+                if (Num(c, "flow") <= 0 && Num(s.Was, "flow") > 0) TaskSounds.PlayAt("pourStop", bench.Middle, ClockHeardM, 0);
+                if (rose("spills")) TaskSounds.PlayAt("waterSpill", bench.Middle, ClockHeardM, 0);
+                double need = WaterRosesLogic.N("soakNeed");
+                for (int i = 0; i < PottingBench.PotU.Length; i++)
+                    if (Num(c, "s" + i) >= need - 1e-9 && Num(s.Was, "s" + i) < need - 1e-9) TaskSounds.PlayAt("soilSoaked", bench.Pot(i), ClockHeardM, 0);
+            }
+            s.Was = new Dictionary<string, double>(c);
+            // Between looks (lookHz) the lever, the bucket and the hand go on smoothly; a step's own counts start again from 0.
+            double k = Math.Min(1, dt * ClockFollowPerSec);
+            foreach (var key in new[] { "pump", "bag", "place", "lift", "u", "tilt", "water" })
+            {
+                double to = Num(c, key), now = Num(s.Smooth, key, to);
+                s.Smooth[key] = (key == "bag" || key == "place" || key == "lift") && to < now - 0.5 ? to : now + (to - now) * k;
+            }
+            if (s.Blow >= 0) { s.Blow -= dt; if (s.Blow < 0) s.Blow = -1; }
+            bench.Lever(Num(s.Smooth, "pump"));
+            double soakNeed = WaterRosesLogic.N("soakNeed"), poolMax = WaterRosesLogic.N("poolMax");
+            for (int i = 0; i < PottingBench.PotU.Length; i++) bench.Soil(i, Num(c, "s" + i) / soakNeed, Num(c, "p" + i) / poolMax);
+            if (l.By == "") { bench.SetBucket(false, Vector3.zero, 0, PottingBench.BailDownDeg, 0); bench.Streams(false, 0, false, 0); return; }
+            double u = Num(s.Smooth, "u");
+            double workX = step == WaterRosesLogic.Step.Pour || step == WaterRosesLogic.Step.ToBag ? u : step == WaterRosesLogic.Step.Lift ? Mathf.Lerp(PottingBench.PumpX + 0.2f, (float)u, (float)Num(s.Smooth, "lift")) : PottingBench.PumpX + 0.2f;
+            var standAt = bench.At(workX - RosesStandLeftM, 0, 0.25 + RosesStandOutM);
+            // Their bag at their left hip; their hand resting before them.
+            var bagAt = standAt + bench.Up * 0.92f - bench.Right * 0.22f;
+            var restAt = standAt + bench.Up * 1.15f - bench.Toward * 0.3f;
+            var m = bench.Pose(step, Num(s.Smooth, "bag"), Num(s.Smooth, "place"), Num(s.Smooth, "lift"), u, Num(s.Smooth, "tilt"), bagAt, restAt);
+            // The bucket hangs from their own hand when it is in it, so it never hangs in the air.
+            var ears = m.Ears;
+            bool inHand = m.Bucket && Vector3.Distance(m.Ears, m.Hand) < 0.3f && step != WaterRosesLogic.Step.Pump;
+            if (inHand && others.HeldThing(l.By, out var handAt, out _) && Vector3.Distance(handAt, m.Hand) < PlugInHandM) ears += handAt - m.Hand;
+            bench.SetBucket(m.Bucket, ears, m.Tip, m.BailDeg, Num(s.Smooth, "water"));
+            double flow = Num(c, "flow"), flowMax = WaterRosesLogic.N("flowPerSec");
+            bench.Streams(s.Blow > 0, (float)(s.Blow / 0.35), flow > 0, (float)(flow / flowMax));
+            bool lean = step == WaterRosesLogic.Step.Pump || step == WaterRosesLogic.Step.Pour;
+            work[l.By] = new RemotePlayers.Work
+            {
+                At = bench.Root, Chore = true, Kneel = false, Facing = bench.Root.forward, StandAt = standAt, LeanDeg = lean ? RosesLeanDeg : 0,
+                Hand = true, HandAt = m.Hand, HandTurn = m.Turn, HandGrip = BodyPose.Handle,
+            };
+        }
+
         readonly Dictionary<string, Vector3> clockShown = new Dictionary<string, Vector3>();
 
         /// <summary>The pianos' keys go down and come up again, but for the one you are at.</summary>
@@ -2399,6 +2476,7 @@ namespace Haunted.Game
                 if (stations.Hands(t.Id) is ClockModel clock && clock.Kept != null) { clock.Kept = null; if (clock.Winding != null) { clock.Winding.SetDoor(0); clock.Winding.SetKey(false, 0, 0); } clock.ShowTime(); }
                 if (stations.Hands(t.Id) is SwitchboardModel switchboard) { switchboard.Kept = null; if (switchboard.Board != null) switchboard.Board.Rest(null); }
                 if (stations.Hands(t.Id) is TrunkModel trunkModel) { trunkModel.Kept = null; if (trunkModel.Board != null) trunkModel.Board.Rest(null); }
+                if (stations.Hands(t.Id) is RosesModel rosesModel) { rosesModel.Kept = null; if (rosesModel.Board != null) rosesModel.Board.Rest(null); }
                 var model = stations.Hands(t.Id) as LetterModel;
                 if (model == null || model.Kept == null) continue;
                 model.Kept = null;
@@ -2509,6 +2587,8 @@ namespace Haunted.Game
                 if (t.Trial && stations.Hands(t.StationId) is PianoModel piano) piano.Fancy();
                 if (t.Trial && stations.Hands(t.StationId) is ClockModel clock) clock.Fancy();
                 if (t.Trial && stations.Hands(t.StationId) is SwitchboardModel switchboard && switchboard.Board == null) { switchboard.Fancy(); switchboard.Board?.Rest(switchboard.Kept); }
+                if (t.Trial && stations.Hands(t.StationId) is TrunkModel trunk && trunk.Board == null) { trunk.Fancy(); trunk.Board?.Rest(trunk.Kept); }
+                if (t.Trial && stations.Hands(t.StationId) is RosesModel roses && roses.Board == null) { roses.Fancy(); roses.Board?.Rest(roses.Kept); }
             }
             var relics = Json.Obj(config, "relics");
             var search = Json.Obj(relics, "search");

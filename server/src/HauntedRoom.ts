@@ -82,6 +82,7 @@ import {
   type ClockLook,
   type PlugLook,
   type TrunkLook,
+  type RosesLook,
   type TaskLook,
   type RelicNear,
   type RelicStatus,
@@ -290,7 +291,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   /** A room for trying new tasks (debug servers only, GDD 26.18). */
   private trialTasks = false;
   /** How tasks being worked on look, by station: friends nearby see them (GDD 26.18). by: who works on it, or "". */
-  private taskLooks = new Map<string, { by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook)>();
+  private taskLooks = new Map<string, { by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook | RosesLook)>();
   /** The ghost's navmesh once the relic door is open (until then it walks one with the door as a wall). */
   private openNav: NavMap | null = null;
   /** This map's ghost trick, or null (GDD 12.5). */
@@ -2625,6 +2626,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       });
     } else if (def.minigame === "trunk") {
       this.taskLooks.set(id, { by: sessionId, ...this.trunkLook(m as Record<string, unknown>, within) });
+    } else if (def.minigame === "roses") {
+      this.taskLooks.set(id, { by: sessionId, ...this.rosesLook(m as Record<string, unknown>, within) });
     } else if (def.minigame === "letter") {
       this.taskLooks.set(id, { by: sessionId, lit: lit === true, open: open === true, strikes: Math.floor(within(strikes, 0, lighter.strikesMax)), heat: within(heat, 0, 1), burned: within(burned, 0, 1), sway: within(sway, -lighter.swayM, lighter.swayM) });
     }
@@ -2674,6 +2677,49 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     return left;
   }
 
+  /** The roses' look (T5), every number held to what the bench can show. */
+  private rosesLook(r: Record<string, unknown>, within: (n: unknown, least: number, most: number) => number): RosesLook {
+    const { pots, flowPerSec, soakNeed, poolMax } = config.tasks.hands.waterRoses;
+    const count = (n: unknown) => Math.floor(within(n, 0, config.tasks.hands.piano.countMax));
+    const look: RosesLook = {
+      pump: within(r.pump, 0, 1),
+      step: Math.floor(within(r.step, 0, 7)),
+      bag: within(r.bag, 0, 1),
+      place: within(r.place, 0, 1),
+      lift: within(r.lift, 0, 1),
+      water: within(r.water, 0, 1),
+      // The bench is 1.5 m long.
+      u: within(r.u, -0.75, 0.75),
+      tilt: within(r.tilt, 0, 1),
+      flow: within(r.flow, 0, flowPerSec),
+      primed: within(r.primed, 0, 1) >= 0.5 ? 1 : 0,
+      strokes: count(r.strokes),
+      coughs: count(r.coughs),
+      spills: count(r.spills),
+    };
+    for (let i = 0; i < pots; i++) {
+      look[`s${i}`] = within(r[`s${i}`], 0, soakNeed);
+      look[`p${i}`] = within(r[`p${i}`], 0, poolMax);
+    }
+    return look;
+  }
+
+  /** Stepping away from the roses (WaterRosesLogic.Left): standing water soaks in, the bucket (with its water) goes back to the bag. */
+  private rosesLeft(look: RosesLook): Partial<RosesLook> {
+    const { pots, soakNeed } = config.tasks.hands.waterRoses;
+    const left: Partial<RosesLook> = { pump: 0, bag: 0, place: 0, lift: 0, tilt: 0, flow: 0 };
+    let all = true;
+    for (let i = 0; i < pots; i++) {
+      const soaked = Math.min(soakNeed, (look[`s${i}`] ?? 0) + (look[`p${i}`] ?? 0));
+      left[`s${i}`] = soaked;
+      left[`p${i}`] = 0;
+      if (soaked < soakNeed - 1e-9) all = false;
+    }
+    // WaterRosesLogic.Step: FromBag 0, ToBag 6.
+    left.step = all ? 6 : 0;
+    return left;
+  }
+
   private sendTaskLooks() {
     for (const client of this.clients) {
       const p = this.state.players.get(client.sessionId);
@@ -2708,7 +2754,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (mine) mine.workedSec = sim.task.elapsed;
     const look = this.taskLooks.get(id);
     // Stepping away keeps what is done: a switchboard being cleared at the end stays with every cable home (PlugBoardLogic.Left).
-    if (look?.by === sessionId) Object.assign(look, { by: "" }, "nails" in look ? this.trunkLeft(look) : "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
+    if (look?.by === sessionId) Object.assign(look, { by: "" }, "pump" in look ? this.rosesLeft(look) : "nails" in look ? this.trunkLeft(look) : "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
     if (reason === "done") this.taskLooks.delete(id);
     sim.task = null;
     if (player && player.action === "task") {
