@@ -43,7 +43,9 @@ namespace Haunted.Game
         readonly Transform[] hods, bails, heaps;
         readonly Flame[] flames;
         readonly Material[] embers;
-        readonly Light fire;
+        readonly Light fire, bedLight;
+        /// <summary>The rendering layer only the firebox's own lumps are on, lit by a gentle light of their own.</summary>
+        const uint BedLayer = 1u << 5;
         readonly Transform[] lumps;
         readonly Vector3[] lumpV;
         readonly Transform[] puffs;
@@ -96,8 +98,8 @@ namespace Haunted.Game
                 var lg = new GameObject("Fire light");
                 glow = lg.transform;
                 glow.SetParent(firebox, false);
-                // High in the mouth, a hand's breadth and more from the bed, the grate and a scuttle at the sill (nearer, they would
-                // wash white): it lights the bed's lumps from above, so they keep their facets, and the room through the mouth.
+                // High in the mouth, a hand's breadth and more from the grate and a scuttle at the sill (nearer, they would wash
+                // white): it lights the room through the mouth.
                 glow.localPosition = new Vector3(0, 0.075f, 0.1f);
                 fire = lg.AddComponent<Light>();
                 fire.type = LightType.Point;
@@ -105,6 +107,19 @@ namespace Haunted.Game
                 fire.range = 3.2f;
                 fire.shadows = LightShadows.None;
                 fire.intensity = 0;
+                // The bed's lumps are left out of that light (a few centimetres off, it washed them white) and have their own,
+                // from above and before the mouth, so their facets read and glow orange as the fire grows.
+                if (bed != null) foreach (var r in bed.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask = BedLayer;
+                var bl = new GameObject("Bed light");
+                bl.transform.SetParent(firebox, false);
+                bl.transform.localPosition = new Vector3(0, 0.25f, 0.32f);
+                bedLight = bl.AddComponent<Light>();
+                bedLight.type = LightType.Point;
+                bedLight.color = Hex(0xff7a2a);
+                bedLight.range = 0.8f;
+                bedLight.shadows = LightShadows.None;
+                bedLight.intensity = 0;
+                bl.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>().renderingLayers = BedLayer;
             }
             else { embers = new Material[0]; flames = new Flame[0]; }
             lumps = new Transform[12];
@@ -568,6 +583,7 @@ namespace Haunted.Game
                 float out_ = 0.12f + 0.88f * Mathf.SmoothStep(0, 1, open);
                 fire.intensity = (0.25f + 2.6f * f) * flicker * choked * out_ + 7 * burst;
                 fire.range = 2.2f + 1.6f * f + 1.5f * burst;
+                if (bedLight != null) bedLight.intensity = (0.3f + 1.5f * f) * flicker * choked + 2 * burst;
             }
             var ember = Hex(0xff5a18) * (EmberGlow * (0.25f + 0.75f * f) * flicker * choked + 2 * burst);
             foreach (var mat in embers)
