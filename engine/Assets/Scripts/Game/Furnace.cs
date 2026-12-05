@@ -35,7 +35,7 @@ namespace Haunted.Game
         /// <summary>The gauge's middle (three's), for the eyes.</summary>
         const float GaugeX = -0.2f, GaugeY = 1.4f, GaugeZ = 0.37f;
         /// <summary>Coal lumps falling in at most this many a second (a scuttle tipped right over); embers this bright at the most.</summary>
-        const float LumpsPerSec = 16, EmberGlow = 1.1f, FireDecay = 1;
+        const float LumpsPerSec = 16, EmberGlow = 0.3f, FireDecay = 1;
 
         public readonly Transform Root;
         readonly BoilerModel model;
