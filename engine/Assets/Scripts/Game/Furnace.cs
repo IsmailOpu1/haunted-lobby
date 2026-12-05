@@ -569,7 +569,8 @@ namespace Haunted.Game
             {
                 // Through the shut door only the vents and the gaps glow; open, the mouth lights the room.
                 float out_ = 0.12f + 0.88f * Mathf.SmoothStep(0, 1, open);
-                fire.intensity = (0.2f + 1.8f * f) * flicker * choked * out_ + 5 * burst;
+                // Banked it barely lights the bed (the night's eyes would see more as white); it grows as the square of the fire.
+                fire.intensity = (0.03f + 1.9f * f * f) * flicker * choked * out_ + 5 * burst;
                 fire.range = 2.2f + 1.6f * f + 1.5f * burst;
             }
             var ember = Hex(0xff5a18) * (EmberGlow * (0.25f + 0.75f * f) * flicker * choked + 2 * burst);
