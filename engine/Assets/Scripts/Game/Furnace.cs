@@ -35,7 +35,7 @@ namespace Haunted.Game
         /// <summary>The gauge's middle (three's), for the eyes.</summary>
         const float GaugeX = -0.2f, GaugeY = 1.4f, GaugeZ = 0.37f;
         /// <summary>Coal lumps falling in at most this many a second (a scuttle tipped right over); embers this bright at the most.</summary>
-        const float LumpsPerSec = 16, EmberGlow = 2.2f;
+        const float LumpsPerSec = 16, EmberGlow = 1.1f;
 
         public readonly Transform Root;
         readonly BoilerModel model;
@@ -81,7 +81,6 @@ namespace Haunted.Game
             {
                 // The banked embers on the grate (lit by their "ember" material), the flames over them, the light they give.
                 bed = ChoreParts.Part("CoalBed", firebox, new Vector3(0, -0.092f, 0.06f), Quaternion.identity);
-                OutOfFireLight(bed);
                 var mats = new System.Collections.Generic.List<Material>();
                 if (bed != null)
                     foreach (var r in bed.GetComponentsInChildren<Renderer>())
@@ -97,9 +96,9 @@ namespace Haunted.Game
                 var lg = new GameObject("Fire light");
                 glow = lg.transform;
                 glow.SetParent(firebox, false);
-                // In the middle of the mouth, a hand's breadth from every wall, the grate and a scuttle at the sill (nearer, they
-                // would wash white); the coal itself is out of its light and shows its own glow.
-                glow.localPosition = new Vector3(0, 0.0f, 0.12f);
+                // High in the mouth, a hand's breadth and more from the bed, the grate and a scuttle at the sill (nearer, they would
+                // wash white): it lights the bed's lumps from above, so they keep their facets, and the room through the mouth.
+                glow.localPosition = new Vector3(0, 0.075f, 0.1f);
                 fire = lg.AddComponent<Light>();
                 fire.type = LightType.Point;
                 fire.color = Hex(0xff7a2a);
@@ -157,9 +156,9 @@ namespace Haunted.Game
             }
         }
         /// <summary>
-        /// Coal is left out of the room's lights and the fire's (they light the default rendering layer): the fire's light sits
-        /// among the lumps, and from a few centimetres it would wash black coal pale. The coal shows its own ember glow, and the
-        /// torch's near light (its layer) still catches its facets.
+        /// The coal brought (the scuttles' heaps and the lumps falling from them) is left out of the room's lights and the fire's
+        /// (they light the default rendering layer): held at the mouth, a few centimetres from the fire's light, it would wash
+        /// pale. It stays black; the torch's near light (its layer) still catches its facets.
         /// </summary>
         static void OutOfFireLight(Transform t)
         {
