@@ -2381,7 +2381,7 @@ namespace Haunted.Game
 
         /// <summary>Where a friend stands at the potting bench (its axes, three's): this far out from its front, along it at the
         /// work less this much; leaning in so far as they work.</summary>
-        const float RosesStandOutM = 0.42f, RosesStandLeftM = 0.16f, RosesLeanDeg = 10;
+        const float RosesStandOutM = 0.36f, RosesStandLeftM = 0.16f, RosesLeanDeg = 10;
 
         /// <summary>A friend at the potting bench (T5): the bucket under the spout and the lever going, the water gushing,
         /// the bucket lifted by its bail and tipped over a pot, the soil darkening; the sounds of it, where it is.</summary>

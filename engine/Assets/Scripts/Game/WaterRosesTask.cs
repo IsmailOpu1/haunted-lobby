@@ -18,7 +18,7 @@ namespace Haunted.Game
     {
         /// <summary>Your eyes as you stand at the bench (its axes, three's): this high, this far out from its front, and along
         /// it at the work (the pump while pumping, the pot while pouring) less this much; leaning in this far as you work.</summary>
-        const float EyeUpM = 1.52f, EyeOutM = 0.52f, EyeLeftOfWorkM = 0.16f, LeanInM = 0.06f, EyeFollowPerSec = 3;
+        const float EyeUpM = 1.52f, EyeOutM = 0.36f, EyeLeftOfWorkM = 0.16f, LeanInM = 0.06f, EyeFollowPerSec = 3;
         const float BenchFrontZ = 0.25f;
         /// <summary>The bag, and where the hand waits before it starts, from your eyes (right, up, forward).</summary>
         static readonly Vector3 BagAt = new Vector3(-0.2f, -0.72f, 0.18f), RestAt = new Vector3(-0.15f, -0.42f, 0.32f);
@@ -45,6 +45,9 @@ namespace Haunted.Game
         bool eyeSet;
         WaterRosesLogic.Step was;
         int lookingAt = -99;
+        float facing;
+        /// <summary>The view keeps turning to what you look at this long after it changes, while your eyes settle.</summary>
+        const float FaceSettleSec = 1.6f;
 
         public override string Hint
         {
@@ -148,6 +151,7 @@ namespace Haunted.Game
             waterWas = logic.Water;
             gushLeft = Mathf.Max(0, gushLeft - dt);
             Show(dt);
+            facing -= dt;
             Look();
             Eye(dt);
             Hand(dt);
@@ -167,8 +171,8 @@ namespace Haunted.Game
         {
             if (events.Face == null) return;
             int on = logic.Now == WaterRosesLogic.Step.Pour ? Mathf.Clamp(Nearest(logic.U), 0, PottingBench.PotU.Length - 1) : logic.Now == WaterRosesLogic.Step.ToBag || logic.Now == WaterRosesLogic.Step.Done ? -2 : -1;
-            if (on == lookingAt) return;
-            lookingAt = on;
+            if (on != lookingAt) { lookingAt = on; facing = FaceSettleSec; }
+            if (facing <= 0) return;
             events.Face(on >= 0 ? Vector3.Lerp(bench.Pot(on), bench.Middle, 0.25f) + bench.Up * 0.12f : on == -1 ? bench.PumpMiddle : bench.Middle);
         }
 

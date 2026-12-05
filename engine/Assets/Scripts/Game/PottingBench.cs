@@ -15,7 +15,7 @@ namespace Haunted.Game
     public class PottingBench
     {
         /// <summary>The bench's top; the pump's foot (its middle) and the line along the bench everything stands on.</summary>
-        public const float TableY = (float)Stations.RosesTableY, PumpX = -0.62f, LineZ = -0.05f;
+        public const float TableY = (float)Stations.RosesTableY, PumpX = -0.62f, LineZ = 0.06f;
         /// <summary>The pump (build_chores_parts.py): the lever's pivot from its foot, the spout's lip, the plunger rod's length.</summary>
         const float PivotX = -0.045f, PivotY = 0.47f, SpoutX = 0.182f, SpoutY = 0.245f, LeverUpDeg = 42, LeverGripM = 0.25f, StubM = 0.06f;
         /// <summary>Worked all the way down, the lever turns this far.</summary>
@@ -27,9 +27,10 @@ namespace Haunted.Game
         public const float BailDownDeg = -78;
         /// <summary>Tipped all the way (Tilt 1), the bucket leans this far.</summary>
         public const float TipDeg = 95;
-        /// <summary>Carried over the pots, its ears this high over the bench; set down, it stands this far right of the spout
+        /// <summary>Carried over the pots, its ears this high over the bench (its foot just clear of the pots' rims), sinking to
+        /// this as it tips all the way (its lip then a hand's width over a rim); set down, it stands this far right of the spout
         /// first (clear of the spout's lip when lifted); where it pours from when carried at its first (the logic's spout).</summary>
-        public const float CarryEarsY = 0.52f, ClearX = -0.29f, PourStartU = -0.17f;
+        public const float CarryEarsY = 0.4f, PourEarsY = 0.34f, ClearX = -0.29f, PourStartU = -0.17f;
         /// <summary>The pots: where along the bench (their middles), their soil's top, where the dead roses rise in them.</summary>
         public static readonly double[] PotU = { -0.14, 0.17, 0.48 };
         const float SoilY = 0.143f, RosesScale = 0.62f, PotRimY = 0.17f;
@@ -207,7 +208,9 @@ namespace Haunted.Game
         public Vector3 CarriedEars(double u, float tip)
         {
             var lip = Tip(tip) * new Vector3(RimR, PailH - EarY, 0);
-            return Root.TransformPoint(new Vector3((float)u - lip.x, TableY + CarryEarsY, -LineZ));
+            // It sinks late in the tip, so its foot's edge stays clear of the rim below it.
+            float t = Mathf.Clamp01(tip / TipDeg);
+            return Root.TransformPoint(new Vector3((float)u - lip.x, TableY + Mathf.Lerp(CarryEarsY, PourEarsY, t * t), -LineZ));
         }
         /// <summary>The bail's roll as the bucket is now (the world): where the fist holds it.</summary>
         public Vector3 BailRoll(float bailDeg) { return Root.TransformPoint(earsLocal + Tip(tipDeg) * (Quaternion.Euler(bailDeg, 0, 0) * new Vector3(0, BailH, 0))); }
