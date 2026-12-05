@@ -83,6 +83,7 @@ import {
   type PlugLook,
   type TrunkLook,
   type RosesLook,
+  type FurnaceLook,
   type TaskLook,
   type RelicNear,
   type RelicStatus,
@@ -291,7 +292,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   /** A room for trying new tasks (debug servers only, GDD 26.18). */
   private trialTasks = false;
   /** How tasks being worked on look, by station: friends nearby see them (GDD 26.18). by: who works on it, or "". */
-  private taskLooks = new Map<string, { by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook | RosesLook)>();
+  private taskLooks = new Map<string, { by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook | RosesLook | FurnaceLook)>();
   /** The ghost's navmesh once the relic door is open (until then it walks one with the door as a wall). */
   private openNav: NavMap | null = null;
   /** This map's ghost trick, or null (GDD 12.5). */
@@ -2695,6 +2696,9 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       this.taskLooks.set(id, { by: sessionId, ...this.trunkLook(m as Record<string, unknown>, within) });
     } else if (def.minigame === "roses") {
       this.taskLooks.set(id, { by: sessionId, ...this.rosesLook(m as Record<string, unknown>, within) });
+    } else if (def.minigame === "boiler") {
+      const brought = this.sims.get(sessionId)?.tasks.find((t) => t.stationId === id)?.brought ?? 0;
+      this.taskLooks.set(id, { by: sessionId, ...this.furnaceLook(m as Record<string, unknown>, within, brought) });
     } else if (def.minigame === "letter") {
       this.taskLooks.set(id, { by: sessionId, lit: lit === true, open: open === true, strikes: Math.floor(within(strikes, 0, lighter.strikesMax)), heat: within(heat, 0, 1), burned: within(burned, 0, 1), sway: within(sway, -lighter.swayM, lighter.swayM) });
     }
@@ -2787,6 +2791,51 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     return left;
   }
 
+  /** The furnace's look (T14), every number held to what the furnace can show; no more scuttles than this player has brought. */
+  private furnaceLook(r: Record<string, unknown>, within: (n: unknown, least: number, most: number) => number, broughtMost: number): FurnaceLook {
+    const { scuttles, coalPerSec, openDeg, regripDeg } = config.tasks.hands.furnace;
+    const count = (n: unknown) => Math.floor(within(n, 0, config.tasks.hands.piano.countMax));
+    const brought = Math.floor(within(r.brought, 0, Math.min(scuttles, broughtMost)));
+    return {
+      hatch: within(r.hatch, 0, 1),
+      step: Math.floor(within(r.step, 0, 7)),
+      brought,
+      fed: Math.floor(within(r.fed, 0, brought)),
+      set: typeof r.set === "number" ? within(r.set, 0, 1) : 1,
+      take: within(r.take, 0, 1),
+      tilt: within(r.tilt, 0, 1),
+      down: within(r.down, 0, 1),
+      coal: within(r.coal, 0, 1),
+      flow: within(r.flow, 0, coalPerSec),
+      fire: within(r.fire, 0, 1),
+      fireTo: within(r.fireTo, 0, 1),
+      choke: typeof r.choke === "number" ? within(r.choke, -1, 1) : -1,
+      blowback: typeof r.blowback === "number" ? within(r.blowback, -1, 1) : -1,
+      wheel: within(r.wheel, 0, openDeg),
+      handDeg: within(r.handDeg, -regripDeg, regripDeg),
+      regrip: typeof r.regrip === "number" ? within(r.regrip, -1, 1) : -1,
+      needle: within(r.needle, 0, 1),
+      chokes: count(r.chokes),
+      blowbacks: count(r.blowbacks),
+      bangs: count(r.bangs),
+    };
+  }
+
+  /** Stepping away from the furnace (FurnaceLogic.Left): what is burnt stays and the fire burns on; the door and the valve stay
+   * as they are; a scuttle in hand is set down with what is left in it (emptied, it counts as burnt). */
+  private furnaceLeft(look: FurnaceLook): Partial<FurnaceLook> {
+    const { scuttles } = config.tasks.hands.furnace;
+    // FurnaceLogic.Step: Open 0, Take 1, Feed 2, Down 3, More 4, Shut 5, Valve 6, Done 7.
+    let { fed, coal } = look;
+    if ((look.step === 2 || look.step === 3) && coal <= 1e-9) {
+      fed = Math.min(look.brought, fed + 1);
+      coal = 1;
+    }
+    const step = look.step === 7 ? 7 : fed >= scuttles ? (look.hatch > 0.02 ? 5 : 6) : look.hatch >= 1 ? (look.brought > fed ? 1 : 4) : 0;
+    if (step === 1 && coal <= 0) coal = 1;
+    return { step, fed, coal, set: 1, take: 0, tilt: 0, down: 0, flow: 0, choke: -1, blowback: -1, handDeg: 0, regrip: -1 };
+  }
+
   private sendTaskLooks() {
     for (const client of this.clients) {
       const p = this.state.players.get(client.sessionId);
@@ -2821,7 +2870,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (mine) mine.workedSec = sim.task.elapsed;
     const look = this.taskLooks.get(id);
     // Stepping away keeps what is done: a switchboard being cleared at the end stays with every cable home (PlugBoardLogic.Left).
-    if (look?.by === sessionId) Object.assign(look, { by: "" }, "pump" in look ? this.rosesLeft(look) : "nails" in look ? this.trunkLeft(look) : "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
+    if (look?.by === sessionId) Object.assign(look, { by: "" }, "hatch" in look ? this.furnaceLeft(look) : "pump" in look ? this.rosesLeft(look) : "nails" in look ? this.trunkLeft(look) : "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
     if (reason === "done") this.taskLooks.delete(id);
     sim.task = null;
     if (player && player.action === "task") {

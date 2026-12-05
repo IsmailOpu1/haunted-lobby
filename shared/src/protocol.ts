@@ -297,7 +297,39 @@ export interface RosesLook {
   [pot: `${"s" | "p"}${number}`]: number;
 }
 
-export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook | RosesLook);
+/**
+ * The furnace's (T14). hatch: its door (0 shut, 1 open); step: FurnaceLogic.Step's number; brought, fed: scuttles at it
+ * and burnt; set: the one brought being set down from the hand (0 to 1, 1 when not); take, tilt, down: the scuttle taken
+ * to the mouth, tipped, set back (each 0 to 1); coal: left in it (0 to 1); flow: how fast it pours now; fire, fireTo: the
+ * fire and what it grows to (0 to 1); choke, blowback: under way (0 to 1, or -1); wheel: the valve (degrees); handDeg:
+ * the hand's carry on the rim (degrees); regrip: letting go to take it again (0 to 1, or -1); needle: the gauge (0 to 1);
+ * chokes, blowbacks, bangs: counts.
+ */
+export interface FurnaceLook {
+  hatch: number;
+  step: number;
+  brought: number;
+  fed: number;
+  set: number;
+  take: number;
+  tilt: number;
+  down: number;
+  coal: number;
+  flow: number;
+  fire: number;
+  fireTo: number;
+  choke: number;
+  blowback: number;
+  wheel: number;
+  handDeg: number;
+  regrip: number;
+  needle: number;
+  chokes: number;
+  blowbacks: number;
+  bangs: number;
+}
+
+export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook | RosesLook | FurnaceLook);
 
 /** id: the item's, the jar's or the relic's. x, z, heightM: where it lay or falls. to: who is given it. */
 export interface HandMove {

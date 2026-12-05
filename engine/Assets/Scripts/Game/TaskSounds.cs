@@ -618,6 +618,126 @@ namespace Haunted.Game
                     Osc(b, Wave.Sine, Exp(380, 620, 0.48, 0.56), Tone(0.05, 0.08, 0.48), 0.48, 0.58);
                     return b;
                 }
+                // The furnace fed, then the valve (T14, GDD 26.18).
+                case "fireLatch":
+                {
+                    // The door's latch lifting off its keeper: a short iron clack and a scrape.
+                    var b = New(0.25);
+                    Noise(b, Filter.BandPass, Fixed(2100), 3, Tone(0.4, 0.015, 0), 0, 0.03);
+                    Osc(b, Wave.Triangle, Exp(900, 700, 0, 0.06), Tone(0.18, 0.05, 0), 0, 0.08);
+                    Noise(b, Filter.BandPass, Exp(1400, 1900, 0.05, 0.2), 6, t => 0.05 * Math.Sin(Math.PI * Math.Min(1, (t - 0.05) / 0.15)), 0.05, 0.2);
+                    return b;
+                }
+                case "fireDoorOpen":
+                {
+                    // The heavy cast door coming round on dry hinges, then the fire's breath through the open mouth.
+                    var b = New(1.4);
+                    Noise(b, Filter.BandPass, Exp(380, 640, 0, 0.6), 12, t => 0.07 * Math.Sin(Math.PI * Math.Min(1, t / 0.6)) * (0.7 + 0.3 * Math.Sin(2 * Math.PI * 9 * t)), 0, 0.6);
+                    Osc(b, Wave.Sine, Exp(95, 70, 0.55, 0.8), Tone(0.22, 0.2, 0.55), 0.55, 0.8);
+                    Noise(b, Filter.LowPass, Exp(300, 700, 0.4, 1.4), 0.8, t => 0.09 * Math.Min(1, (t - 0.4) / 0.4) * Math.Max(0, 1 - (t - 0.8) / 0.6), 0.4, 1.4);
+                    return b;
+                }
+                case "fireDoorShut":
+                {
+                    // Swung to: iron on iron, a deep clang that rings in the boiler, and the latch dropping.
+                    var b = New(1.2);
+                    Osc(b, Wave.Sine, Exp(140, 95, 0, 0.5), Tone(0.5, 0.5, 0), 0, 0.6);
+                    Osc(b, Wave.Sine, Fixed(410), Tone(0.12, 0.7, 0), 0, 0.9);
+                    Osc(b, Wave.Sine, Fixed(1033), Tone(0.05, 0.4, 0), 0, 0.5);
+                    Noise(b, Filter.BandPass, Fixed(1500), 1.5, Tone(0.35, 0.03, 0), 0, 0.05);
+                    Noise(b, Filter.BandPass, Fixed(2300), 3, Tone(0.25, 0.015, 0.22), 0.22, 0.26);
+                    return b;
+                }
+                case "fireBlowback":
+                {
+                    // The banked fire takes the air all at once: a deep whump and a roar out of the mouth.
+                    var b = New(1.6);
+                    Osc(b, Wave.Sine, Exp(70, 38, 0, 0.4), Tone(0.7, 0.35, 0), 0, 0.45);
+                    Noise(b, Filter.LowPass, Exp(400, 1800, 0, 0.25), 0.9, t => t < 0.06 ? ExpAt(0.0001, 0.6, 0, 0.06, t) : ExpAt(0.6, 0.0001, 0.06, 1.5, t), 0, 1.5);
+                    Noise(b, Filter.BandPass, Exp(2600, 900, 0.05, 1.2), 1.2, t => 0.1 * Math.Max(0, 1 - t / 1.2) * (0.6 + 0.4 * Math.Sin(2 * Math.PI * 23 * t)), 0.05, 1.2);
+                    return b;
+                }
+                case "scuttleUp":
+                {
+                    // The hod lifted by its bail: the wire creaks in its ears and the coal shifts inside.
+                    var b = New(0.7);
+                    Noise(b, Filter.BandPass, Exp(2200, 2900, 0, 0.2), 8, Tone(0.05, 0.2, 0), 0, 0.22);
+                    foreach (var d in new[] { 0.12, 0.19, 0.24, 0.33, 0.41 }) Noise(b, Filter.BandPass, Fixed(1300 + 900 * (d * 7 % 1)), 3, Tone(0.12, 0.03, d), d, d + 0.06);
+                    return b;
+                }
+                case "scuttleDown":
+                {
+                    // The iron hod set on the flagstones: a dull knock and a scrape of its foot.
+                    var b = New(0.5);
+                    Osc(b, Wave.Sine, Exp(150, 90, 0, 0.15), Tone(0.35, 0.15, 0), 0, 0.2);
+                    Noise(b, Filter.BandPass, Fixed(1100), 2, Tone(0.2, 0.05, 0), 0, 0.08);
+                    Noise(b, Filter.BandPass, Exp(1800, 1200, 0.05, 0.3), 3, t => 0.05 * Math.Max(0, 1 - (t - 0.05) / 0.25), 0.05, 0.3);
+                    return b;
+                }
+                case "coalPour":
+                {
+                    // Coal sliding over the lip and tumbling onto the grate: a rattling rush that swells.
+                    var b = New(1.2);
+                    Noise(b, Filter.BandPass, Exp(900, 1500, 0, 1.2), 0.9, t => 0.18 * Math.Min(1, t / 0.3) * Math.Max(0, 1 - (t - 0.7) / 0.5), 0, 1.2);
+                    for (int k = 0; k < 14; k++) { double d = 0.05 + k * 0.075 + 0.03 * Math.Sin(k * 7.1); Noise(b, Filter.BandPass, Fixed(700 + 120 * (k % 5)), 4, Tone(0.16, 0.04, d), d, d + 0.07); }
+                    return b;
+                }
+                case "coalStop":
+                {
+                    // The hod righted: the last lumps rolling in.
+                    var b = New(0.6);
+                    foreach (var d in new[] { 0.0, 0.11, 0.26 }) Noise(b, Filter.BandPass, Fixed(800 + 300 * d), 4, Tone(0.14, 0.05, d), d, d + 0.08);
+                    return b;
+                }
+                case "fireChoke":
+                {
+                    // Smothered: the flames gutter with a wet hiss and a cough of smoke from the mouth.
+                    var b = New(1.4);
+                    Noise(b, Filter.HighPass, Fixed(3000), 1, t => 0.08 * Math.Min(1, t / 0.1) * Math.Max(0, 1 - t / 1.3), 0, 1.3);
+                    Noise(b, Filter.LowPass, Exp(600, 200, 0.1, 0.6), 1.2, t => 0.25 * Math.Sin(Math.PI * Math.Min(1, (t - 0.1) / 0.5)), 0.1, 0.6);
+                    return b;
+                }
+                case "valveTurn":
+                {
+                    // The valve's stem turning in its packing: a dry, gritty squeal.
+                    var b = New(0.4);
+                    Noise(b, Filter.BandPass, Exp(700, 850, 0, 0.35), 14, t => 0.05 * Math.Sin(Math.PI * Math.Min(1, t / 0.35)) * (0.6 + 0.4 * Math.Sin(2 * Math.PI * 31 * t)), 0, 0.35);
+                    return b;
+                }
+                case "valveRegrip":
+                {
+                    // The hand slapping back onto the cast rim.
+                    var b = New(0.2);
+                    Noise(b, Filter.BandPass, Fixed(1200), 1.5, Tone(0.2, 0.02, 0), 0, 0.04);
+                    Osc(b, Wave.Sine, Fixed(620), Tone(0.06, 0.08, 0), 0, 0.12);
+                    return b;
+                }
+                case "gaugeBand":
+                {
+                    // The needle settles in the green: the pipes stop knocking and the boiler hums.
+                    var b = New(1.0);
+                    Osc(b, Wave.Sine, Fixed(110), t => 0.08 * Math.Min(1, t / 0.3) * Math.Max(0, 1 - (t - 0.6) / 0.4), 0, 1.0);
+                    Osc(b, Wave.Sine, Fixed(165), t => 0.04 * Math.Min(1, t / 0.3) * Math.Max(0, 1 - (t - 0.6) / 0.4), 0, 1.0);
+                    return b;
+                }
+                case "boilerSettled":
+                {
+                    // Steady: a long sigh of steam from the safety valve, then quiet.
+                    var b = New(1.8);
+                    Noise(b, Filter.HighPass, Exp(2500, 1800, 0, 1.6), 1, t => 0.1 * Math.Min(1, t / 0.2) * Math.Max(0, 1 - t / 1.6), 0, 1.6);
+                    Osc(b, Wave.Sine, Fixed(98), Tone(0.1, 1.2, 0), 0, 1.6);
+                    return b;
+                }
+                case "boilerBang":
+                {
+                    // Past the red: a hammer-blow knock in the pipes and the boiler's shell ringing.
+                    var b = New(1.3);
+                    Osc(b, Wave.Sine, Exp(85, 55, 0, 0.3), Tone(0.75, 0.3, 0), 0, 0.4);
+                    Osc(b, Wave.Sine, Fixed(233), Tone(0.15, 0.9, 0), 0, 1.2);
+                    Osc(b, Wave.Sine, Fixed(587), Tone(0.07, 0.6, 0), 0, 0.8);
+                    Noise(b, Filter.None, Fixed(0), 1, Tone(0.4, 0.04, 0), 0, 0.06);
+                    return b;
+                }
                 // The trunk nailed shut (T13, GDD 26.18).
                 case "nailsRustle":
                 {

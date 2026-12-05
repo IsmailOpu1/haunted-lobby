@@ -2044,6 +2044,7 @@ namespace Haunted.Game
                 if (stations.Hands(l.StationId) is SwitchboardModel switchboard) { if (l.Plugs >= 0) ShowPlugLook(l, switchboard, near, work, dt); continue; }
                 if (stations.Hands(l.StationId) is TrunkModel trunkModel) { if (l.Chore != null && l.Chore.ContainsKey("nails")) ShowTrunkLook(l, trunkModel, near, work, dt); continue; }
                 if (stations.Hands(l.StationId) is RosesModel rosesModel) { if (l.Chore != null && l.Chore.ContainsKey("pump")) ShowRosesLook(l, rosesModel, near, work, dt); continue; }
+                if (stations.Hands(l.StationId) is BoilerModel boilerModel) { if (l.Chore != null && l.Chore.ContainsKey("hatch")) ShowFurnaceLook(l, boilerModel, near, work, dt); continue; }
                 var model = stations.Hands(l.StationId) as LetterModel;
                 if (model == null) continue;
                 // What you did yourself you know best.
@@ -2060,6 +2061,7 @@ namespace Haunted.Game
                 model.Fancy().Set(s.Sway, s.Heat, l.Burned >= 1 ? 1 : s.Burned, l.By != "" && l.Heat >= 1);
             }
             PianosRest(dt);
+            FurnacesBurn(dt, near);
             others.ShowWork(work);
             if (looksShown.Count == near.Count) return;
             foreach (var id in looksShown.Keys.Where(k => !near.Contains(k)).ToList())
@@ -2091,6 +2093,12 @@ namespace Haunted.Game
                 {
                     choresShown.Remove(id);
                     rosesModel.Board.Rest(rosesModel.Kept);
+                }
+                // A friend's furnace with no look left: as you left it, if you did, else as it starts.
+                if (stations.Hands(id) is BoilerModel boilerModel && boilerModel.Board != null && id != openStation)
+                {
+                    choresShown.Remove(id);
+                    boilerModel.Board.Rest(boilerModel.Kept);
                 }
             }
             stations.Refresh();
@@ -2452,6 +2460,96 @@ namespace Haunted.Game
             };
         }
 
+        /// <summary>Where a friend kneels at the firebox and stands at the valve (the station's axes, three's: on the floor).</summary>
+        static readonly Vector3 FurnaceKneelAt = new Vector3(-0.06f, 0, 1.06f), FurnaceShutAt = new Vector3(0.1f, 0, 1.08f), FurnaceStandAt = new Vector3(0.06f, 0, 0.98f);
+        const float FurnaceLeanDeg = 12;
+
+        /// <summary>A friend at the furnace (T14): the door swung open and shut, the scuttle set down, carried to the mouth
+        /// and tipped, the coal falling, the fire growing, smoke and blow-back, the wheel turned hand over hand and the needle;
+        /// the sounds of it, where it is.</summary>
+        void ShowFurnaceLook(Night.TaskLook l, BoilerModel model, HashSet<string> near, Dictionary<string, RemotePlayers.Work> work, float dt)
+        {
+            if (l.By == "" && model.Kept != null) return;
+            near.Add(l.StationId);
+            var furnace = model.Fancy();
+            var c = l.Chore;
+            bool first = !choresShown.TryGetValue(l.StationId, out var s);
+            if (first) choresShown[l.StationId] = s = new ChoreShown { Was = new Dictionary<string, double>(c) };
+            looksShown[l.StationId] = l;
+            var step = (FurnaceLogic.Step)(int)Num(c, "step");
+            var wasStep = (FurnaceLogic.Step)(int)Num(s.Was, "step");
+            Func<string, bool> rose = key => Num(c, key) > Num(s.Was, key);
+            var mouth = furnace.Mouth;
+            if (!first)
+            {
+                if (Num(c, "hatch") > 0 && Num(s.Was, "hatch") <= 0) TaskSounds.PlayAt("fireLatch", mouth, ClockHeardM, 0);
+                if (Num(c, "hatch") >= 1 && Num(s.Was, "hatch") < 1) TaskSounds.PlayAt("fireDoorOpen", mouth, ClockHeardM, 0);
+                if (step == FurnaceLogic.Step.Valve && wasStep == FurnaceLogic.Step.Shut) TaskSounds.PlayAt("fireDoorShut", mouth, ClockHeardM, 0);
+                if (rose("blowbacks")) TaskSounds.PlayAt("fireBlowback", mouth, ClockHeardM, 0);
+                if (rose("chokes")) TaskSounds.PlayAt("fireChoke", mouth, ClockHeardM, 0);
+                if (rose("bangs")) TaskSounds.PlayAt("boilerBang", furnace.Gauge, ClockHeardM, 0);
+                if (step == FurnaceLogic.Step.Feed && wasStep == FurnaceLogic.Step.Take) TaskSounds.PlayAt("scuttleUp", mouth, ClockHeardM, 0);
+                if (rose("fed") || Num(c, "set") >= 1 && Num(s.Was, "set") < 1) TaskSounds.PlayAt("scuttleDown", mouth, ClockHeardM, 0);
+                if (Num(c, "flow") > 0 && Num(s.Was, "flow") <= 0) TaskSounds.PlayAt("coalPour", mouth, ClockHeardM, 0);
+                if (Num(c, "flow") <= 0 && Num(s.Was, "flow") > 0) TaskSounds.PlayAt("coalStop", mouth, ClockHeardM, 0);
+                if (Math.Floor(Num(c, "wheel") / 30) != Math.Floor(Num(s.Was, "wheel") / 30)) TaskSounds.PlayAt("valveTurn", furnace.WheelHub, ClockHeardM, 0);
+                if (Num(c, "regrip") >= 0 && Num(s.Was, "regrip") < 0) TaskSounds.PlayAt("valveRegrip", furnace.WheelHub, ClockHeardM, 0);
+                if (step == FurnaceLogic.Step.Done && wasStep != step) TaskSounds.PlayAt("boilerSettled", furnace.Gauge, ClockHeardM, 0);
+            }
+            s.Was = new Dictionary<string, double>(c);
+            // Between looks (lookHz) the door, the scuttle, the wheel and the hand go on smoothly; a step's own counts start again from 0.
+            double k = Math.Min(1, dt * ClockFollowPerSec);
+            foreach (var key in new[] { "hatch", "take", "tilt", "down", "wheel", "handDeg", "needle", "fire", "fireTo", "coal", "set" })
+            {
+                double to = Num(c, key), now = Num(s.Smooth, key, to);
+                s.Smooth[key] = (key == "take" || key == "down" || key == "coal" || key == "handDeg") && Math.Abs(to - now) > 0.5 * (key == "handDeg" ? 80 : 1) ? to : now + (to - now) * k;
+            }
+            furnace.Door(Num(s.Smooth, "hatch"));
+            furnace.Valve(Num(s.Smooth, "wheel"), Num(s.Smooth, "needle"));
+            furnace.Fire(Num(s.Smooth, "fire"), Num(s.Smooth, "fireTo"), l.By != "" ? Num(c, "blowback", -1) : -1, l.By != "" ? Num(c, "choke", -1) : -1);
+            int brought = (int)Num(c, "brought"), fed = (int)Num(c, "fed");
+            var idle = new Furnace.Moment { Worked = -1 };
+            if (l.By == "")
+            {
+                furnace.Scuttles(brought, fed, idle, 1);
+                furnace.Pour(0, mouth);
+                furnace.Update(dt, Time.realtimeSinceStartupAsDouble, me.Camera);
+                return;
+            }
+            var spot = step == FurnaceLogic.Step.Valve || step == FurnaceLogic.Step.Done ? FurnaceStandAt : step == FurnaceLogic.Step.Shut ? FurnaceShutAt : FurnaceKneelAt;
+            var standAt = furnace.At(spot.x, 0, spot.z);
+            bool kneel = step != FurnaceLogic.Step.Valve && step != FurnaceLogic.Step.Done;
+            // Their left hand hanging at their side, or resting before them.
+            var hangAt = standAt + furnace.Up * (kneel ? 0.45f : 0.75f) - furnace.Root.right * 0.24f + furnace.Toward * 0.02f;
+            var restAt = standAt + furnace.Up * (kneel ? 0.62f : 1.15f) - furnace.Toward * 0.3f;
+            double set = Num(s.Smooth, "set", 1);
+            var m = set < 1 ? furnace.SetDown(Math.Max(0, brought - 1), (float)set, hangAt)
+                : furnace.Pose(step, Num(s.Smooth, "hatch"), fed, Num(s.Smooth, "take"), Num(s.Smooth, "tilt"), Num(s.Smooth, "down"), Num(s.Smooth, "handDeg"), Num(c, "regrip", -1), Num(c, "blowback", -1), restAt, furnace.Fist(furnace.Up));
+            // The scuttle hangs from their own hand when it is in it, so it never hangs in the air.
+            if (m.Worked >= 0 && others.HeldThing(l.By, out var handAt, out _) && Vector3.Distance(handAt, m.Hand) < PlugInHandM) m.Foot += handAt - m.Hand;
+            furnace.Scuttles(brought, fed, m, Num(s.Smooth, "coal"));
+            double flow = Num(c, "flow"), flowMax = FurnaceLogic.N("coalPerSec");
+            furnace.Pour(step == FurnaceLogic.Step.Feed ? flow / flowMax : 0, furnace.LipOf(m));
+            furnace.Update(dt, Time.realtimeSinceStartupAsDouble, me.Camera);
+            work[l.By] = new RemotePlayers.Work
+            {
+                At = furnace.Root, Chore = true, Kneel = kneel, Facing = furnace.Root.forward, StandAt = standAt,
+                LeanDeg = step == FurnaceLogic.Step.Feed ? FurnaceLeanDeg : 0,
+                Hand = m.Busy || m.Worked >= 0, HandAt = m.Hand, HandTurn = m.Turn, HandGrip = BodyPose.Handle,
+            };
+        }
+
+        /// <summary>A furnace nobody is at (or only you, done with it) burns on: its flames lick and its light flickers.</summary>
+        void FurnacesBurn(float dt, HashSet<string> drawn)
+        {
+            foreach (var d in map.Tasks)
+            {
+                if (hands.Active && d.Id == openStation || drawn.Contains(d.Id)) continue;
+                var board = (stations.Hands(d.Id) as BoilerModel)?.Board;
+                if (board != null) board.Update(dt, Time.realtimeSinceStartupAsDouble, me.Camera);
+            }
+        }
+
         readonly Dictionary<string, Vector3> clockShown = new Dictionary<string, Vector3>();
 
         /// <summary>The pianos' keys go down and come up again, but for the one you are at.</summary>
@@ -2480,6 +2578,7 @@ namespace Haunted.Game
                 if (stations.Hands(t.Id) is SwitchboardModel switchboard) { switchboard.Kept = null; if (switchboard.Board != null) switchboard.Board.Rest(null); }
                 if (stations.Hands(t.Id) is TrunkModel trunkModel) { trunkModel.Kept = null; if (trunkModel.Board != null) trunkModel.Board.Rest(null); }
                 if (stations.Hands(t.Id) is RosesModel rosesModel) { rosesModel.Kept = null; if (rosesModel.Board != null) rosesModel.Board.Rest(null); }
+                if (stations.Hands(t.Id) is BoilerModel boilerModel) { boilerModel.Kept = null; if (boilerModel.Board != null) boilerModel.Board.Rest(null); }
                 var model = stations.Hands(t.Id) as LetterModel;
                 if (model == null || model.Kept == null) continue;
                 model.Kept = null;
@@ -2592,6 +2691,7 @@ namespace Haunted.Game
                 if (t.Trial && stations.Hands(t.StationId) is SwitchboardModel switchboard && switchboard.Board == null) { switchboard.Fancy(); switchboard.Board?.Rest(switchboard.Kept); }
                 if (t.Trial && stations.Hands(t.StationId) is TrunkModel trunk && trunk.Board == null) { trunk.Fancy(); trunk.Board?.Rest(trunk.Kept); }
                 if (t.Trial && stations.Hands(t.StationId) is RosesModel roses && roses.Board == null) { roses.Fancy(); roses.Board?.Rest(roses.Kept); }
+                if (t.Trial && stations.Hands(t.StationId) is BoilerModel boiler && boiler.Board == null) { boiler.Fancy(); boiler.Board?.Rest(boiler.Kept); }
             }
             var relics = Json.Obj(config, "relics");
             var search = Json.Obj(relics, "search");

@@ -38,7 +38,21 @@ namespace Haunted.Game
         /// <summary>Shows the hands as the clock is now: going, or stopped where it was left.</summary>
         public Action ShowTime;
     }
-    public class BoilerModel : HandsModel { public List<GameObject> Wheel; public Action<double, double> SetValve; }
+    public class BoilerModel : HandsModel
+    {
+        public List<GameObject> Wheel;
+        public Action<double, double> SetValve;
+        /// <summary>The firebox the game draws on the boiler's collar (build_chores_parts.py Firebox) and its door's hinge
+        /// (turned as it opens, FireDoor under it); the red wheel's pivot and the gauge's needle.</summary>
+        public Transform Firebox, DoorHinge, OldWheel;
+        /// <summary>The gauge's green band laid between two pressures.</summary>
+        public Action<double, double> SetBand;
+        /// <summary>The furnace fed, then the valve (GDD 26.18): its scuttles, coal, fire and wheel, made the first time they
+        /// are asked for; what you have done of it so far.</summary>
+        public Func<Furnace> Fancy;
+        public Furnace Board;
+        public Haunted.Sim.FurnaceLogic Kept;
+    }
     public class PortraitsModel : HandsModel { public List<GameObject> Frames; public Action<double[]> SetTilt; }
     public class RosesModel : HandsModel
     {
@@ -714,11 +728,21 @@ namespace Haunted.Game
             };
         }
 
-        /// <summary>dressed: the room's bake has the boiler; draw only the wheel and the dial.</summary>
+        /// <summary>dressed: the room's bake has the boiler (and its collar); draw only the firebox and its door, the wheel and the dial.</summary>
         static StationView Boiler(bool dressed = false)
         {
             var g = NewRoot("Boiler");
             if (!dressed) Cylinder(g, 0.45, 0.45, 1.8, Mat(Hex(0x4a3a2a)), 0, 0.9, -0.1);
+            // The firebox low on its front, on the baked collar (build_room.py boiler), facing you; its door shut, the hinge on your right.
+            var firebox = ChoreParts.Part("Firebox", g, P(0, Furnace.FireboxY, Furnace.FireboxZ), Quaternion.Euler(0, 180, 0));
+            Transform doorHinge = null;
+            if (firebox != null)
+            {
+                doorHinge = new GameObject("Door hinge").transform;
+                doorHinge.SetParent(firebox, false);
+                doorHinge.localPosition = Furnace.HingeOnFirebox;
+                ChoreParts.Part("FireDoor", doorHinge, Vector3.zero, Quaternion.identity);
+            }
             // The valve wheel turns about the axis pointing at you; its rim and spokes are all handles.
             var wheelPivot = Group(g, "Wheel", 0.25, 1.1, 0.42);
             const int red = 0xa8392a;
@@ -730,7 +754,8 @@ namespace Haunted.Game
             Shape(gauge, Disc(0.12, 24), Vector3.one, Mat(Hex(0xe9dfc6)), 0, 0, 0);
             double safeMin = H("boiler", "safeMin"), safeMax = H("boiler", "safeMax");
             Func<double, double> angleOf = p => GAUGE_SWEEP_RAD - p * 2 * GAUGE_SWEEP_RAD; // from straight up, counterclockwise
-            Shape(gauge, RingMesh(0.085, 0.11, 16, Math.PI / 2 + angleOf(safeMax), angleOf(safeMin) - angleOf(safeMax)), Vector3.one, Mat(Hex(0x3e8a4a)), 0, 0, 0.002);
+            var band = Shape(gauge, RingMesh(0.085, 0.11, 16, Math.PI / 2 + angleOf(safeMax), angleOf(safeMin) - angleOf(safeMax)), Vector3.one, Mat(Hex(0x3e8a4a)), 0, 0, 0.002);
+            Action<double, double> setBand = (least, most) => band.GetComponent<MeshFilter>().sharedMesh = RingMesh(0.085, 0.11, 16, Math.PI / 2 + angleOf(most), angleOf(least) - angleOf(most));
             var needle = Group(gauge, "Needle", 0, 0, 0.004);
             Box(needle, 0.008, 0.1, 0.004, 0x1a1010, 0, 0.05, 0);
             Action<double, double> setValve = (openDeg, pressure) =>
@@ -739,7 +764,9 @@ namespace Haunted.Game
                 Turn(needle, 0, 0, angleOf(Math.Max(0, Math.Min(1, pressure))));
             };
             setValve(0, H("boiler", "startPressure"));
-            return new StationView { Root = g, Hands = new BoilerModel { Kind = "boiler", Root = g, Wheel = new List<GameObject> { rim, spokeA, spokeB }, SetValve = setValve } };
+            var boiler = new BoilerModel { Kind = "boiler", Root = g, Wheel = new List<GameObject> { rim, spokeA, spokeB }, SetValve = setValve, SetBand = setBand, Firebox = firebox, DoorHinge = doorHinge, OldWheel = wheelPivot };
+            boiler.Fancy = () => boiler.Board ?? (boiler.Board = new Furnace(boiler));
+            return new StationView { Root = g, Hands = boiler };
         }
 
         /// <summary>A jug for the roses (on the table, or in your hand): glass, its water, and its size on a tag.</summary>
