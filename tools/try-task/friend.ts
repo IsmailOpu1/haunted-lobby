@@ -685,6 +685,291 @@ while (env.FRIEND_SHOW === "switchboard") {
   note("again");
 }
 
+// ---------------------------------------------------------------- the batch-one chores (T13, T5, T14): FRIEND_SHOW=trunk, roses, furnace
+type Spot = { x: number; z: number };
+/** Each chore's station, where they stand at it to work, where they wait, and where the one who watches stands. */
+const CHORES: Record<string, { id: string; item: string; at: Spot; stand: Spot; back: Spot; watcher: Spot }> = {
+  trunk: { id: "task-trunk", item: "hammerNails", at: { x: 122.53, z: 3.3 }, stand: { x: 121.6, z: 3.3 }, back: { x: 120.8, z: 2.1 }, watcher: { x: 120.6, z: 4.7 } },
+  roses: { id: "task-roses", item: "bucket", at: { x: -8.65, z: -6 }, stand: { x: -7.7, z: -6 }, back: { x: -6.9, z: -7.3 }, watcher: { x: -6.8, z: -4.8 } },
+  furnace: { id: "task-boiler", item: "coalScuttle", at: { x: 112.2, z: -20 }, stand: { x: 113.15, z: -20 }, back: { x: 114.1, z: -21 }, watcher: { x: 114.3, z: -18.7 } },
+};
+/** Over sec seconds, step(t) for t from 0 to 1, telling the look (about ten times a second). */
+async function chore(shown: Record<string, number>, sec: number, step: (t: number) => void) {
+  const start = Date.now();
+  for (let t = 0; t < 1; ) {
+    await pause(0.1);
+    t = Math.min(1, (Date.now() - start) / 1000 / sec);
+    step(t);
+    send("taskLook", { ...shown });
+  }
+}
+const ease = (t: number) => t * t * (3 - 2 * t);
+/** Fetches the chore's thing (laid at their feet), walks to it and opens it. */
+async function toChore(k: string) {
+  const ch = CHORES[k]!;
+  room.send("debug", { spawnItem: ch.item });
+  await pause(0.5);
+  use();
+  await pause(0.8);
+  await walk(ch.stand.x, ch.stand.z);
+  await look(turn(ch.at.x, ch.at.z), -0.35, 0.6);
+  opened = false;
+  use();
+  for (let i = 0; i < 100 && !opened; i++) await pause(0.05);
+  if (!opened) note("it did not open");
+  return opened;
+}
+async function choreBack(k: string) {
+  const ch = CHORES[k]!;
+  await walk(ch.back.x, ch.back.z);
+  await look(turn(ch.watcher.x, ch.watcher.z), 0);
+  await pause(2);
+}
+async function choreStart(k: string) {
+  const ch = CHORES[k]!;
+  room.send("debug", { giveTask: ch.id });
+  room.send("debug", { teleport: ch.back });
+  await pause(0.6);
+  if (!state().flashlightOn) send("flashlight");
+  await look(turn(ch.watcher.x, ch.watcher.z), 0);
+  await pause(1);
+}
+
+const nt = config.tasks.hands.nailTrunk;
+while (env.FRIEND_SHOW === "trunk") {
+  await choreStart("trunk");
+  if (!(await toChore("trunk"))) continue;
+  const t: Record<string, number> = { nails: 0, bent: 0, step: 0, bag: 0, setAt: -1, setting: 0, pullAt: -1, pulling: 0, press: 0, raise: 0, blow: -1, lid: nt.ajarM, hammer: 0, paper: 0, warn: 0, blows: 0, heaves: 0, bursts: 0, bends: 0 };
+  for (let i = 0; i < nt.nails; i++) t[`d${i}`] = 0;
+  // The paper of nails from the bag onto the lid, each nail set on its mark, then the hammer.
+  await chore(t, nt.bagSec, (x) => (t.bag = x));
+  t.paper = 1;
+  t.step = 1;
+  const setNail = async (i: number) => {
+    t.setAt = i;
+    await chore(t, nt.setSec, (x) => (t.setting = x));
+    t.nails = t.nails! | (1 << i);
+    t.setting = 0;
+    t.setAt = -1;
+  };
+  for (let i = 0; i < nt.nails; i++) await setNail(i);
+  t.step = 2;
+  t.bag = 0;
+  await chore(t, nt.bagSec, (x) => (t.bag = x));
+  t.hammer = 1;
+  t.step = 3;
+  let bentOne = false;
+  for (let i = 0; i < nt.nails; i++) {
+    for (let b = 0; b < nt.blows; b++) {
+      await chore(t, 0.45, (x) => {
+        t.press = Math.min(1, x * 3);
+        t.raise = ease(x);
+      });
+      t.blows = t.blows! + 1;
+      await chore(t, nt.blowSec + 0.1, (x) => {
+        t.blow = x;
+        t.raise = 1 - x;
+      });
+      t.blow = -1;
+      t.raise = 0;
+      // The second nail's first blow glances: it bends, is pulled with the claw and set again.
+      if (i === 1 && b === 0 && !bentOne) {
+        bentOne = true;
+        t.bent = t.bent! | (1 << i);
+        t.bends = t.bends! + 1;
+        await chore(t, 0.6, () => {});
+        t.step = 4;
+        t.pullAt = i;
+        await chore(t, nt.pullSec, (x) => (t.pulling = x));
+        t.bent = t.bent! & ~(1 << i);
+        t.nails = t.nails! & ~(1 << i);
+        t.pullAt = -1;
+        t.pulling = 0;
+        t.step = 1;
+        await setNail(i);
+        t.step = 3;
+        b = -1;
+        continue;
+      }
+      t[`d${i}`] = (b + 1) / nt.blows;
+      await chore(t, 0.3, () => {});
+    }
+    // A heave between nails: the thing inside pushes the lid up.
+    if (i === 0) {
+      t.warn = 1;
+      await chore(t, nt.warnSec, () => {});
+      t.warn = 0;
+      t.heaves = t.heaves! + 1;
+      await chore(t, nt.heaveSec, (x) => (t.lid = nt.ajarM + nt.heaveM * Math.sin(Math.PI * x)));
+    }
+  }
+  t.lid = 0;
+  t.step = 5;
+  await chore(t, nt.quietSec, () => {});
+  t.step = 6;
+  t.bag = 0;
+  await chore(t, nt.bagSec, (x) => (t.bag = x));
+  t.hammer = 0;
+  send("taskDone", { stationId: "task-trunk" });
+  await pause(0.8);
+  note(done ? "nailed it shut" : "the trunk was not done");
+  await choreBack("trunk");
+}
+
+const wr = config.tasks.hands.waterRoses;
+while (env.FRIEND_SHOW === "roses") {
+  await choreStart("roses");
+  if (!(await toChore("roses"))) continue;
+  const r: Record<string, number> = { pump: 0, step: 0, bag: 0, place: 0, lift: 0, water: 0, u: -0.17, tilt: 0, flow: 0, primed: 0, strokes: 0, coughs: 0, spills: 0 };
+  for (let i = 0; i < wr.pots; i++) {
+    r[`s${i}`] = 0;
+    r[`p${i}`] = 0;
+  }
+  const pots = [-0.14, 0.17, 0.48];
+  // Up from their side, under the spout, the bail laid down and the lever taken.
+  await chore(r, wr.sideSec, (x) => (r.bag = x));
+  r.step = 1;
+  await chore(r, wr.placeSec, (x) => (r.place = x));
+  r.step = 2;
+  // A stroke about a second: two coughs, then a gush each stroke.
+  while (r.water! < wr.fullAt) {
+    await chore(r, 0.6, (x) => (r.pump = ease(x)));
+    if (r.strokes! < wr.primeStrokes) r.coughs = r.coughs! + 1;
+    else {
+      r.primed = 1;
+      r.water = Math.min(1, r.water! + wr.perStroke);
+    }
+    r.strokes = r.strokes! + 1;
+    await chore(r, 0.5, (x) => (r.pump = 1 - ease(x)));
+  }
+  r.step = 3;
+  await chore(r, wr.liftSec, (x) => (r.lift = x));
+  r.step = 4;
+  for (let i = 0; i < wr.pots; i++) {
+    const from = r.u!, to = pots[i]! - 0.03;
+    await chore(r, Math.abs(to - from) / 0.2 + 0.3, (x) => (r.u = from + (to - from) * ease(x)));
+    await chore(r, 0.8, (x) => (r.tilt = 0.55 * ease(x)));
+    r.flow = 0.07;
+    const water = r.water!;
+    await chore(r, wr.soakNeed / 0.07, (x) => {
+      r.water = Math.max(0, water - 0.3 * x);
+      r[`s${i}`] = wr.soakNeed * x;
+    });
+    r[`s${i}`] = wr.soakNeed;
+    r.flow = 0;
+    await chore(r, 0.6, (x) => (r.tilt = 0.55 * (1 - ease(x))));
+  }
+  r.step = 6;
+  r.bag = 0;
+  await chore(r, wr.sideSec, (x) => (r.bag = x));
+  send("taskDone", { stationId: "task-roses" });
+  await pause(0.8);
+  note(done ? "watered the roses" : "the roses were not done");
+  await choreBack("roses");
+}
+
+const fu = config.tasks.hands.furnace;
+while (env.FRIEND_SHOW === "furnace") {
+  await choreStart("furnace");
+  if (!(await toChore("furnace"))) continue;
+  const f: Record<string, number> = { hatch: 0, step: 0, brought: 1, fed: 0, set: 0, take: 0, tilt: 0, down: 0, coal: 1, flow: 0, fire: fu.startFire, fireTo: fu.startFire, choke: -1, blowback: -1, wheel: 0, handDeg: 0, regrip: -1, needle: fu.startPressure, chokes: 0, blowbacks: 0, bangs: 0 };
+  /** The fire grows toward what is fed, and once both are burnt the needle follows the fire less the valve. */
+  const burn = (dt: number) => {
+    f.fire = f.fire! + Math.sign(f.fireTo! - f.fire!) * Math.min(Math.abs(f.fireTo! - f.fire!), dt / fu.fireSec);
+    if (f.fed! >= fu.scuttles) {
+      const settle = f.fire! * (1 - Math.min(1, f.wheel! / fu.openDeg) * fu.ventShare);
+      f.needle = f.needle! + (settle - f.needle!) * Math.min(1, dt / fu.pressureSec);
+    }
+  };
+  const go = (sec: number, step: (t: number) => void) =>
+    chore(f, sec, (t) => {
+      step(t);
+      burn(0.1);
+    });
+  const feed = async (choke: boolean) => {
+    f.step = 1;
+    f.take = 0;
+    await go(fu.takeSec, (x) => (f.take = x));
+    f.step = 2;
+    await go(1.4, (x) => (f.tilt = (choke ? 0.95 : 0.7) * ease(x)));
+    let choked = false;
+    await go(choke ? 4 : 5, (x) => {
+      f.flow = choke && x < 0.3 ? fu.coalPerSec * 0.9 : fu.coalPerSec * 0.18;
+      f.coal = Math.max(0, 1 - x);
+      f.fireTo = Math.min(1, fu.startFire + (f.fed! + 1 - f.coal!) / fu.scuttles);
+      if (choke && !choked && x > 0.12) {
+        choked = true;
+        f.choke = 0;
+        f.chokes = f.chokes! + 1;
+        f.fire = Math.max(0, f.fire! - fu.chokeLoss);
+      }
+      if (f.choke! >= 0) f.choke = f.choke! + 0.1 / 1.6 >= 1 ? -1 : f.choke! + 0.1 / 1.6;
+      if (choke && x > 0.3) f.tilt = Math.max(0.7, f.tilt! - 0.02);
+    });
+    f.flow = 0;
+    f.choke = -1;
+    const tilted = f.tilt!;
+    await go(0.6, (x) => (f.tilt = tilted * (1 - x)));
+    f.step = 3;
+    await go(fu.setSec, (x) => (f.down = x));
+    f.fed = f.fed! + 1;
+    f.coal = 1;
+    f.down = 0;
+  };
+  // The scuttle set down from their hand; the door pulled open, swinging on by itself; the banked fire blows back.
+  await go(1.1, (x) => (f.set = x));
+  f.set = 1;
+  await go(1.2, (x) => (f.hatch = fu.doorFreeAt * ease(x)));
+  await go((1 - fu.doorFreeAt) / fu.doorSwingPerSec, (x) => (f.hatch = fu.doorFreeAt + (1 - fu.doorFreeAt) * x));
+  f.blowback = 0;
+  f.blowbacks = 1;
+  await go(0.9, (x) => (f.blowback = x));
+  f.blowback = -1;
+  await feed(false);
+  // Out for the other scuttle, the door left open.
+  f.step = 4;
+  send("taskLook", { ...f });
+  await pause(0.5);
+  send("taskCancel");
+  await pause(0.6);
+  await walk(CHORES.furnace!.back.x, CHORES.furnace!.back.z);
+  await pause(1);
+  if (!(await toChore("furnace"))) continue;
+  f.brought = 2;
+  f.set = 0;
+  await go(1.1, (x) => (f.set = x));
+  f.set = 1;
+  await feed(true);
+  // Both burnt: the door pushed shut, and the wheel turned hand over hand until the needle sits in the green.
+  f.step = 5;
+  await go(1.6, (x) => (f.hatch = 1 - ease(x)));
+  f.step = 6;
+  await go(1.5, () => {});
+  const still = ((1 - (fu.safeMin + fu.safeMax) / 2) / fu.ventShare) * fu.openDeg;
+  while (f.wheel! < still - 1) {
+    const from = f.wheel!, turnBy = Math.min(fu.regripDeg, still - from);
+    await go(turnBy / 70, (x) => {
+      f.wheel = from + turnBy * x;
+      f.handDeg = turnBy * x;
+    });
+    f.handDeg = 0;
+    f.regrip = 0;
+    await go(fu.regripSec, (x) => (f.regrip = x));
+    f.regrip = -1;
+  }
+  let held = 0;
+  for (let i = 0; i < 400 && held < fu.holdSec + 0.5; i++) {
+    await go(0.1, () => {});
+    held = f.needle! >= fu.safeMin && f.needle! <= fu.safeMax ? held + 0.1 : 0;
+  }
+  f.step = 7;
+  send("taskLook", { ...f });
+  send("taskDone", { stationId: "task-boiler" });
+  await pause(0.8);
+  note(done ? "fed the furnace and settled the boiler" : "the furnace was not done");
+  await choreBack("furnace");
+}
+
 for (;;) {
   room.send("debug", { giveTask: "task-letter" });
   room.send("debug", { teleport: { x: -20.5, z: -0.8 } });
