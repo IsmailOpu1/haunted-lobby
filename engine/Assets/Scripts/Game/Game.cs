@@ -2038,6 +2038,7 @@ namespace Haunted.Game
                 if (stations.Hands(l.StationId) is PianoModel piano) { ShowPianoLook(l, piano, near, work); continue; }
                 if (stations.Hands(l.StationId) is ClockModel clockModel) { ShowClockLook(l, clockModel, near, work); continue; }
                 if (stations.Hands(l.StationId) is SwitchboardModel switchboard) { if (l.Plugs >= 0) ShowPlugLook(l, switchboard, near, work, dt); continue; }
+                if (stations.Hands(l.StationId) is TrunkModel trunkModel) { if (l.Chore != null && l.Chore.ContainsKey("nails")) ShowTrunkLook(l, trunkModel, near, work, dt); continue; }
                 var model = stations.Hands(l.StationId) as LetterModel;
                 if (model == null) continue;
                 // What you did yourself you know best.
@@ -2073,6 +2074,12 @@ namespace Haunted.Game
                 {
                     plugsShown.Remove(id);
                     switchboard.Board.Rest(switchboard.Kept);
+                }
+                // A friend's trunk with no look left: as it stands (what is nailed stays nailed).
+                if (stations.Hands(id) is TrunkModel trunkModel && trunkModel.Board != null && id != openStation)
+                {
+                    choresShown.Remove(id);
+                    trunkModel.Board.Rest(trunkModel.Kept);
                 }
             }
             stations.Refresh();
@@ -2259,6 +2266,112 @@ namespace Haunted.Game
             else if (onNotes) { job.Hand = true; job.HandAt = board.NotesPinch; job.HandTurn = board.BoardTurn; job.HandGrip = BodyPose.Notes; }
             work[l.By] = job;
         }
+        /// <summary>A chore's look as last drawn: its numbers, smoothed between the server's words, and a blow under way.</summary>
+        class ChoreShown { public Dictionary<string, double> Was, Smooth = new Dictionary<string, double>(); public double Blow = -1, BlowRaise; }
+        readonly Dictionary<string, ChoreShown> choresShown = new Dictionary<string, ChoreShown>();
+        /// <summary>Where a friend kneels at the trunk (the station's axes, three's): a little right of the middle, this far out from the lid's front.</summary>
+        const float TrunkStandRightM = 0.07f, TrunkStandOutM = 0.55f, TrunkLeanDeg = 14;
+
+        static double Num(Dictionary<string, double> d, string key, double or = 0) { return d != null && d.TryGetValue(key, out var v) ? v : or; }
+
+        /// <summary>A friend at the trunk (T13): the nails set and driven, bent and pulled, the lid heaving, the hammer in their
+        /// fist raised and brought down, the nail in their fingers; the sounds of it, where it is.</summary>
+        void ShowTrunkLook(Night.TaskLook l, TrunkModel model, HashSet<string> near, Dictionary<string, RemotePlayers.Work> work, float dt)
+        {
+            // What you did yourself you know best.
+            if (l.By == "" && model.Kept != null) return;
+            near.Add(l.StationId);
+            var trunk = model.Fancy();
+            var c = l.Chore;
+            int count = trunk.Count;
+            bool first = !choresShown.TryGetValue(l.StationId, out var s);
+            if (first) choresShown[l.StationId] = s = new ChoreShown { Was = new Dictionary<string, double>(c) };
+            looksShown[l.StationId] = l;
+            var at = trunk.Middle;
+            Func<string, bool> rose = key => Num(c, key) > Num(s.Was, key);
+            if (!first)
+            {
+                if (Num(c, "paper") > 0 && Num(s.Was, "paper") <= 0) TaskSounds.PlayAt("nailsRustle", at, ClockHeardM, 0);
+                for (int i = 0; i < count; i++)
+                {
+                    int bit = 1 << i;
+                    bool set = ((int)Num(c, "nails") & bit) != 0, wasSet = ((int)Num(s.Was, "nails") & bit) != 0;
+                    bool bentNow = ((int)Num(c, "bent") & bit) != 0, wasBent = ((int)Num(s.Was, "bent") & bit) != 0;
+                    if (set && !wasSet) TaskSounds.PlayAt("nailSet", at, ClockHeardM, 0);
+                    if (!bentNow && wasBent) TaskSounds.PlayAt("nailPull", at, ClockHeardM, 0);
+                    double d = Num(c, "d" + i), dWas = Num(s.Was, "d" + i);
+                    if (d > dWas + 1e-6) TaskSounds.PlayAt(d >= 1 ? "nailHome" : "hammerBlow", at, ClockHeardM, 0);
+                }
+                if (rose("warn")) TaskSounds.PlayAt("trunkScratch", at, ClockHeardM, 0);
+                if (rose("bursts")) TaskSounds.PlayAt("trunkBurst", at, ClockHeardM, 0);
+                else if (rose("heaves")) TaskSounds.PlayAt("trunkHeave", at, ClockHeardM, 0);
+                if (rose("bends")) TaskSounds.PlayAt("nailBend", at, ClockHeardM, 0);
+                if (rose("blows")) { s.Blow = 0; s.BlowRaise = Math.Max(Num(s.Smooth, "raise", Num(c, "raise")), NailTrunkLogic.N("raiseMin")); TaskSounds.PlayAt("hammerSwing", at, ClockHeardM, 0); }
+                if ((int)Num(c, "step") == (int)NailTrunkLogic.Step.Quiet && (int)Num(s.Was, "step") != (int)NailTrunkLogic.Step.Quiet) TaskSounds.PlayAt("trunkThump", at, ClockHeardM, 0);
+            }
+            s.Was = new Dictionary<string, double>(c);
+            // Between looks (lookHz) the hammer, the lid and the hands go on smoothly.
+            double k = Math.Min(1, dt * ClockFollowPerSec);
+            foreach (var key in new[] { "raise", "press", "lid", "setting", "pulling", "bag" })
+            {
+                double to = Num(c, key), now = Num(s.Smooth, key, to);
+                s.Smooth[key] = key == "setting" && to < now - 0.5 || key == "bag" && to < now - 0.5 ? to : now + (to - now) * k;
+            }
+            if (s.Blow >= 0) { s.Blow += dt / NailTrunkLogic.N("blowSec"); if (s.Blow >= 1) s.Blow = -1; }
+            var set3 = new bool[count];
+            var bent3 = new bool[count];
+            var driven = new double[count];
+            for (int i = 0; i < count; i++) { set3[i] = ((int)Num(c, "nails") & 1 << i) != 0; bent3[i] = ((int)Num(c, "bent") & 1 << i) != 0; driven[i] = Num(c, "d" + i); }
+            int pullAt = (int)Num(c, "pullAt", -1), setAt = (int)Num(c, "setAt", -1);
+            var step = (NailTrunkLogic.Step)(int)Num(c, "step");
+            trunk.Nails(set3, driven, bent3, pullAt, Num(s.Smooth, "pulling"), Num(c, "paper") > 0);
+            trunk.Lid(Num(s.Smooth, "lid"));
+            int current = Array.FindIndex(driven, d => d < 1);
+            bool hammer = Num(c, "hammer") > 0 && l.By != "";
+            var job = l.By != "" ? new RemotePlayers.Work
+            {
+                At = trunk.Root, Chore = true, Kneel = true, Facing = trunk.Root.forward,
+                StandAt = trunk.Root.TransformPoint(Shapes.P(TrunkStandRightM, 0, NailTrunk.HingeZ + NailTrunk.LidDeep + TrunkStandOutM)),
+                LeanDeg = (float)Num(s.Smooth, "press") * TrunkLeanDeg,
+            } : null;
+            Vector3 goal = Vector3.zero;
+            Quaternion goalTurn = Quaternion.identity;
+            bool hand = false;
+            if (hammer && (step == NailTrunkLogic.Step.Nail || step == NailTrunkLogic.Step.Quiet) && current >= 0 || hammer && step == NailTrunkLogic.Step.Quiet)
+            {
+                int on = current >= 0 ? current : count - 1;
+                trunk.Swing(on, current >= 0 ? driven[on] : 1, s.Blow >= 0 ? s.BlowRaise : Math.Max(Num(s.Smooth, "raise"), 0.1), s.Blow, out goal, out goalTurn);
+                hand = true;
+            }
+            else if (hammer && step == NailTrunkLogic.Step.Pull && pullAt >= 0) { trunk.Claw(pullAt, Num(s.Smooth, "pulling"), out goal, out goalTurn); hand = true; }
+            if (hand)
+            {
+                // Their hand goes where the hammer should be; the hammer is drawn where their hand is, so it never hangs in the air.
+                var drawAt = goal;
+                var drawTurn = goalTurn;
+                if (others.HeldThing(l.By, out var handAt, out var handTurn) && Vector3.Distance(handAt, goal) < PlugInHandM) { drawAt = handAt; drawTurn = handTurn; }
+                trunk.SetHammer(true, drawAt, drawTurn);
+                job.Hand = true; job.HandAt = goal; job.HandTurn = goalTurn; job.HandGrip = BodyPose.Handle;
+            }
+            else trunk.SetHammer(false, Vector3.zero, Quaternion.identity);
+            // Setting a nail: from the paper to its mark, pinched.
+            double sp = Num(s.Smooth, "setting");
+            if (l.By != "" && step == NailTrunkLogic.Step.Set && setAt >= 0 && setAt < count && sp >= 0.3)
+            {
+                var pinch = trunk.PaperPinch + trunk.Hinge.up * 0.02f;
+                var over = trunk.Mark(setAt) + trunk.Hinge.up * (NailTrunk.Stand(0) + 0.035f);
+                var into = trunk.Mark(setAt) + trunk.Hinge.up * NailTrunk.Stand(0);
+                goal = sp < 0.8 ? Vector3.Lerp(pinch, over, Mathf.SmoothStep(0, 1, (float)((sp - 0.4) / 0.4))) : Vector3.Lerp(over, into, (float)((sp - 0.8) / 0.2));
+                goalTurn = trunk.Upright;
+                var drawAt = goal;
+                if (others.HeldThing(l.By, out var handAt, out var handTurn) && Vector3.Distance(handAt, goal) < PlugInHandM) drawAt = handAt;
+                trunk.SetPinched(true, drawAt, goalTurn);
+                job.Hand = true; job.HandAt = goal; job.HandTurn = goalTurn; job.HandGrip = BodyPose.Nail;
+            }
+            else trunk.SetPinched(false, Vector3.zero, Quaternion.identity);
+            if (job != null) work[l.By] = job;
+        }
+
         readonly Dictionary<string, Vector3> clockShown = new Dictionary<string, Vector3>();
 
         /// <summary>The pianos' keys go down and come up again, but for the one you are at.</summary>
@@ -2285,6 +2398,7 @@ namespace Haunted.Game
                 if (stations.Hands(t.Id) is PianoModel piano) { piano.Kept = null; piano.Presses = piano.Wrongs = piano.Notes = 0; }
                 if (stations.Hands(t.Id) is ClockModel clock && clock.Kept != null) { clock.Kept = null; if (clock.Winding != null) { clock.Winding.SetDoor(0); clock.Winding.SetKey(false, 0, 0); } clock.ShowTime(); }
                 if (stations.Hands(t.Id) is SwitchboardModel switchboard) { switchboard.Kept = null; if (switchboard.Board != null) switchboard.Board.Rest(null); }
+                if (stations.Hands(t.Id) is TrunkModel trunkModel) { trunkModel.Kept = null; if (trunkModel.Board != null) trunkModel.Board.Rest(null); }
                 var model = stations.Hands(t.Id) as LetterModel;
                 if (model == null || model.Kept == null) continue;
                 model.Kept = null;
@@ -2295,7 +2409,7 @@ namespace Haunted.Game
 
         void UpdateHands(float dt)
         {
-            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : hands.Shown.ContainsKey("plugs") ? "plugBoard" : "lighter", "lookHz")))
+            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : hands.Shown.ContainsKey("plugs") ? "plugBoard" : hands.Shown.ContainsKey("nails") ? "nailTrunk" : hands.Shown.ContainsKey("pump") ? "waterRoses" : hands.Shown.ContainsKey("hatch") ? "furnace" : "lighter", "lookHz")))
             {
                 beatsSent = hands.Task.Beats;
                 lookSentAt = Time.realtimeSinceStartupAsDouble;

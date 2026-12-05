@@ -81,6 +81,7 @@ import {
   type PianoLook,
   type ClockLook,
   type PlugLook,
+  type TrunkLook,
   type TaskLook,
   type RelicNear,
   type RelicStatus,
@@ -289,7 +290,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   /** A room for trying new tasks (debug servers only, GDD 26.18). */
   private trialTasks = false;
   /** How tasks being worked on look, by station: friends nearby see them (GDD 26.18). by: who works on it, or "". */
-  private taskLooks = new Map<string, { by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook)>();
+  private taskLooks = new Map<string, { by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook)>();
   /** The ghost's navmesh once the relic door is open (until then it walks one with the door as a wall). */
   private openNav: NavMap | null = null;
   /** This map's ghost trick, or null (GDD 12.5). */
@@ -2622,9 +2623,55 @@ export class HauntedRoom extends Room<{ state: GameState }> {
         pull: within(pull, 0, 1),
         calls: calls === true,
       });
+    } else if (def.minigame === "trunk") {
+      this.taskLooks.set(id, { by: sessionId, ...this.trunkLook(m as Record<string, unknown>, within) });
     } else if (def.minigame === "letter") {
       this.taskLooks.set(id, { by: sessionId, lit: lit === true, open: open === true, strikes: Math.floor(within(strikes, 0, lighter.strikesMax)), heat: within(heat, 0, 1), burned: within(burned, 0, 1), sway: within(sway, -lighter.swayM, lighter.swayM) });
     }
+  }
+
+  /** The trunk's look (T13), every number held to what the trunk can show. */
+  private trunkLook(r: Record<string, unknown>, within: (n: unknown, least: number, most: number) => number): TrunkLook {
+    const { nails, heaveM, burstM, ajarM } = config.tasks.hands.nailTrunk;
+    const all = 2 ** nails - 1;
+    const count = (n: unknown) => Math.floor(within(n, 0, config.tasks.hands.piano.countMax));
+    const one = (n: unknown) => Math.floor(within(n, -1, nails - 1));
+    const look: TrunkLook = {
+      nails: Math.floor(within(r.nails, 0, all)),
+      bent: Math.floor(within(r.bent, 0, all)),
+      step: Math.floor(within(r.step, 0, 7)),
+      bag: within(r.bag, 0, 1),
+      setAt: one(r.setAt),
+      setting: within(r.setting, 0, 1),
+      pullAt: one(r.pullAt),
+      pulling: within(r.pulling, 0, 1),
+      press: within(r.press, 0, 1),
+      raise: within(r.raise, 0, 1),
+      blow: within(r.blow, -1, 1),
+      lid: within(r.lid, 0, ajarM + heaveM + burstM),
+      hammer: within(r.hammer, 0, 1) >= 0.5 ? 1 : 0,
+      paper: within(r.paper, 0, 1) >= 0.5 ? 1 : 0,
+      warn: within(r.warn, 0, 1) >= 0.5 ? 1 : 0,
+      blows: count(r.blows),
+      heaves: count(r.heaves),
+      bursts: count(r.bursts),
+      bends: count(r.bends),
+    };
+    for (let i = 0; i < nails; i++) look[`d${i}`] = within(r[`d${i}`], 0, 1);
+    return look;
+  }
+
+  /** Stepping away from the trunk (NailTrunkLogic.Left): what is set and driven stays, a bent nail is pulled, the hammer goes to the bag. */
+  private trunkLeft(look: TrunkLook): Partial<TrunkLook> {
+    const { nails, ajarM } = config.tasks.hands.nailTrunk;
+    const left: Partial<TrunkLook> = { nails: look.nails & ~look.bent, bent: 0, step: 0, bag: 0, setAt: -1, setting: 0, pullAt: -1, pulling: 0, press: 0, raise: 0, blow: -1, hammer: 0, warn: 0 };
+    let home = true;
+    for (let i = 0; i < nails; i++) {
+      if (look.bent & (1 << i)) left[`d${i}`] = 0;
+      else if ((look[`d${i}`] ?? 0) < 1) home = false;
+    }
+    left.lid = home && look.bent === 0 ? 0 : ajarM;
+    return left;
   }
 
   private sendTaskLooks() {
@@ -2661,7 +2708,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (mine) mine.workedSec = sim.task.elapsed;
     const look = this.taskLooks.get(id);
     // Stepping away keeps what is done: a switchboard being cleared at the end stays with every cable home (PlugBoardLogic.Left).
-    if (look?.by === sessionId) Object.assign(look, { by: "" }, "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
+    if (look?.by === sessionId) Object.assign(look, { by: "" }, "nails" in look ? this.trunkLeft(look) : "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
     if (reason === "done") this.taskLooks.delete(id);
     sim.task = null;
     if (player && player.action === "task") {

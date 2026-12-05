@@ -717,7 +717,24 @@ piece("bridal-classic-nightstand-1", "table", "Bridal Suite", -7.75, 18.18, 0.56
         { ...task("task-mirror", "Clean the mirror", "Bridal Suite", "mirror", -0.7, 12), trial: {} },
         task("task-cradle", "Rock the cradle", "Nursery", "cradle", 3, 12, false, true),
         task("task-sheets", "Fold the bedsheets", "Guest Room 1", "sheets", -13, 7.5),
-        task("task-trunk", "Seal the old trunk", "Staff Quarters", "trunk", 22.53, 3.3),
+        {
+          ...task("task-trunk", "Seal the old trunk", "Staff Quarters", "trunk", 22.53, 3.3),
+          trial: {
+            errand: {
+              item: "hammerNails",
+              missing: "You need a hammer and nails.",
+              // Upstairs, where a handyman might put them down, none of them another errand's: the staff room's work
+              // table, the laundry's work table, the nursery's side table, Guest Room 3's desk and Guest Room 4's round table.
+              places: [
+                { x: 17.7, z: -0.45, heightM: 0.76 },
+                { x: 11.95, z: -12.2, heightM: 0.8 },
+                { x: 1.6, z: 6.8, heightM: 0.551 },
+                { x: -14.75, z: -7.45, heightM: 0.78 },
+                { x: 15.5, z: 5.75, heightM: 0.746 },
+              ],
+            },
+          },
+        },
         task("task-boiler", "Turn the boiler valve", "Laundry", "boiler", 12.2, -20),
       ],
       relicSpots: [

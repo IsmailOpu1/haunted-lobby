@@ -241,7 +241,38 @@ export interface PlugLook {
   calls: boolean;
 }
 
-export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook);
+/**
+ * The trunk's (T13). nails, bent: the nails set in their marks and bent over, as bits; d0, d1, ...: how far each is
+ * driven (0 to 1). step: NailTrunkLogic.Step's number; bag: the trip to the bag (0 to 1); setAt, setting: the nail
+ * being set (or -1) and how far; pullAt, pulling: the bent nail being pulled (or -1) and how far. press: their weight
+ * on the lid; raise: the hammer raised; blow: a blow coming down (0 to 1, -1: none); lid: how far the lid stands up
+ * (metres); hammer: it is in their hand (0 or 1); paper: the twist of nails lies on the lid; warn: a scratch inside
+ * now (0 or 1); blows, heaves, bursts, bends: counts.
+ */
+export interface TrunkLook {
+  nails: number;
+  bent: number;
+  step: number;
+  bag: number;
+  setAt: number;
+  setting: number;
+  pullAt: number;
+  pulling: number;
+  press: number;
+  raise: number;
+  blow: number;
+  lid: number;
+  hammer: number;
+  paper: number;
+  warn: number;
+  blows: number;
+  heaves: number;
+  bursts: number;
+  bends: number;
+  [driven: `d${number}`]: number;
+}
+
+export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook);
 
 /** id: the item's, the jar's or the relic's. x, z, heightM: where it lay or falls. to: who is given it. */
 export interface HandMove {

@@ -74,7 +74,17 @@ namespace Haunted.Game
         /// <summary>It is done with: the glass slowly mists over again.</summary>
         public Action Mist;
     }
-    public class TrunkModel : HandsModel { public GameObject Lid; public List<GameObject> Latches; public Action<double, double[], double> SetTrunk; }
+    public class TrunkModel : HandsModel
+    {
+        public GameObject Lid;
+        public List<GameObject> Latches;
+        public Action<double, double[], double> SetTrunk;
+        /// <summary>The trunk nailed shut (GDD 26.18): its nails, hammer and paper of nails, made the first time they are asked
+        /// for; what you have done of it so far.</summary>
+        public Func<NailTrunk> Fancy;
+        public NailTrunk Board;
+        public NailTrunkLogic Kept;
+    }
     public class PianoModel : HandsModel
     {
         public List<GameObject> Keys;
@@ -134,6 +144,8 @@ namespace Haunted.Game
         const double MOBILE_TURN_RAD_PER_SEC = 1.5, BOARD_Y = 1.3, BOARD_FRONT_Z = -0.025, BOARD_ROW_M = 0.2, SOCKET_GAP_M = 0.2, SOCKET_PLATE_M = 0.07;
         static readonly int[] CABLE_COLORS = { 0xb03a2e, 0x2e7d4f, 0x2f5fa8, 0xc9a23a, 0x8a4aa0, 0xd8d0c0 };
         static readonly string[] CABLE_SIGNS = { "circle", "triangle", "square", "cross", "diamond", "star" };
+        /// <summary>How far the trunk's lid turns at its full open (SetTrunk's 1).</summary>
+        public const double TrunkLidOpenRad = TRUNK_LID_OPEN_RAD;
         const double MIRROR_Y = 1.45, TRUNK_LID_OPEN_RAD = 0.6, TRUNK_RATTLE_RAD = 0.04, SHEET_W_M = 0.9, SHEET_D_M = 0.5, SHEET_THICK_M = 0.004, LOCKBOX_OPEN_RAD = 1.2;
         const double DRAIN_INNER_M = 0.56, DRAIN_CURB_M = 0.08, DRAIN_CURB_WIDTH_M = 0.07, DRAIN_WATER_Y = 0.05, DRAIN_HAND_DEPTH_M = 0.15, DRAIN_LIFT_M = 0.35;
 
@@ -1426,21 +1438,23 @@ namespace Haunted.Game
                 pivots.Add(pivot);
             }
             double open = 0, rattle = 0;
+            var trunk = new TrunkModel
+            {
+                Kind = "trunk", Root = g, Lid = lid, Latches = latches,
+                SetTrunk = (lidOpen, latchDeg, r) =>
+                {
+                    open = lidOpen;
+                    rattle = r;
+                    for (int i = 0; i < pivots.Count; i++) Turn(pivots[i], 0, 0, -(i < latchDeg.Length ? latchDeg[i] : 0) * Math.PI / 180);
+                },
+            };
+            trunk.Fancy = () => trunk.Board ?? (trunk.Board = new NailTrunk(trunk, hinge, HandsConfig.I("nailTrunk", "nails")));
             return new StationView
             {
                 Root = g,
                 // The lid strains against the latches when it is about to burst.
                 Tick = time => Turn(hinge, -open * TRUNK_LID_OPEN_RAD - rattle * TRUNK_RATTLE_RAD * Math.Abs(Math.Sin(time * 31)), 0, 0),
-                Hands = new TrunkModel
-                {
-                    Kind = "trunk", Root = g, Lid = lid, Latches = latches,
-                    SetTrunk = (lidOpen, latchDeg, r) =>
-                    {
-                        open = lidOpen;
-                        rattle = r;
-                        for (int i = 0; i < pivots.Count; i++) Turn(pivots[i], 0, 0, -(i < latchDeg.Length ? latchDeg[i] : 0) * Math.PI / 180);
-                    },
-                },
+                Hands = trunk,
             };
         }
 

@@ -526,6 +526,128 @@ namespace Haunted.Game
                     return b;
                 }
                 // The new switchboard's (GDD 26.18).
+                case "nailsRustle":
+                {
+                    // The twist of brown paper opened on the lid: a crackle of paper and the nails in it chinking together.
+                    var b = New(0.6);
+                    Noise(b, Filter.BandPass, Fixed(2600), 0.9, t => 0.07 * Math.Min(1, t / 0.04) * Math.Max(0, 1 - t / 0.45) * (0.5 + 0.5 * Math.Abs(Math.Sin(2 * Math.PI * 23 * t))), 0, 0.45);
+                    foreach (var c in new[] { new[] { 0.08, 4100 }, new[] { 0.17, 3600 }, new[] { 0.31, 4600 } })
+                        Osc(b, Wave.Sine, Fixed(c[1]), Tone(0.035, 0.05, c[0]), c[0], c[0] + 0.06);
+                    return b;
+                }
+                case "nailSet":
+                {
+                    // A nail's point pressed into old wood: a short creak of the grain and a tick of the steel.
+                    var b = New(0.25);
+                    Noise(b, Filter.BandPass, Exp(700, 1300, 0, 0.12), 4, t => 0.08 * Math.Min(1, t / 0.03) * Math.Max(0, 1 - t / 0.14), 0, 0.14);
+                    Osc(b, Wave.Sine, Fixed(5200), Tone(0.025, 0.03, 0.12), 0.12, 0.16);
+                    return b;
+                }
+                case "hammerTake":
+                {
+                    // The hammer drawn out of the bag: canvas and the head knocking against something in it.
+                    var b = New(0.45);
+                    Noise(b, Filter.BandPass, Fixed(1500), 0.8, t => 0.06 * Math.Min(1, t / 0.05) * Math.Max(0, 1 - t / 0.3), 0, 0.3);
+                    Osc(b, Wave.Triangle, Exp(1900, 1500, 0.3, 0.42), Tone(0.08, 0.12, 0.3), 0.3, 0.42);
+                    Noise(b, Filter.HighPass, Fixed(3000), 1, Tone(0.08, 0.02, 0.3), 0.3, 0.33);
+                    return b;
+                }
+                case "trunkScratch":
+                {
+                    // Something inside drags its nails across the lid's underside: slow, uneven scrapes.
+                    var b = New(1.0);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        double s0 = i * 0.27 + (i == 1 ? 0.05 : 0), e = s0 + 0.22;
+                        Noise(b, Filter.BandPass, Exp(1800 + 500 * i, 3400, s0, e), 6, t => t < s0 || t > e ? 0 : 0.12 * Math.Sin(Math.PI * (t - s0) / 0.22) * (0.55 + 0.45 * Math.Sin(2 * Math.PI * 61 * t)), s0, e);
+                    }
+                    return b;
+                }
+                case "trunkHeave":
+                {
+                    // It heaves against your weight: a deep knock from inside, the lid's boards groaning, the nails creaking.
+                    var b = New(0.8);
+                    Osc(b, Wave.Sine, Exp(70, 45, 0, 0.35), Tone(0.5, 0.35, 0), 0, 0.4);
+                    Noise(b, Filter.LowPass, Fixed(380), 0.9, Tone(0.3, 0.25, 0), 0, 0.3);
+                    Noise(b, Filter.BandPass, Exp(420, 300, 0.05, 0.6), 9, t => 0.09 * Math.Min(1, (t - 0.05) / 0.08) * Math.Max(0, 1 - (t - 0.05) / 0.55), 0.05, 0.6);
+                    return b;
+                }
+                case "trunkBurst":
+                {
+                    // Nobody on it: the lid bangs up against the nails and drops back with a slam.
+                    var b = New(1.2);
+                    Osc(b, Wave.Sine, Exp(90, 40, 0, 0.3), Tone(0.75, 0.3, 0), 0, 0.35);
+                    Noise(b, Filter.LowPass, Exp(2400, 500, 0, 0.2), 0.8, Tone(0.6, 0.2, 0), 0, 0.25);
+                    Noise(b, Filter.BandPass, Fixed(3300), 2, Tone(0.18, 0.04, 0.02), 0.02, 0.08);
+                    Osc(b, Wave.Sine, Exp(110, 50, 0.55, 0.8), Tone(0.6, 0.25, 0.55), 0.55, 0.85);
+                    Noise(b, Filter.LowPass, Exp(1800, 400, 0.55, 0.75), 0.8, Tone(0.5, 0.2, 0.55), 0.55, 0.8);
+                    return b;
+                }
+                case "hammerSwing":
+                {
+                    // The hammer coming down: a short rush of air.
+                    var b = New(0.25);
+                    Noise(b, Filter.BandPass, Exp(500, 1400, 0, 0.2), 1.2, t => 0.06 * Math.Pow(Math.Min(1, t / 0.2), 2), 0, 0.22);
+                    return b;
+                }
+                case "hammerBlow":
+                {
+                    // Steel on a nail's head driving it into oak: a hard ring over a woody knock.
+                    var b = New(0.5);
+                    Noise(b, Filter.HighPass, Fixed(2500), 1, Tone(0.35, 0.015, 0), 0, 0.03);
+                    Osc(b, Wave.Sine, Fixed(3150), Tone(0.12, 0.25, 0), 0, 0.3);
+                    Osc(b, Wave.Sine, Fixed(4740), Tone(0.06, 0.15, 0), 0, 0.2);
+                    Osc(b, Wave.Triangle, Exp(240, 130, 0, 0.12), Tone(0.45, 0.14, 0), 0, 0.16);
+                    Noise(b, Filter.LowPass, Fixed(900), 0.8, Tone(0.35, 0.08, 0), 0, 0.1);
+                    return b;
+                }
+                case "nailHome":
+                {
+                    // The last blow: the head flush, the hammer meets the lid itself; a deader, deeper knock.
+                    var b = New(0.5);
+                    Noise(b, Filter.HighPass, Fixed(2200), 1, Tone(0.25, 0.012, 0), 0, 0.025);
+                    Osc(b, Wave.Sine, Fixed(2850), Tone(0.06, 0.1, 0), 0, 0.12);
+                    Osc(b, Wave.Triangle, Exp(170, 90, 0, 0.18), Tone(0.6, 0.2, 0), 0, 0.22);
+                    Noise(b, Filter.LowPass, Fixed(600), 0.8, Tone(0.45, 0.12, 0), 0, 0.14);
+                    return b;
+                }
+                case "hammerBounce":
+                {
+                    // Struck with nobody leaning on the lid: it gives and the hammer bounces off with a dull clack.
+                    var b = New(0.4);
+                    Osc(b, Wave.Triangle, Exp(330, 200, 0, 0.08), Tone(0.3, 0.09, 0), 0, 0.1);
+                    Noise(b, Filter.BandPass, Fixed(1200), 1.5, Tone(0.2, 0.05, 0), 0, 0.06);
+                    Osc(b, Wave.Triangle, Exp(300, 190, 0.11, 0.17), Tone(0.12, 0.06, 0.11), 0.11, 0.18);
+                    return b;
+                }
+                case "nailBend":
+                {
+                    // Struck as the lid jumped: a glancing ring and the nail folding over with a short screech of steel.
+                    var b = New(0.6);
+                    Noise(b, Filter.HighPass, Fixed(2000), 1, Tone(0.3, 0.015, 0), 0, 0.03);
+                    Osc(b, Wave.Sine, Exp(3300, 2400, 0, 0.3), Tone(0.1, 0.3, 0), 0, 0.32);
+                    Noise(b, Filter.BandPass, Exp(4200, 2600, 0.03, 0.25), 8, t => 0.08 * Math.Max(0, 1 - (t - 0.03) / 0.22), 0.03, 0.25);
+                    return b;
+                }
+                case "nailPull":
+                {
+                    // The claw draws the bent nail out of the wood: a long, rising squeal and a pop as it comes free.
+                    var b = New(0.9);
+                    Noise(b, Filter.BandPass, Exp(900, 2600, 0, 0.6), 10, t => 0.1 * Math.Min(1, t / 0.1) * (0.7 + 0.3 * Math.Sin(2 * Math.PI * 37 * t)), 0, 0.6);
+                    Osc(b, Wave.Saw, Exp(220, 520, 0, 0.6), t => 0.025 * Math.Min(1, t / 0.1), 0, 0.6);
+                    Noise(b, Filter.BandPass, Fixed(1800), 2, Tone(0.2, 0.04, 0.6), 0.6, 0.66);
+                    Osc(b, Wave.Sine, Fixed(4300), Tone(0.04, 0.08, 0.68), 0.68, 0.78);
+                    return b;
+                }
+                case "trunkThump":
+                {
+                    // All nailed down: one last heavy thump from inside, then nothing.
+                    var b = New(1.0);
+                    Osc(b, Wave.Sine, Exp(60, 35, 0, 0.5), Tone(0.7, 0.55, 0), 0, 0.6);
+                    Noise(b, Filter.LowPass, Fixed(300), 0.9, Tone(0.4, 0.3, 0), 0, 0.35);
+                    Noise(b, Filter.BandPass, Fixed(900), 6, Tone(0.05, 0.4, 0.05), 0.05, 0.45);
+                    return b;
+                }
                 case "notesClip":
                 {
                     // A bulldog clip's jaws let go on the card: a steel snap and the card's tap on the board.

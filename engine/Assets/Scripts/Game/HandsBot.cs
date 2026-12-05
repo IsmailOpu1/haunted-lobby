@@ -203,6 +203,7 @@ namespace Haunted.Game
             if (task is RosesTask) return Roses((RosesTask)task);
             if (task is SwitchboardTask) return Switchboard((SwitchboardTask)task);
             if (task is PlugBoardTask) return Plugs((PlugBoardTask)task);
+            if (task is NailTrunkTask) return Nails((NailTrunkTask)task);
             if (task is FingerPianoTask) return Finger((FingerPianoTask)task);
             if (task is PalmMirrorTask) return Palm((PalmMirrorTask)task);
             if (task is MirrorTask) return Mirror((MirrorTask)task);
@@ -573,6 +574,81 @@ namespace Haunted.Game
             while (!t.Done) { look(); yield return null; }
         }
         bool sparked, leftPlugs;
+
+        /// <summary>
+        /// The trunk (T13) as a careful player: the nails set, then for each blow lean on the lid, raise the hammer slowly
+        /// and flick it down, waiting out each scratch and heave. -trunkCareless: one blow struck into a heave (the nail
+        /// bends and is pulled) and one heave let through without leaning (it bursts). -trunkLeave: steps away with one
+        /// nail home.
+        /// </summary>
+        IEnumerator Nails(NailTrunkTask t)
+        {
+            var l = t.logic;
+            int n = 0, inStep = 0;
+            double since = 0;
+            var step = (NailTrunkLogic.Step)(-1);
+            Action<string> shoot = what => { Debug.Log("Hands test: trunk " + n.ToString("00") + " " + l.Now + " " + what + " press " + l.Press.ToString("0.00") + " raise " + l.Raise.ToString("0.00") + " lid " + l.LidM.ToString("0.000")); Shot(ShotDir + "/trunk-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + (what != "" ? "-" + what : "") + ".png"); };
+            Action look = () =>
+            {
+                since += Dt;
+                if (l.Now != step) inStep = 0;
+                if (l.Now != step || since > 0.35 && inStep < 4) { step = l.Now; since = 0; inStep++; shoot(""); }
+            };
+            bool careless = Environment.CommandLine.Contains("-trunkCareless"), leave = Environment.CommandLine.Contains("-trunkLeave");
+            bool bentOnce = false, burstOnce = false;
+            Debug.Log("Hands test: the trunk at " + l.Now + ", driven " + string.Join(",", l.Driven.Select(d => d.ToString("0.00")).ToArray()));
+            while (l.Now != NailTrunkLogic.Step.Nail && !t.Done) { look(); yield return null; }
+            while (!t.Done)
+            {
+                if (l.Now != NailTrunkLogic.Step.Nail) { Release(); look(); yield return null; continue; }
+                if (leave && !leftTrunk && l.Driven.Count(d => d >= 1) >= 1)
+                {
+                    leftTrunk = true;
+                    Shot(ShotDir + "/trunk-leaving.png");
+                    Debug.Log("Hands test: the trunk left with " + l.Driven.Count(d => d >= 1) + " home");
+                    Release();
+                    Send("taskCancel", null);
+                    yield return Wait(1);
+                    yield break;
+                }
+                // Careless once: let a heave come with nobody leaning on the lid.
+                if (careless && !burstOnce && l.Warn > 0)
+                {
+                    Release();
+                    while (l.Bursts == 0 && l.Now == NailTrunkLogic.Step.Nail) { look(); yield return null; }
+                    burstOnce = true;
+                    for (int f = 0; f < 5; f++) { shoot("burst"); yield return Wait(0.12); }
+                    continue;
+                }
+                if (!Me.HandDown) Press();
+                if (l.Press < 0.95) { look(); yield return null; continue; }
+                bool intoHeave = careless && burstOnce && !bentOnce;
+                // Wait out a scratch and its heave (unless careless: then strike into it).
+                if (!intoHeave && (l.Warn > 0 || l.Heave >= 0 || l.NextHeaveIn < 1.2)) { vy = 0; look(); yield return null; continue; }
+                if (intoHeave && l.Heave < 0 && l.Warn <= 0) { vy = 0; look(); yield return null; continue; }
+                // Raise the hammer steadily, then bring it down with a quick move.
+                double raised = 0;
+                while (l.Raise < 0.9 && l.Now == NailTrunkLogic.Step.Nail && (intoHeave || l.Heave < 0) && raised < 2) { vy = -110; raised += Dt; look(); yield return null; }
+                vy = 0;
+                yield return null;
+                if (l.Now != NailTrunkLogic.Step.Nail) continue;
+                int blows = l.Blows;
+                Hands.Move(0, NailTrunkLogic.N("flickPxPerSec") * 2.5 * Dt);
+                yield return null;
+                if (l.Blows == blows) continue;
+                shoot("swing");
+                while (l.Blow >= 0) yield return null;
+                shoot(intoHeave ? "glance" : "struck");
+                if (l.Now == NailTrunkLogic.Step.Pull)
+                {
+                    bentOnce = true;
+                    while (l.Now == NailTrunkLogic.Step.Pull) { look(); yield return null; }
+                }
+                yield return Wait(0.35);
+            }
+            Release();
+        }
+        bool leftTrunk;
         int plugPictures;
 
         /// <summary>The palm taken to there, as steadily as a careful player.</summary>

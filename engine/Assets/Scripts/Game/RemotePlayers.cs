@@ -419,6 +419,12 @@ namespace Haunted.Game
             /// <summary>At the switchboard instead (GDD 26.18): its board, and where their left hand is on it (Hand: whether it is
             /// on it), in which grip and turned so.</summary>
             public PlugBoard Plugs;
+            /// <summary>At one of the batch-one chores instead (the trunk, the roses, the furnace; GDD 26.18): where they stand
+            /// (the world, on the floor), the way they face, down on their knees or not, how far they lean in; the hand as
+            /// at the switchboard.</summary>
+            public bool Chore, Kneel;
+            public Vector3 StandAt, Facing;
+            public float LeanDeg;
             public bool Hand;
             public Vector3 HandAt;
             public Quaternion HandTurn;
@@ -492,6 +498,14 @@ namespace Haunted.Game
                 goal = Vector3.ClampMagnitude(goal, StepInMaxM);
                 if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
             }
+            else if (job != null && job.Chore)
+            {
+                // Where the chore is worked from, facing it.
+                goal = job.StandAt - pos;
+                goal.y = 0;
+                goal = Vector3.ClampMagnitude(goal, StepInMaxM);
+                if (!Clear(v.SimX, v.SimZ, v.SimX + goal.x, v.SimZ - goal.z)) goal = Vector3.zero;
+            }
             else if (job != null && job.Plugs != null)
             {
                 // Before the desk, a little right of the board's middle, so the left hand reaches the notes' clip, the plugs and the jacks.
@@ -532,7 +546,7 @@ namespace Haunted.Game
             }
             v.Step = v.PoseKnown ? Vector3.MoveTowards(v.Step, by, (v.Fetching ? FetchMps : StepMps) * dt) : goal;
             bool there = (v.Step - goal).magnitude < NearlyThereM;
-            v.Reaching = job != null && !job.Wipe && !job.Play && job.Wind == null && job.Plugs == null && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
+            v.Reaching = job != null && !job.Wipe && !job.Play && job.Wind == null && job.Plugs == null && !job.Chore && !job.Caught && there && OnTarget(v, job, pos, out v.ReachAt);
             v.Wiping = job != null && job.Wipe && there;
             if (v.Wiping) { v.ReachAt = job.At.position + job.At.right * job.U + job.At.up * job.V; v.Pane = -job.At.forward; }
             v.ClockGrip = null;
@@ -558,11 +572,22 @@ namespace Haunted.Game
                     v.ClockTurn = job.HandTurn;
                 }
             }
+            if (job != null && job.Chore && there)
+            {
+                v.Pane = -job.Facing;
+                if (job.Hand)
+                {
+                    v.Wiping = true;
+                    v.ReachAt = job.HandAt;
+                    v.ClockGrip = job.HandGrip;
+                    v.ClockTurn = job.HandTurn;
+                }
+            }
             v.Playing = job != null && job.Play && there && goal != Vector3.zero;
             if (v.Playing) { v.ReachAt = job.Board.Spot(job.Key); v.Pane = -job.Board.Root.forward; }
-            v.FaceWipe = Mathf.MoveTowards(v.FaceWipe, v.Wiping || v.Playing || job != null && (job.Wind != null || job.Plugs != null) && there ? 1 : 0, dt * FaceWipePerSec);
+            v.FaceWipe = Mathf.MoveTowards(v.FaceWipe, v.Wiping || v.Playing || job != null && (job.Wind != null || job.Plugs != null || job.Chore) && there ? 1 : 0, dt * FaceWipePerSec);
             // Down on their haunches until they are done with it, and not while still walking.
-            v.Kneeling = job != null && !job.Play && job.Wind == null && job.Plugs == null && there && job.At.position.y - pos.y < LowWorkM || job == null && v.Fetching && v.FetchAt.y - pos.y < LowFetchM;
+            v.Kneeling = job != null && job.Chore ? job.Kneel && there : job != null && !job.Play && job.Wind == null && job.Plugs == null && there && job.At.position.y - pos.y < LowWorkM || job == null && v.Fetching && v.FetchAt.y - pos.y < LowFetchM;
             return v.Step;
         }
 
@@ -588,7 +613,7 @@ namespace Haunted.Game
             if (job == null || !job.Lit) v.LitAt = Time.timeAsDouble;
             string act = alive ? v.State.Action ?? "" : "", holds = alive ? v.State.Holding ?? "" : "";
             v.Poured = act == "salt" ? Mathf.MoveTowards(v.Poured, 1, dt / PourSec) : 0;
-            string thing = job != null ? (job.Wipe || job.Play || job.Wind != null || job.Plugs != null ? "" : "lighter") : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" ? "camera" : holds;
+            string thing = job != null ? (job.Wipe || job.Play || job.Wind != null || job.Plugs != null || job.Chore ? "" : "lighter") : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" ? "camera" : holds;
             if (!alive || Array.IndexOf(BodyPose.Kinds, thing) < 0) thing = "";
             var w = new BodyPose.Wanted
             {
@@ -598,7 +623,7 @@ namespace Haunted.Game
                 Facing = root.rotation, PitchDeg = (float)(v.Pitch * Mathf.Rad2Deg),
                 Play = v.Playing, Presses = job != null && job.Play ? job.Presses : 0, Wrongs = job != null && job.Play ? job.Wrongs : 0,
                 Wipe = v.Wiping, Pressed = job != null && job.Pressed, Pane = v.Pane, Grip = v.ClockGrip, GripTurn = v.ClockTurn,
-                Work = v.Reaching, At = v.ReachAt, Open = job != null && job.Open,
+                Work = v.Reaching, At = v.ReachAt, Open = job != null && job.Open, LeanDeg = job != null && job.Chore ? job.LeanDeg : 0,
                 Settled = job != null && job.Lit && Time.timeAsDouble - v.LitAt > HandsConfig.N("lighter", "settleSec"), Strikes = job != null ? job.Strikes : 0,
             };
             if (v.FaceWipe > 0 && v.Pane != Vector3.zero) w.Facing = Quaternion.Slerp(root.rotation, Quaternion.LookRotation(-v.Pane), v.FaceWipe);

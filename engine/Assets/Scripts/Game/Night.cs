@@ -96,7 +96,7 @@ namespace Haunted.Game
         public class ItemNear { public string Id, Kind; public double X, Z, HeightM; }
         public List<ItemNear> ItemsNear = new List<ItemNear>();
         /// <summary>How a task someone near you works on, or left half done, looks (GDD 26.18).</summary>
-        public class TaskLook { public string StationId, By; public bool Lit, Open; public int Strikes; public double Heat, Burned, Sway; /** The mirror's. */ public bool Wiping; public double U, V; public int Starts; public string Fog = ""; /** The piano's. */ public double Key; public int Presses = -1, Wrongs, Notes, Note, Round; /** The clock's (Minutes below 0: not the clock). */ public double Door, Turn, Wound, Minutes = -1; public bool Fitted, Grip, Setting; /** The switchboard's (Plugs below 0: not the switchboard). */ public int Plugs = -1, Held = -1, Jack = -1, Spark = -1, Sparks, Pulling = -1; public double Lift, Push, Paper, Pull; public bool Calls; }
+        public class TaskLook { public string StationId, By; public bool Lit, Open; public int Strikes; public double Heat, Burned, Sway; /** The mirror's. */ public bool Wiping; public double U, V; public int Starts; public string Fog = ""; /** The piano's. */ public double Key; public int Presses = -1, Wrongs, Notes, Note, Round; /** The clock's (Minutes below 0: not the clock). */ public double Door, Turn, Wound, Minutes = -1; public bool Fitted, Grip, Setting; /** The switchboard's (Plugs below 0: not the switchboard). */ public int Plugs = -1, Held = -1, Jack = -1, Spark = -1, Sparks, Pulling = -1; public double Lift, Push, Paper, Pull; public bool Calls; /** The batch-one chores' (the trunk's "nails", the roses' "pump", the furnace's "hatch"): every field a number (null: not one). */ public Dictionary<string, double> Chore; }
         public List<TaskLook> TaskLooks = new List<TaskLook>();
         /// <summary>The fetched items in your bag: id to kind, in the order the server lists them.</summary>
         public List<KeyValuePair<string, string>> BagItems = new List<KeyValuePair<string, string>>();
@@ -289,6 +289,19 @@ namespace Haunted.Game
                     if (i.Contains("presses"))
                     {
                         list.Add(new TaskLook { StationId = (string)i["stationId"], By = (string)i["by"], Key = Num(i["key"]), Presses = (int)Num(i["presses"]), Wrongs = (int)Num(i["wrongs"]), Notes = (int)Num(i["notes"]), Note = (int)Num(i["note"]), Round = (int)Num(i["round"]) });
+                        continue;
+                    }
+                    if (i.Contains("nails") || i.Contains("pump") || i.Contains("hatch"))
+                    {
+                        var chore = new Dictionary<string, double>();
+                        foreach (DictionaryEntry e in i)
+                        {
+                            var key = (string)e.Key;
+                            if (key == "stationId" || key == "by") continue;
+                            if (e.Value is bool b) chore[key] = b ? 1 : 0;
+                            else if (e.Value != null && !(e.Value is string)) chore[key] = Num(e.Value);
+                        }
+                        list.Add(new TaskLook { StationId = (string)i["stationId"], By = (string)i["by"], Chore = chore });
                         continue;
                     }
                     if (i.Contains("plugs"))

@@ -35,6 +35,7 @@ namespace Haunted.Game
             else if (kind == "lighter") new Lighter(thing.transform);
             else if (kind == "relic") Box(thing, 0xe0b24a, 0.3f, Vector3.zero, half * 2);
             else if (kind == "operatorNotes") PlugBoard.LooseNotes(thing.transform);
+            else if (ChoreParts.Loose(kind, thing.transform)) { }
             else
             {
                 Box(thing, 0xb08a3c, 0.3f, Vector3.zero, new Vector3(0.05f, 0.07f, 0.025f));
@@ -152,7 +153,9 @@ namespace Haunted.Game
             bool notes = kind == "operatorNotes", flat = kind == "lighter" || notes;
             turn = flat ? Quaternion.Euler(0, (float)(x * 137 + z * 71) % 360, 0) * Quaternion.Euler(90, 0, 0) : Quaternion.identity;
             scale = Vector3.one;
-            float up = notes ? NotesUpM : flat ? Lighter.DepthM / 2 + 0.001f : Things.FloorM;
+            float up = notes ? NotesUpM : flat ? Lighter.DepthM / 2 + 0.001f : ChoreParts.Stands(kind) ? 0 : Things.FloorM;
+            // The chores' things lie turned as they were left (the same for everyone, from where they lie).
+            if (ChoreParts.Stands(kind)) turn = Quaternion.Euler(0, (float)(x * 137 + z * 71) % 360, 0);
             if (kind == "relic") { up = RelicHeightM; scale *= RelicSizeM / 2 / Grasp.Of(kind).Half.y; }
             if (kind == "salt")
             {

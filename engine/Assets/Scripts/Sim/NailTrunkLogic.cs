@@ -16,7 +16,7 @@ namespace Haunted.Sim
     {
         public enum Step { FromBag, Set, ToHammer, Nail, Pull, Quiet, ToBag, Done }
 
-        readonly Play play;
+        Play play;
         readonly Random dice;
         public Step Now { get; private set; }
         /// <summary>Each nail: set in its mark, how far it is driven (0 to 1, in blows), bent by a glancing blow.</summary>
@@ -33,6 +33,8 @@ namespace Haunted.Sim
         public double Warn, Heave = -1, Burst = -1, Quiet;
         /// <summary>Counts, for friends and the sounds: blows struck, heaves, bursts, nails bent.</summary>
         public int Blows, Heaves, Bursts, Bends;
+        /// <summary>The twist of nails has been laid on the lid (it stays there).</summary>
+        public bool PaperOut;
         double nextHeave;
         bool heaveBent;
         /// <summary>Seconds until the next heave (the robot and the checks listen for it as a player does).</summary>
@@ -50,6 +52,9 @@ namespace Haunted.Sim
         }
 
         public static double N(string key) { return HandsConfig.N("nailTrunk", key); }
+
+        /// <summary>Who hears it now (taken up again after stepping away).</summary>
+        public void Rehear(Play to) { play = to; }
 
         public bool Done { get { return Now == Step.Done; } }
         public bool AllHome { get { return Driven.All(d => d >= 1); } }
@@ -116,7 +121,7 @@ namespace Haunted.Sim
                 case Step.FromBag:
                     // To the bag for the nails (and the hammer into it, if it was out).
                     Bag = Math.Min(1, Bag + dt / N("bagSec"));
-                    if (Bag >= 1) { Bag = 0; hammerOut = false; Now = Step.Set; play("nails"); }
+                    if (Bag >= 1) { Bag = 0; hammerOut = false; Now = Step.Set; if (!PaperOut) play("nails"); PaperOut = true; }
                     break;
                 case Step.Set:
                     if (SetAt < 0) SetAt = Array.FindIndex(Set, s => !s);

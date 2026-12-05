@@ -116,6 +116,7 @@ namespace Haunted.Game
             if (trial && model.Kind == "piano") return new FingerPianoTask((PianoModel)model, events);
             if (trial && model.Kind == "clock") return new WindClockTask((ClockModel)model, events);
             if (trial && model.Kind == "switchboard") return new PlugBoardTask((SwitchboardModel)model, events);
+            if (trial && model.Kind == "trunk") return new NailTrunkTask((TrunkModel)model, events);
             switch (model.Kind)
             {
                 case "candelabra": return new CandelabraTask((CandelabraModel)model, events);

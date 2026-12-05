@@ -144,7 +144,7 @@ namespace Haunted.Game
         }
 
         /// <summary>Grips whose wrist is Blender's in your own view (made with the forearm where it should come from).</summary>
-        static readonly HashSet<string> OwnWrist = new HashSet<string> { BodyPose.WindingKey, BodyPose.Point, BodyPose.Plug, BodyPose.Notes };
+        static readonly HashSet<string> OwnWrist = new HashSet<string> { BodyPose.WindingKey, BodyPose.Point, BodyPose.Plug, BodyPose.Notes, BodyPose.Handle, BodyPose.Nail };
 
         /// <summary>The forearm comes from this elbow (the world), as far as a wrist bends; the hand stays as it lies.</summary>
         public void Forearm(Vector3 elbow)
