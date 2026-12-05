@@ -74,7 +74,6 @@ namespace Haunted.Game
                 hods[i] = ChoreParts.Part("Scuttle", Root, Vector3.zero, Quaternion.identity);
                 if (hods[i] == null) continue;
                 heaps[i] = ChoreParts.Part("Coal", hods[i], Vector3.zero, Quaternion.identity);
-                OutOfFireLight(heaps[i]);
                 bails[i] = ChoreParts.Part("ScuttleBail", hods[i], ChoreParts.ScuttleEars, Quaternion.Euler(BailLyingDeg, 0, 0));
             }
             if (firebox != null)
@@ -115,7 +114,6 @@ namespace Haunted.Game
             for (int i = 0; i < lumps.Length; i++)
             {
                 lumps[i] = ChoreParts.Part("Lump", Root, Vector3.zero, Quaternion.identity);
-                OutOfFireLight(lumps[i]);
                 if (lumps[i] != null) lumps[i].gameObject.SetActive(false);
             }
             puffs = new Transform[7];
@@ -158,17 +156,6 @@ namespace Haunted.Game
                 return quad;
             }
         }
-        /// <summary>
-        /// The coal brought (the scuttles' heaps and the lumps falling from them) is left out of the room's lights and the fire's
-        /// (they light the default rendering layer): held at the mouth, a few centimetres from the fire's light, it would wash
-        /// pale. It stays black; the torch's near light (its layer) still catches its facets.
-        /// </summary>
-        static void OutOfFireLight(Transform t)
-        {
-            if (t == null) return;
-            foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask = HeldTorch.LightLayer;
-        }
-
         /// <summary>A soft, lumpy round of smoke: dense in the middle, gone at its edge.</summary>
         static Texture2D Soft
         {

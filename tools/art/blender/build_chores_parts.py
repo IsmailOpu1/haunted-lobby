@@ -88,8 +88,8 @@ ROSE = mat("dead_rose", (0.06, 0.018, 0.016), 0.0, 0.8)
 LEAF = mat("dead_leaf", (0.1, 0.072, 0.034), 0.0, 0.85)
 PAPER = mat("brown_paper", (0.36, 0.25, 0.14), 0.0, 0.8)
 COAL = mat("coal", (0.018, 0.018, 0.02), 0.0, 0.55)
-# A faint glow written into the file, so the game's ember material has emission to turn up.
-EMBER = mat("ember", (0.03, 0.02, 0.015), 0.0, 0.7, emit=(0.02, 0.006, 0.001))
+# No emission: with it the game draws the bed flat and pale at the night's exposure; the fire's light shades the lumps.
+EMBER = mat("ember", (0.03, 0.02, 0.015), 0.0, 0.7)
 SOOT = mat("soot", (0.012, 0.011, 0.011), 0.0, 0.95)
 RED = mat("wheel_paint", (0.3, 0.045, 0.03), 0.2, 0.55)
 BRASS = mat("brass", (0.5, 0.33, 0.11), 0.85, 0.42)
