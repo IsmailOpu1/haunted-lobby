@@ -875,7 +875,9 @@ describe("a task being tried (GDD 26.18)", () => {
     await waitFor(() => looks[0]?.pump === 0.5);
     a.room.send("taskCancel");
     await waitFor(() => looks[0]?.by === "");
-    expect(looks[0]).toMatchObject({ pump: 0, tilt: 0, flow: 0, step: 0, s1: 0.12, p1: 0, s0: soakNeed });
+    expect(looks[0]).toMatchObject({ pump: 0, tilt: 0, flow: 0, step: 0, p1: 0, s0: soakNeed });
+    // The pool left at the second pot soaks in.
+    expect((looks[0] as any).s1).toBeCloseTo(0.12, 9);
     await leave();
   }, 20000);
 
