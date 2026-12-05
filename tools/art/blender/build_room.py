@@ -3365,8 +3365,8 @@ def floor_candles(i, t):
 
 def boiler(i, t):
     """The boiler task's riveted iron boiler on a brick plinth, its back to the wall at +y = backM:
-    a domed shell (centre 0.1 m back from the station point, 0.45 m round), iron bands, a firebox door
-    low on the front, a flue and a steam pipe to the ceiling, the valve's pipe stub and bonnet (the
+    a domed shell (centre 0.1 m back from the station point, 0.45 m round), iron bands, the collar the
+    game's firebox is bolted to low on the front, a flue and a steam pipe to the ceiling, the valve's pipe stub and bonnet (the
     game adds the red wheel at 1.1 m) and the gauge's brass case (the game adds the dial at 1.4 m)."""
     back = t["backM"] - FACE_GAP
     top = H - SLAB
@@ -3388,11 +3388,10 @@ def boiler(i, t):
     parts.append(lathe(f"bo{i}_safety", [(0.0, 0.0), (0.03, 0.0), (0.03, 0.05), (0.045, 0.06), (0.045, 0.09), (0.012, 0.11), (0.0, 0.12)], Vector((0.2, cy - 0.1, 1.8)), brass, 14))
     # A feed pipe low into the wall.
     parts.append(rod(f"bo{i}_feed", Vector((0.32, cy + 0.25, 0.42)), Vector((0.32, back, 0.42)), 0.03, iron, 10))
-    # The firebox door, low on the front, with its latch handle.
+    # The firebox, low on the front, is the game's (build_chores_parts.py Firebox and FireDoor): its door opens for the
+    # coal. Here only the iron collar it is bolted to, flat on the shell, so nothing shows round its plate.
     fy = cy - R
-    parts.append(bevelled(box(f"bo{i}_door", Vector((-0.17, fy - 0.035, 0.27)), Vector((0.17, fy + 0.06, 0.55)), iron), 0.01))
-    parts.append(rod(f"bo{i}_handle", Vector((0.08, fy - 0.035, 0.41)), Vector((0.08, fy - 0.075, 0.41)), 0.01, brass, 8))
-    parts.append(rod(f"bo{i}_grip", Vector((0.0, fy - 0.075, 0.41)), Vector((0.14, fy - 0.075, 0.41)), 0.012, brass, 8))
+    parts.append(bevelled(box(f"bo{i}_collar_fb", Vector((-0.2, fy - 0.035, 0.25)), Vector((0.2, fy + 0.08, 0.57)), iron), 0.01))
     # The valve: a pipe stub out of the shell, its bonnet, the stem the game's wheel sits on.
     vx, vz = 0.25, 1.1
     vy = cy - math.sqrt(R * R - vx * vx)
