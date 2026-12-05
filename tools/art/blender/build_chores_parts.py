@@ -11,6 +11,10 @@ the game places it:
   Water: a disc of radius 1 at the origin (the game sizes and raises it).
 - PumpHandle: the pump's lever, the origin at its pivot: the arm runs back (-z) and up LEVER_UP, its end a round grip
   whose middle is LEVER_GRIP along it.
+  The lever's short end (STUB past the pivot, opposite the arm) ends in a pin the plunger rod hangs from.
+- Pump: the pitcher pump's column, its foot's middle at the origin, the spout's lip at (SPOUT_X, SPOUT_Y, 0) pouring
+  down, the lever's pivot at PUMP_PIVOT in a fork on its -x side. Plunger: its rod, the origin at its eye, hanging down.
+  Stream: water falling from the origin, 1 long down -y.
 - Pot: a terracotta pot, its foot's middle at the origin. Soil: the soil in its mouth, its top at the origin (material
   "soil", which the game darkens as it soaks). Roses, RosesB: two dead rose bushes rising from their origin.
 - Hammer: a claw hammer, the middle of its grip at the origin, the shaft up +y, the head across the top (y HEAD_Y), its
@@ -37,6 +41,7 @@ out = sys.argv[sys.argv.index("--") + 1:]
 HANDLE_R = 0.0135
 EAR_Y, BAIL_H = 0.185, 0.13
 LEVER_UP, LEVER_LEN, LEVER_GRIP = math.radians(42), 0.32, 0.25
+STUB, PUMP_PIVOT, SPOUT_X, SPOUT_Y, PLUNGER_LONG = 0.06, (-0.045, 0.47), 0.182, 0.245, 0.13
 HEAD_Y = 0.235
 SCUTTLE_BAIL_Y = 0.36
 FB_W, FB_H, FB_D, MOUTH_W, MOUTH_H = 0.44, 0.36, 0.12, 0.28, 0.2
@@ -278,7 +283,33 @@ part("PumpHandle", [
     rod("collar", tuple(d * 0.165), tuple(d * 0.178), 0.0155, IRON, 14),
     rod("grip", tuple(d * 0.178), tuple(d * (LEVER_LEN - 0.012)), HANDLE_R, IRON, 18),
     rod("knob", tuple(d * (LEVER_LEN - 0.014)), tuple(d * LEVER_LEN), 0.0165, IRON, 16),
+    # The short end past the pivot, which lifts the plunger rod as the long end goes down.
+    rod("stub", (0, 0, 0), tuple(-d * STUB), 0.01, IRON, 12),
+    rod("stub_pin", tuple(-d * STUB + Vector((-0.016, 0, 0))), tuple(-d * STUB + Vector((0.016, 0, 0))), 0.006, IRON, 10),
 ])
+# The pump itself: a fluted cast-iron column on a flange, the spout out to +x, a fork on its -x side that holds the
+# lever's pivot (PUMP_PIVOT; the game lays the lever along -x), the plunger rod coming up out of its cap.
+part("Pump", [
+    lathe("column", [(0.0, 0.0), (0.066, 0.0), (0.066, 0.016), (0.05, 0.03), (0.046, 0.04), (0.044, 0.3), (0.052, 0.31), (0.057, 0.33),
+                     (0.059, 0.37), (0.05, 0.38), (0.036, 0.395), (0.012, 0.405), (0.0, 0.405)], IRON, 28),
+    *[rod(f"flute{k}", (math.cos(a) * 0.043, 0.05, math.sin(a) * 0.043), (math.cos(a) * 0.043, 0.29, math.sin(a) * 0.043), 0.0035, IRON, 6)
+      for k, a in enumerate(2 * math.pi * (k + 0.5) / 10 for k in range(10))],
+    *[rod(f"bolt{k}", (math.cos(a) * 0.056, 0.012, math.sin(a) * 0.056), (math.cos(a) * 0.056, 0.022, math.sin(a) * 0.056), 0.007, IRON, 6)
+      for k, a in enumerate(2 * math.pi * k / 4 + math.pi / 4 for k in range(4))],
+    rod("spout", (0.03, 0.3, 0), (SPOUT_X - 0.005, 0.29, 0), 0.018, IRON, 14),
+    rod("spout_lip", (SPOUT_X - 0.012, 0.293, 0), (SPOUT_X, SPOUT_Y, 0), 0.016, IRON, 14),
+    box("fork_a", (PUMP_PIVOT[0] - 0.016, 0.385, 0.025), (PUMP_PIVOT[0] + 0.016, PUMP_PIVOT[1] + 0.02, 0.033), IRON, 0.003),
+    box("fork_b", (PUMP_PIVOT[0] - 0.016, 0.385, -0.033), (PUMP_PIVOT[0] + 0.016, PUMP_PIVOT[1] + 0.02, -0.025), IRON, 0.003),
+    rod("pin", (PUMP_PIVOT[0], PUMP_PIVOT[1], -0.037), (PUMP_PIVOT[0], PUMP_PIVOT[1], 0.037), 0.006, IRON, 10),
+    rod("gland", (0.0, 0.4, 0), (0.0, 0.418, 0), 0.014, IRON, 14),
+])
+# The plunger rod, its eye on the lever's stub pin at the origin, hanging down into the pump's cap.
+part("Plunger", [
+    rod("rod", (0, -0.006, 0), (0, -PLUNGER_LONG, 0), 0.006, IRON, 10),
+    torus("eye", (0, 0, 0), 0.009, 0.004, IRON, "z", 16, 8),
+])
+# A falling stream of water, 1 long from the origin down (the game stretches it): a little narrower as it falls.
+part("Stream", [lathe("stream", [(0.0, 0.0), (0.0075, 0.0), (0.0062, -0.5), (0.0052, -1.0), (0.0, -1.0)], WATER, 12)])
 
 # ---------------------------------------------------------------- pots of dead roses (T5)
 POT_H = 0.17
