@@ -156,8 +156,8 @@ export const config = {
       // back under the spout. At the end it comes back down to your side (sideSec).
       waterRoses: { pots: 3, sideSec: 0.9, placeSec: 1.3, leverPerPx: 0.006, leverMaxPerSec: 3, primeStrokes: 2, perStroke: 0.15, minStrokeSec: 0.85, loseSec: 25, fullAt: 0.97, liftSec: 1.1, uPerPx: 0.0012, uMaxPerSec: 0.3, tiltPerPx: 0.005, tiltMaxPerSec: 0.9, rightSec: 0.7, flowPerSec: 0.22, potR: 0.075, soakPerSec: 0.075, poolMax: 0.05, soakNeed: 0.25, lookHz: 10 },
       // Feed the furnace, then the valve (T14, being tried): two coal scuttles fetched (each heavy) stand by the furnace
-      // once brought. Hold the button on the firebox door's bar and move the mouse left to open it (doorPerPx, at most
-      // doorMaxPerSec; right shuts it); opened on a lit fire it may blow back (blowbackChance). The hand takes a scuttle
+      // once brought. Hold the button on the firebox door's bar and move the mouse right to open it, its hinge on the right
+      // (doorPerPx, at most doorMaxPerSec; left shuts it); opened on a lit fire it may blow back (blowbackChance). The hand takes a scuttle
       // (takeSec) to the mouth: move the mouse up to tip it (tiltPerPx, at most tiltMaxPerSec; righted in rightSec). Past
       // tiltStart coal pours, up to coalPerSec of a scuttle; faster than chokeAt for chokeSec chokes the fire (smoke,
       // fire down by chokeLoss). Each scuttle burnt is half the fire, which grows in fireSec. Emptied, it is set down

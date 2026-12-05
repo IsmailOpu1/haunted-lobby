@@ -4,8 +4,8 @@ namespace Haunted.Sim
 {
     /// <summary>
     /// Feed the furnace, then the valve (T14, GDD 26.18): two scuttles of coal are fetched and stand by the laundry's
-    /// boiler once brought. Hold the button on the firebox door's bar and move the mouse left to swing it open (on a lit
-    /// fire it may blow back at you). Your hand takes a scuttle by its bail to the mouth: move the mouse up to tip it, and
+    /// boiler once brought. Hold the button on the firebox door's bar and move the mouse right to swing it open (its hinge
+    /// is on the right; on a lit fire it may blow back at you). Your hand takes a scuttle by its bail to the mouth: move the mouse up to tip it, and
     /// the coal slides in; tip it too fast and the fire chokes (smoke, and the fire sinks). Emptied, it is set down. With
     /// one only brought, the door is left open: fetch the other. Both burnt, shut the door; the pressure climbs with the
     /// fire. Turn the valve wheel, hand over hand, until the needle sits in the safe band for a while: done. Its numbers
@@ -88,7 +88,7 @@ namespace Haunted.Sim
             switch (Now)
             {
                 case Step.Open:
-                    Swing(dt, holding, -dragX);
+                    Swing(dt, holding, dragX);
                     if (Door >= 1)
                     {
                         Door = 1;
@@ -122,7 +122,7 @@ namespace Haunted.Sim
                 case Step.More:
                     break;
                 case Step.Shut:
-                    Swing(dt, holding, dragX);
+                    Swing(dt, holding, -dragX);
                     if (Door <= 0) { Door = 0; play("doorShut"); Now = Step.Valve; }
                     break;
                 case Step.Valve:
@@ -132,7 +132,7 @@ namespace Haunted.Sim
             }
         }
 
-        /// <summary>The door follows the mouse (open: amount is leftward pixels; shut: rightward), at most so fast.</summary>
+        /// <summary>The door follows the mouse (open: amount is rightward pixels; shut: leftward), at most so fast.</summary>
         void Swing(double dt, bool holding, double amount)
         {
             if (!holding) return;

@@ -54,8 +54,8 @@ static class FurnaceCheck
 
             l.Bring(1);
             Expect(l.Now == FurnaceLogic.Step.Open && l.Door == 0, "the door starts shut" + at);
-            for (double t = 0; t < 3 && l.Door < 1; t += dt) l.Update(dt, true, -200 * dt, 0);
-            Expect(l.Door >= 1 && heard.Contains("doorOpen") && l.Now == FurnaceLogic.Step.Take, "moving the mouse left by the bar opens it" + at);
+            for (double t = 0; t < 3 && l.Door < 1; t += dt) l.Update(dt, true, 200 * dt, 0);
+            Expect(l.Door >= 1 && heard.Contains("doorOpen") && l.Now == FurnaceLogic.Step.Take, "moving the mouse right by the bar opens it (its hinge on the right)" + at);
             until(() => l.Now == FurnaceLogic.Step.Feed, 5, false);
             // Tipped right over: the coal rushes in and the fire chokes.
             tip(1);
@@ -73,8 +73,8 @@ static class FurnaceCheck
             until(() => l.Now != FurnaceLogic.Step.Down, 5, false);
             Expect(l.Chokes == chokes && l.Fed == 2, "tipped steadily it does not choke" + at);
             Expect(l.Now == FurnaceLogic.Step.Shut, "both burnt, the door is shut next" + at);
-            drag(200, 3);
-            Expect(l.Door == 0 && l.Now == FurnaceLogic.Step.Valve && heard.Contains("doorShut"), "moving the mouse right shuts it" + at);
+            drag(-200, 3);
+            Expect(l.Door == 0 && l.Now == FurnaceLogic.Step.Valve && heard.Contains("doorShut"), "moving the mouse left shuts it" + at);
             until(() => l.Fire >= 0.99, 20, false);
             // The pressure climbs; the valve opened to just right holds it in the band.
             until(() => l.Needle >= N("safeMin"), 30, false);
