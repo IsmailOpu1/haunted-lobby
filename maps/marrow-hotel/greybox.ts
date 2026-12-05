@@ -752,7 +752,26 @@ piece("bridal-classic-nightstand-1", "table", "Bridal Suite", -7.75, 18.18, 0.56
             },
           },
         },
-        task("task-boiler", "Turn the boiler valve", "Laundry", "boiler", 12.2, -20),
+        {
+          ...task("task-boiler", "Turn the boiler valve", "Laundry", "boiler", 12.2, -20),
+          trial: {
+            errand: {
+              item: "coalScuttle",
+              missing: "The furnace needs coal: fetch a scuttle.",
+              count: 2,
+              // On the floor by the guest rooms' hearths and in the staff rooms, where a maid would leave the morning's coal,
+              // none of them another errand's: Guest Room 1, 2 and 3, the Bridal Suite, Guest Room 4 and the Staff Quarters.
+              places: [
+                { x: -16.0, z: 10.8, heightM: 0 },
+                { x: -18.0, z: -4.4, heightM: 0 },
+                { x: -18.5, z: -13.3, heightM: 0 },
+                { x: -8.0, z: 17.8, heightM: 0 },
+                { x: 10.0, z: 10.9, heightM: 0 },
+                { x: 12.3, z: -5.3, heightM: 0 },
+              ],
+            },
+          },
+        },
       ],
       relicSpots: [
         relic("relic-bridal", LOCKBOX, "Bridal Suite", "lockbox", -4.5, 17.8),

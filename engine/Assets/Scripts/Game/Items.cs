@@ -14,6 +14,23 @@ namespace Haunted.Game
         /// <summary>How far above the floor a dropped thing's middle is.</summary>
         public const float FloorM = 0.05f;
 
+        /// <summary>The fetched things too big for the bag (config items' hand or heavy): they hang from the left hand.</summary>
+        static readonly HashSet<string> big = new HashSet<string>(), heavy = new HashSet<string>();
+        public static void SetItems(object items)
+        {
+            big.Clear();
+            heavy.Clear();
+            if (!(items is Dictionary<string, object> all)) return;
+            foreach (var kv in all)
+                if (kv.Value is Dictionary<string, object> item && (True(item, "hand") || True(item, "heavy"))) big.Add(kv.Key);
+            foreach (var kv in all)
+                if (kv.Value is Dictionary<string, object> item && True(item, "heavy")) heavy.Add(kv.Key);
+        }
+        /// <summary>Heavy: it slows you as a relic does, the server's rule (HauntedRoom.moveMode); always the thing in hand.</summary>
+        public static bool Heavy(string kind) { return kind != null && heavy.Contains(kind); }
+        public static bool Big(string kind) { return kind != null && big.Contains(kind); }
+        static bool True(Dictionary<string, object> o, string key) { return o.TryGetValue(key, out var v) && v is bool b && b; }
+
         public static GameObject Make(string kind)
         {
             var thing = new GameObject("Thing " + kind);

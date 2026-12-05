@@ -792,6 +792,16 @@ namespace Haunted.Game
         /// its turn: the arm turns at a capped speed and stops at its reach, so it can trail where it was sent. Null when
         /// the hand holds nothing so.</summary>
         public Vector3? HeldThingAt { get; private set; }
+
+        /// <summary>A big thing's bail in the left hand, the arm hanging at the side (GDD 26.18, B3): the fist this far out
+        /// from the shoulder and forward, and the arm this much of its length down (nearly straight; the grip's middle is
+        /// a hand's breadth past the wrist).</summary>
+        const float HangOutM = 0.07f, HangForwardM = 0.05f, HangDownShare = 0.93f, HangGripM = 0.07f;
+        /// <summary>Where the bail's roll is held (the world), as the body faces.</summary>
+        public Vector3 HangAt(Quaternion face)
+        {
+            return left.Upper.position + face * new Vector3(-HangOutM, -(left.UpperLen + left.ForeLen) * HangDownShare - HangGripM, HangForwardM);
+        }
         public Quaternion HeldThingTurn { get; private set; }
 
         const float TwistMaxDeg = 48, PourTiltDeg = 105, CameraCarryDeg = 20, PourSwingM = 0.2f;

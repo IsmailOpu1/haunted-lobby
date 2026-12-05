@@ -216,6 +216,8 @@ namespace Haunted.Game
         public Vector3 BailRoll(float bailDeg) { return Root.TransformPoint(earsLocal + Tip(tipDeg) * (Quaternion.Euler(bailDeg, 0, 0) * new Vector3(0, BailH, 0))); }
         /// <summary>The fist on the bail's roll (the roll along the bucket's right).</summary>
         public Quaternion BailTurn { get { return Fist(Root.TransformDirection(Tip(tipDeg) * Vector3.right)); } }
+        /// <summary>The fist round the bail with the arm hanging at your side: the roll along the way you face, the palm in.</summary>
+        public Quaternion HangTurn { get { return Quaternion.LookRotation(-Root.up, Root.forward); } }
         /// <summary>The ears hanging from a fist at a roll (the world): straight down, upright.</summary>
         public Vector3 EarsUnder(Vector3 roll) { return roll - Root.up * BailH; }
         /// <summary>The lip on the bucket's right rim (the world).</summary>
@@ -238,8 +240,8 @@ namespace Haunted.Game
         static float Part(float t, float from, float to) { return Mathf.Clamp01((t - from) / (to - from)); }
 
         /// <summary>
-        /// The hand and the bucket at a step of WaterRosesLogic and how far through it (bag, place, lift; the bucket's place
-        /// along the bench u and its tip), from and back to a bag at bagAt and a hand resting at restAt (the world). Every step
+        /// The hand and the bucket at a step of WaterRosesLogic and how far through it (bag: from or to your side, place, lift;
+        /// the bucket's place along the bench u and its tip), from and back to the hand hanging at your side at bagAt (the world). Every step
         /// starts where the one before it ends, so the hand never jumps.
         /// </summary>
         public Moment Pose(Haunted.Sim.WaterRosesLogic.Step step, double bag, double place, double lift, double u, double tilt, Vector3 bagAt, Vector3 restAt)
@@ -254,11 +256,12 @@ namespace Haunted.Game
             {
                 case Haunted.Sim.WaterRosesLogic.Step.FromBag:
                 {
-                    float b = (float)bag;
-                    if (b < 0.5f) { m.Hand = Vector3.Lerp(restAt, bagAt, Ease(b / 0.5f)); return m; }
+                    // Swung up from your side by its bail, over the bench, the fist turning the roll across it.
+                    float b = Ease((float)bag);
                     m.Bucket = true;
-                    m.Hand = Vector3.Lerp(bagAt, above + Root.up * BailH, Ease((b - 0.5f) / 0.5f));
+                    m.Hand = Vector3.Lerp(bagAt, above + Root.up * BailH, b);
                     m.Ears = m.Hand - Root.up * BailH;
+                    m.Turn = Quaternion.Slerp(HangTurn, RollTurn(0), b);
                     return m;
                 }
                 case Haunted.Sim.WaterRosesLogic.Step.Place:
@@ -327,19 +330,14 @@ namespace Haunted.Game
                     return m;
                 case Haunted.Sim.WaterRosesLogic.Step.ToBag:
                 {
-                    float b = (float)bag;
-                    if (b < 0.5f)
-                    {
-                        m.Bucket = true;
-                        float t = Ease(b / 0.5f);
-                        var start = RollAt(CarriedEars(u, tip), tip, 0);
-                        m.Hand = Vector3.Lerp(start, bagAt, t);
-                        m.Tip = tip * (1 - t);
-                        m.Ears = m.Hand - Root.TransformDirection(Tip(m.Tip) * new Vector3(0, BailH, 0));
-                        m.Turn = RollTurn(m.Tip);
-                        return m;
-                    }
-                    m.Hand = Vector3.Lerp(bagAt, restAt, Ease((b - 0.5f) / 0.5f));
+                    // Righted and brought back down to your side.
+                    float b = Ease((float)bag);
+                    m.Bucket = true;
+                    var start = RollAt(CarriedEars(u, tip), tip, 0);
+                    m.Hand = Vector3.Lerp(start, bagAt, b);
+                    m.Tip = tip * (1 - Ease(Mathf.Min(1, (float)bag * 2)));
+                    m.Ears = m.Hand - Root.TransformDirection(Tip(m.Tip) * new Vector3(0, BailH, 0));
+                    m.Turn = Quaternion.Slerp(RollTurn(m.Tip), HangTurn, b);
                     return m;
                 }
                 default:
@@ -395,6 +393,24 @@ namespace Haunted.Game
             Show(pools[i], p > 0.02f);
             if (pools[i] != null) pools[i].localScale = new Vector3(0.088f * Mathf.Sqrt(p), 1, 0.088f * Mathf.Sqrt(p));
         }
+
+        /// <summary>Where along the bench whoever works it stands (its x): a little left of the pump while the bucket is at it
+        /// (the hand on the lever out past its end), a little right of the bucket's lip while pouring, so the left arm comes
+        /// in from the side and the pot under the lip stays in sight; between, as the bucket is carried.</summary>
+        public const float StandLeftOfPumpM = 0.16f, StandRightOfLipM = 0.12f;
+        public static double StandAlong(Haunted.Sim.WaterRosesLogic.Step step, double lift, double u)
+        {
+            double atPump = PumpX + 0.2 - StandLeftOfPumpM, atLip = u + StandRightOfLipM;
+            switch (step)
+            {
+                case Haunted.Sim.WaterRosesLogic.Step.Pour: case Haunted.Sim.WaterRosesLogic.Step.ToBag: case Haunted.Sim.WaterRosesLogic.Step.Done: return atLip;
+                case Haunted.Sim.WaterRosesLogic.Step.Lift: return atPump + (atLip - atPump) * Mathf.SmoothStep(0, 1, (float)lift);
+                default: return atPump;
+            }
+        }
+
+        /// <summary>The bucket's middle (the world) while it is shown, else the pump's: what the torch lights as it is moved.</summary>
+        public Vector3 BucketMiddle { get { return bucketShown ? Root.TransformPoint(earsLocal + Tip(tipDeg) * new Vector3(0, PailH / 2 - EarY, 0)) : PumpMiddle; } }
 
         /// <summary>The middle of the pots (the world), and pot i's soil, for the eyes.</summary>
         public Vector3 Pot(int i) { return At(PotU[i], TableY + SoilY, LineZ); }

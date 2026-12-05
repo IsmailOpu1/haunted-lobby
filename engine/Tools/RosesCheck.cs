@@ -61,7 +61,7 @@ static class RosesCheck
                 until(() => l.Tilt < 0.05, 3, false);
             };
 
-            Expect(l.Bucket == 0 && l.Now == WaterRosesLogic.Step.FromBag, "the bucket starts in the bag" + at);
+            Expect(l.Bucket == 2 && l.Now == WaterRosesLogic.Step.FromBag, "the bucket starts in your hand" + at);
             until(() => l.Now == WaterRosesLogic.Step.Pump, 5, false);
             Expect(l.Bucket == 1 && heard.Contains("bucketDown") && l.Water == 0, "the hand sets it under the spout" + at);
             stroke(1.0);
@@ -91,7 +91,7 @@ static class RosesCheck
             // Stepping away keeps what is soaked and the water.
             double kept = l.Water;
             l.Left();
-            Expect(l.Soaked(0) && Math.Abs(l.Water - kept) < 1e-9 && l.Now == WaterRosesLogic.Step.FromBag && l.Bucket == 0, "stepping away keeps the soaked pot and the water; the bucket goes back to the bag" + at);
+            Expect(l.Soaked(0) && Math.Abs(l.Water - kept) < 1e-9 && l.Now == WaterRosesLogic.Step.FromBag && l.Bucket == 2, "stepping away keeps the soaked pot and the water; the bucket stays in your hand" + at);
             until(() => l.Now != WaterRosesLogic.Step.FromBag && l.Now != WaterRosesLogic.Step.Place, 5, false);
             Expect(l.Now == WaterRosesLogic.Step.Pump, "back under the spout, short of full, it is pumped again" + at);
             for (int i = 0; i < 40 && l.Now == WaterRosesLogic.Step.Pump; i++) stroke(1.0);
@@ -107,7 +107,7 @@ static class RosesCheck
             }
             Expect(l.AllSoaked, "every pot soaked" + at);
             until(() => l.Done, 5, false);
-            Expect(l.Done && l.Bucket == 0, "and the bucket goes back to the bag: done" + at);
+            Expect(l.Done && l.Bucket == 2, "and the bucket comes back down to your side: done" + at);
 
             // A bucket emptied with pots still dry goes back under the spout.
             var e = new WaterRosesLogic((k, p) => { }, -0.62, potU);

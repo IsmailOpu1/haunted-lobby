@@ -377,7 +377,7 @@ namespace Haunted.Game
             {
                 v.HeldKind = kind;
                 Object.Destroy(v.Held);
-                v.Held = kind == "" ? null : Things.Make(kind);
+                v.Held = kind == "" ? null : Things.Big(kind) ? ChoreParts.Hung(kind) : Things.Make(kind);
                 if (v.Held != null) v.Held.transform.SetParent(v.Root.transform, false);
             }
             bool glow = v.State.Relic && v.State.Health == "alive";
@@ -627,6 +627,18 @@ namespace Haunted.Game
                 Settled = job != null && job.Lit && Time.timeAsDouble - v.LitAt > HandsConfig.N("lighter", "settleSec"), Strikes = job != null ? job.Strikes : 0,
             };
             if (v.FaceWipe > 0 && v.Pane != Vector3.zero) w.Facing = Quaternion.Slerp(root.rotation, Quaternion.LookRotation(-v.Pane), v.FaceWipe);
+            // Something big hangs by its bail from the left hand at their side, the arm down (GDD 26.18, B3): the fist round
+            // the roll, which runs the way they face, the palm toward the leg.
+            bool hang = alive && job == null && act == "" && Things.Big(holds) && v.PoseKnown && !v.Pose.Hand.Busy;
+            if (hang)
+            {
+                w.Wipe = true;
+                w.Exact = false;
+                w.At = v.Pose.HangAt(root.rotation);
+                w.Pane = -root.forward;
+                w.Grip = BodyPose.Handle;
+                w.GripTurn = Quaternion.LookRotation(-root.up, root.forward);
+            }
             // They start at what they see in the glass.
             int starts = job != null && job.Wipe ? job.Starts : -1;
             if (starts > v.StartsWas && v.StartsWas >= 0 && v.PoseKnown) v.Pose.Scare(WipeStart, 0, false, 0);
@@ -644,6 +656,13 @@ namespace Haunted.Game
             v.Pose.Hand.Tell();
             if (v.Pose.StruckNow) v.Lighter.Strike();
             foreach (var kv in v.Things) kv.Value.SetActive(v.Pose.InHand == kv.Key);
+            // The big thing hangs straight down from where the fist really is.
+            if (v.Held != null && Things.Big(v.HeldKind))
+            {
+                bool held = hang && v.Pose.HeldThingAt.HasValue;
+                v.Held.SetActive(held);
+                if (held) { v.Held.transform.position = v.Pose.HeldThingAt.Value; v.Held.transform.rotation = root.rotation; }
+            }
             Come(v, dt);
             PourSalt(v, act, dt);
             if (v.Lies != null && !v.Pose.Hand.Busy) DropLies(v);
@@ -1255,7 +1274,7 @@ namespace Haunted.Game
                 v.Label.transform.localPosition = new Vector3(0, v.NameAt + LabelAboveHeadM, 0);
                 if (camera != null) v.Label.transform.rotation = camera.transform.rotation;
                 v.Eyes.SetActive(now < v.EyesUntil);
-                if (v.Held != null) v.Held.transform.localPosition = new Vector3(RemoteHeldAt.x, RemoteHeldAt.y * (b.Crouching ? crouchEyeHeight / eyeHeight : 1), RemoteHeldAt.z);
+                if (v.Held != null && !Things.Big(v.HeldKind)) v.Held.transform.localPosition = new Vector3(RemoteHeldAt.x, RemoteHeldAt.y * (b.Crouching ? crouchEyeHeight / eyeHeight : 1), RemoteHeldAt.z);
 
                 if (v.State.Character != v.ModelCharacter || (v.Model != null && v.ModelLow != low)) UseCharacter(v, v.State.Character, low);
                 MeasureSpeed(v, pos, dt);

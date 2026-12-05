@@ -6,8 +6,8 @@ using static Haunted.Game.Shapes;
 namespace Haunted.Game
 {
     /// <summary>
-    /// Water the dead roses (T5, GDD 26.18): standing at the potting bench, your left hand takes the zinc bucket you fetched
-    /// out of your bag, sets it on the bench and slides it under the pump's spout, lays its bail down and takes the pump's
+    /// Water the dead roses (T5, GDD 26.18): standing at the potting bench, your left hand swings up the zinc bucket you
+    /// fetched (it hangs from that hand at your side: too big for the bag), sets it on the bench and slides it under the pump's spout, lays its bail down and takes the pump's
     /// lever. Hold the button and work the mouse down and up: the first strokes only cough, then each stroke down gushes
     /// water into the bucket; too quick and the pump loses its prime. Full, the hand lifts it by its bail and carries it
     /// over the pots: move the mouse along, and up to roll your wrist so the bucket tips and pours over its rim. Dry soil
@@ -16,12 +16,13 @@ namespace Haunted.Game
     /// </summary>
     public class WaterRosesTask : HandsTask
     {
-        /// <summary>Your eyes as you stand at the bench (its axes, three's): this high, this far out from its front, and along
-        /// it at the work (the pump while pumping, the pot while pouring) less this much; leaning in this far as you work.</summary>
-        const float EyeUpM = 1.52f, EyeOutM = 0.36f, EyeLeftOfWorkM = 0.16f, LeanInM = 0.06f, EyeFollowPerSec = 3;
+        /// <summary>Your eyes as you stand at the bench (its axes, three's): this high, this far out from its front (along it
+        /// where PottingBench.StandAlong says); leaning in this far as you work.</summary>
+        const float EyeUpM = 1.52f, EyeOutM = 0.36f, LeanInM = 0.06f, EyeFollowPerSec = 3;
         const float BenchFrontZ = 0.25f;
-        /// <summary>The bag, and where the hand waits before it starts, from your eyes (right, up, forward).</summary>
-        static readonly Vector3 BagAt = new Vector3(-0.2f, -0.72f, 0.18f), RestAt = new Vector3(-0.15f, -0.42f, 0.32f);
+        /// <summary>The fist round the bail with the arm hanging at your side, from your eyes (right, up, forward); and where
+        /// a hand rests with nothing in it.</summary>
+        static readonly Vector3 BagAt = new Vector3(-0.24f, -0.8f, 0.05f), RestAt = new Vector3(-0.15f, -0.42f, 0.32f);
         /// <summary>The forearm's way from the fist grip, in the grip's frame (build_thing_grips.py prints it; Blender x, z, -y).</summary>
         static readonly Vector3 HandleArm = new Vector3(-0.2f, -0.11f, -0.97f).normalized;
         /// <summary>From your body (the bench's axes: left, up, toward you): the forearm comes half its grip's way, half this.</summary>
@@ -59,7 +60,7 @@ namespace Haunted.Game
                     case WaterRosesLogic.Step.Pump: return logic.Primed ? "Hold the mouse button and move the mouse down and up to pump. Not too quickly, or it loses its prime." : "Hold the mouse button and move the mouse down and up to pump. It coughs until it catches.";
                     case WaterRosesLogic.Step.Lift: case WaterRosesLogic.Step.Back: return "You take the bucket by its bail.";
                     case WaterRosesLogic.Step.Pour: return "Hold the mouse button: move the mouse along to a pot, and up to tip the bucket. Dry soil drinks slowly.";
-                    default: return "The roses have had their water. You put the bucket back in your bag.";
+                    default: return "The roses have had their water. You take the bucket with you.";
                 }
             }
         }
@@ -83,8 +84,8 @@ namespace Haunted.Game
             was = logic.Now;
             waterWas = logic.Water;
             leverShown = (float)logic.Lever;
-            at = FromEye(RestAt);
-            turn = bench.Fist(bench.Right);
+            at = FromEye(BagAt);
+            turn = bench.HangTurn;
             Show(0);
             Look();
         }
@@ -183,25 +184,11 @@ namespace Haunted.Game
             return best;
         }
 
-        /// <summary>Where along the bench the work is now (the pump, or the bucket's lip as it is carried).</summary>
-        double WorkX
-        {
-            get
-            {
-                switch (logic.Now)
-                {
-                    case WaterRosesLogic.Step.Pour: case WaterRosesLogic.Step.ToBag: case WaterRosesLogic.Step.Done: return logic.U;
-                    case WaterRosesLogic.Step.Lift: return Mathf.Lerp(PottingBench.PumpX + 0.2f, (float)logic.U, (float)logic.Lift);
-                    default: return PottingBench.PumpX + 0.2f;
-                }
-            }
-        }
-
         /// <summary>Your eyes step along the bench with the work and lean in over it while you hold.</summary>
         void Eye(float dt)
         {
             float lean = logic.Now == WaterRosesLogic.Step.Pump || logic.Now == WaterRosesLogic.Step.Pour ? 1 : 0;
-            var want = bench.At(WorkX - EyeLeftOfWorkM, EyeUpM, BenchFrontZ + EyeOutM - lean * LeanInM);
+            var want = bench.At(PottingBench.StandAlong(logic.Now, logic.Lift, logic.U), EyeUpM, BenchFrontZ + EyeOutM - lean * LeanInM);
             if (!eyeSet) { eyeAt = want; eyeSet = true; }
             eyeAt = Vector3.Lerp(eyeAt, want, 1 - Mathf.Exp(-EyeFollowPerSec * dt));
             if (events.Lean != null) events.Lean(eyeAt);
@@ -209,7 +196,7 @@ namespace Haunted.Game
 
         Vector3 FromEye(Vector3 v)
         {
-            var eye = events.Eye != null ? events.Eye.transform.position : bench.At(PottingBench.PumpX + 0.2f - EyeLeftOfWorkM, EyeUpM, BenchFrontZ + EyeOutM);
+            var eye = events.Eye != null ? events.Eye.transform.position : bench.At(PottingBench.StandAlong(logic.Now, logic.Lift, logic.U), EyeUpM, BenchFrontZ + EyeOutM);
             // Right, up and forward as you face the bench (its Unity +z is away from you).
             return eye + bench.Root.TransformDirection(v);
         }
@@ -223,13 +210,14 @@ namespace Haunted.Game
             at = Vector3.Lerp(at, moment.Hand, k);
             turn = Quaternion.Slerp(turn, moment.Turn, k);
             arrive = Mathf.Min(1, arrive + dt / ArriveSec);
-            if (arrive < 1) at = Vector3.Lerp(FromEye(RestAt), at, Ease(arrive));
+            if (arrive < 1) at = Vector3.Lerp(FromEye(BagAt), at, Ease(arrive));
             // The bucket hangs from the fist when it is in the hand, so the two never part.
             var ears = moment.Ears + (at - moment.Hand) * (moment.Bucket && Vector3.Distance(moment.Ears, moment.Hand) < 0.3f && logic.Bucket == 2 ? 1 : 0);
             bench.SetBucket(moment.Bucket, ears, moment.Tip, moment.BailDeg, logic.Water);
             double flowMax = WaterRosesLogic.N("flowPerSec");
             bench.Streams(gushLeft > 0, gushLeft / GushShowSec, logic.Flow > 0, (float)(logic.Flow / flowMax));
-            if (events.Held != null) events.Held.PointAt = logic.Now == WaterRosesLogic.Step.Pour ? bench.Lip : logic.Now == WaterRosesLogic.Step.Pump ? bench.SpoutLip : bench.Middle;
+            // The torch lights the work: the bucket as it is moved, the spout while pumping, the soil under the lip while pouring.
+            if (events.Held != null) events.Held.PointAt = logic.Now == WaterRosesLogic.Step.Pour ? bench.Pot(Mathf.Clamp(Nearest(logic.U), 0, PottingBench.PotU.Length - 1)) : logic.Now == WaterRosesLogic.Step.Pump ? bench.SpoutLip : moment.Bucket ? bench.BucketMiddle : bench.Middle;
             if (events.Eye == null || Tool.parent == null) return;
             var eye = events.Eye.transform;
             // The hands are drawn through a camera of their own angle (HauntedHeld): laid where the world's camera sees that spot.

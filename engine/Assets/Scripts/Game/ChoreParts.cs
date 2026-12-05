@@ -58,6 +58,34 @@ namespace Haunted.Game
             }
         }
 
+        /// <summary>
+        /// A big thing hanging from a fist by its bail (GDD 26.18): the bail's roll at the origin along z (the way its carrier
+        /// faces), the thing below it, upright. Null for any other kind.
+        /// </summary>
+        public static GameObject Hung(string kind)
+        {
+            if (kind != "bucket" && kind != "coalScuttle") return null;
+            var thing = new GameObject("Hung " + kind);
+            // Its roll runs across its x: turned so it runs along z.
+            var hang = new GameObject("Hang").transform;
+            hang.SetParent(thing.transform, false);
+            hang.localRotation = Quaternion.Euler(0, -90, 0);
+            if (kind == "bucket")
+            {
+                Part("Bucket", hang, new Vector3(0, -BucketEarsM - BucketBailM, 0), Quaternion.identity);
+                Part("Bail", hang, new Vector3(0, -BucketBailM, 0), Quaternion.identity);
+            }
+            else
+            {
+                Part("Scuttle", hang, new Vector3(0, -ScuttleBailM, 0), Quaternion.identity);
+                Part("Coal", hang, new Vector3(0, -ScuttleBailM, 0), Quaternion.identity);
+            }
+            return thing;
+        }
+
+        /// <summary>The bucket's bail's roll above its ears, and the scuttle's above its foot (build_chores_parts.py BAIL_H, SCUTTLE_BAIL_Y).</summary>
+        public const float BucketBailM = 0.13f, ScuttleBailM = 0.36f;
+
         /// <summary>A loose item of these kinds lies with its origin on what it lies on.</summary>
         public static bool Stands(string kind) { return kind == "hammerNails" || kind == "bucket" || kind == "coalScuttle"; }
 

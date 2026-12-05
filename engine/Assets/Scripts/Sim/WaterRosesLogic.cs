@@ -4,12 +4,12 @@ using System.Linq;
 namespace Haunted.Sim
 {
     /// <summary>
-    /// Water the dead roses (T5, GDD 26.18): your hand takes the zinc bucket you fetched from your bag and sets it on the
-    /// potting bench under the pump's spout. Hold the button on the pump's lever and work it down and up: the first strokes
+    /// Water the dead roses (T5, GDD 26.18): your left hand swings up the zinc bucket you fetched (too big for the bag, it
+    /// hangs from that hand at your side) and sets it on the potting bench under the pump's spout. Hold the button on the pump's lever and work it down and up: the first strokes
     /// only cough, then each stroke down gushes water into the bucket; too quick and the pump loses its prime. Full, the
     /// hand lifts it by its bail and carries it along the bench over the three pots of dead roses: move the mouse along
     /// and up to tip it. Dry soil takes water slowly: pour faster and it pools, and over the rim it is lost. Each pot
-    /// soaked, the bucket goes back to your bag. Empty with pots still dry, it goes back under the spout. Its numbers are
+    /// soaked, the bucket comes back down to your side. Empty with pots still dry, it goes back under the spout. Its numbers are
     /// config.tasks.hands.waterRoses.
     /// </summary>
     public class WaterRosesLogic
@@ -21,7 +21,7 @@ namespace Haunted.Sim
         public readonly double SpoutU;
         public readonly double[] PotU;
         public Step Now { get; private set; }
-        /// <summary>The bag trip, the bucket set under the spout or taken back to it, lifted (each 0 to 1).</summary>
+        /// <summary>The bucket swung up from your side (or back down to it), set under the spout or taken back to it, lifted (each 0 to 1).</summary>
         public double Bag, Place, Lift;
         /// <summary>The pump's lever (0 up, 1 down); the pump is primed; strokes given; water in the bucket (0 to 1).</summary>
         public double Lever;
@@ -59,7 +59,7 @@ namespace Haunted.Sim
         public bool Done { get { return Now == Step.Done; } }
         public bool Soaked(int i) { return Soak[i] >= N("soakNeed") - 1e-9; }
         public bool AllSoaked { get { return Enumerable.Range(0, Soak.Length).All(Soaked); } }
-        /// <summary>Where the bucket is: 0 in the bag (or on its way), 1 under the spout, 2 in your hand over the bench.</summary>
+        /// <summary>Where the bucket is: 1 under the spout, 2 in your hand (it never leaves it but there).</summary>
         public int Bucket
         {
             get
@@ -71,16 +71,14 @@ namespace Haunted.Sim
                     case Step.Lift: return Lift > 0.3 ? 2 : 1;
                     case Step.Pour: return 2;
                     case Step.Back: return Place >= 0.7 ? 1 : 2;
-                    case Step.FromBag: return Bag >= 0.5 ? 2 : 0;
-                    case Step.ToBag: return Bag < 0.5 ? 2 : 0;
-                    default: return 0;
+                    default: return 2;
                 }
             }
         }
         /// <summary>The pot under the bucket's lip, or -1.</summary>
         public int Over { get { return Array.FindIndex(PotU, p => Math.Abs(p - U) <= N("potR")); } }
 
-        /// <summary>You stepped away: soaked pots stay soaked and the water stays in the bucket, which goes back to your bag;
+        /// <summary>You stepped away: soaked pots stay soaked and the water stays in the bucket, which you take with you;
         /// the pump keeps its prime a while. Standing water soaks in.</summary>
         public void Left()
         {
@@ -102,7 +100,7 @@ namespace Haunted.Sim
             switch (Now)
             {
                 case Step.FromBag:
-                    Bag = Math.Min(1, Bag + dt / N("bagSec"));
+                    Bag = Math.Min(1, Bag + dt / N("sideSec"));
                     if (Bag >= 1) { Bag = 0; Place = 0; Now = Step.Place; }
                     break;
                 case Step.Place:
@@ -131,7 +129,7 @@ namespace Haunted.Sim
                     break;
                 case Step.ToBag:
                     Tilt = Math.Max(0, Tilt - dt / N("rightSec"));
-                    Bag = Math.Min(1, Bag + dt / N("bagSec"));
+                    Bag = Math.Min(1, Bag + dt / N("sideSec"));
                     if (Bag >= 1) Now = Step.Done;
                     break;
             }

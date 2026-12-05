@@ -128,6 +128,8 @@ namespace Haunted.Game
             if (bag.Held != "camera") hud.CameraRaised = false;
             if (hud.CameraRaised != raiseSent) { raiseSent = hud.CameraRaised; room.Send("raise", new Dictionary<string, object> { { "up", raiseSent } }); }
             string kind = !usable || hands.Active || hud.CameraRaised ? "" : night.KindOf(bag.Held) ?? bag.Held;
+            // Something big hangs from your hand at your side, out of sight (GDD 26.18).
+            if (Things.Big(kind)) kind = "";
             if (kind != heldThingKind)
             {
                 heldThingKind = kind;
@@ -286,6 +288,7 @@ namespace Haunted.Game
             QualitySettings.vSyncCount = 1;
             Application.wantsToQuit += WantsToQuit;
             config = Json.Parse(Resources.Load<TextAsset>("Data/config").text);
+            Things.SetItems(Json.Obj(config, "items"));
             world = GameData.LoadWorld(Resources.Load<TextAsset>("Data/map").text, Resources.Load<TextAsset>("Data/world").text);
             baseMaterial = Resources.Load<Material>("Materials/GreyBox");
             if (baseMaterial == null) baseMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
@@ -1465,7 +1468,7 @@ namespace Haunted.Game
                         : p.health == "dead" ? MoveMode.Wisp
                         : p.health == "downed" ? MoveMode.Crawl
                         : !string.IsNullOrEmpty(p.hidingSpot) ? MoveMode.Frozen
-                        : !string.IsNullOrEmpty(p.relic) ? MoveMode.Carry
+                        : !string.IsNullOrEmpty(p.relic) || Things.Heavy(p.holding) ? MoveMode.Carry
                         : MoveMode.Normal;
                     if (!me.Ready) { me.Yaw = p.yaw; me.Pitch = p.pitch; }
                     if (p.health == "downed" && healthWas == "alive") me.Shake(DownedShakeSec, DownedShakeRad);
@@ -1965,6 +1968,7 @@ namespace Haunted.Game
             var task = HandsTask.Create(model, new HandsEvents
             {
                 Play = (sound, pitch) => TaskSounds.Play(sound, pitch),
+                Brought = night.Brought,
                 Noise = () =>
                 {
                     double t = Time.realtimeSinceStartupAsDouble;
@@ -2379,9 +2383,9 @@ namespace Haunted.Game
             if (job != null) work[l.By] = job;
         }
 
-        /// <summary>Where a friend stands at the potting bench (its axes, three's): this far out from its front, along it at the
-        /// work less this much; leaning in so far as they work.</summary>
-        const float RosesStandOutM = 0.36f, RosesStandLeftM = 0.16f, RosesLeanDeg = 10;
+        /// <summary>Where a friend stands at the potting bench (its axes, three's): this far out from its front (along it where
+        /// PottingBench.StandAlong says); leaning in so far as they work.</summary>
+        const float RosesStandOutM = 0.36f, RosesLeanDeg = 10;
 
         /// <summary>A friend at the potting bench (T5): the bucket under the spout and the lever going, the water gushing,
         /// the bucket lifted by its bail and tipped over a pot, the soil darkening; the sounds of it, where it is.</summary>
@@ -2428,10 +2432,9 @@ namespace Haunted.Game
             for (int i = 0; i < PottingBench.PotU.Length; i++) bench.Soil(i, Num(c, "s" + i) / soakNeed, Num(c, "p" + i) / poolMax);
             if (l.By == "") { bench.SetBucket(false, Vector3.zero, 0, PottingBench.BailDownDeg, 0); bench.Streams(false, 0, false, 0); return; }
             double u = Num(s.Smooth, "u");
-            double workX = step == WaterRosesLogic.Step.Pour || step == WaterRosesLogic.Step.ToBag ? u : step == WaterRosesLogic.Step.Lift ? Mathf.Lerp(PottingBench.PumpX + 0.2f, (float)u, (float)Num(s.Smooth, "lift")) : PottingBench.PumpX + 0.2f;
-            var standAt = bench.At(workX - RosesStandLeftM, 0, 0.25 + RosesStandOutM);
-            // Their bag at their left hip; their hand resting before them.
-            var bagAt = standAt + bench.Up * 0.92f - bench.Right * 0.22f;
+            var standAt = bench.At(PottingBench.StandAlong(step, Num(s.Smooth, "lift"), u), 0, 0.25 + RosesStandOutM);
+            // Their left hand hanging at their side with the bucket; their hand resting before them.
+            var bagAt = standAt + bench.Up * 0.75f - bench.Right * 0.24f + bench.Toward * 0.02f;
             var restAt = standAt + bench.Up * 1.15f - bench.Toward * 0.3f;
             var m = bench.Pose(step, Num(s.Smooth, "bag"), Num(s.Smooth, "place"), Num(s.Smooth, "lift"), u, Num(s.Smooth, "tilt"), bagAt, restAt);
             // The bucket hangs from their own hand when it is in it, so it never hangs in the air.

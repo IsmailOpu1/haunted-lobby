@@ -32,6 +32,8 @@ namespace Haunted.Game
     public class HandsEvents
     {
         public Play Play;
+        /// <summary>How many of its errand's item are at a task that needs several (the furnace's coal scuttles).</summary>
+        public int Brought;
         /// <summary>A noise the ghost can hear (Game limits how often it is sent).</summary>
         public Action Noise;
         /// <summary>What your hands hold, for a tool drawn as the torch is.</summary>

@@ -180,6 +180,8 @@ namespace Haunted.Game
         public event Action<string, double, double> Flashed;
         /// <summary>Hands-on work (GDD 26.5): the server opened a task or place for you (id, minigame), closed it (id, reason), found the relic in it (id), or someone's task made a noise (x, z, minigame).</summary>
         public event Action<string, string, bool> TaskOpened;
+        /// <summary>For the task just opened that needs several of its errand's item (the furnace's coal), how many are at it.</summary>
+        public int Brought;
         public event Action<string, string> TaskClosed;
         public event Action<string> SearchFound;
         public event Action<double, double, string> TaskNoise;
@@ -379,7 +381,11 @@ namespace Haunted.Game
                 ShowBanner("Photo taken. It develops by the next meeting. Shots left: " + Num(m["shotsLeft"]), 4));
             room.OnMessage<Dictionary<string, object>>("debugGhost", m => ShowBanner((bool)m["paused"] ? "Ghost paused for testing (K to bring it back)" : "Ghost is back", 3));
             room.OnMessage<Dictionary<string, object>>("debugBasement", m => ShowBanner("Basement door opened for testing", 3));
-            room.OnMessage<Dictionary<string, object>>("taskOpen", m => { if (TaskOpened != null) TaskOpened(Str(m, "stationId"), Str(m, "minigame"), m.ContainsKey("trial")); });
+            room.OnMessage<Dictionary<string, object>>("taskOpen", m =>
+            {
+                Brought = m.ContainsKey("brought") ? (int)Json.Num(m, "brought") : 0;
+                if (TaskOpened != null) TaskOpened(Str(m, "stationId"), Str(m, "minigame"), m.ContainsKey("trial"));
+            });
             room.OnMessage<Dictionary<string, object>>("taskClosed", m => { if (TaskClosed != null) TaskClosed(Str(m, "stationId"), Str(m, "reason")); });
             room.OnMessage<Dictionary<string, object>>("searchFound", m => { if (SearchFound != null) SearchFound(Str(m, "stationId")); });
             room.OnMessage<Dictionary<string, object>>("taskNoise", m => { if (TaskNoise != null) TaskNoise(Num(m["x"]), Num(m["z"]), Str(m, "minigame")); });

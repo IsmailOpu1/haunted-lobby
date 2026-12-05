@@ -87,11 +87,12 @@ export const config = {
     lighter: { name: "Brass lighter" },
     windingKey: { name: "Winding key" },
     operatorNotes: { name: "Operator's notes" },
-    // The batch of chores after the switchboard (GDD 26.18). A heavy thing slows you as a relic does (relicSlowPct)
-    // while it is in your bag: you carry it in your hand, not in the bag.
-    bucket: { name: "Zinc bucket" },
+    // The batch of chores after the switchboard (GDD 26.18). Too big for the bag (hand): it hangs from your left hand
+    // by its bail while you own it, and you take nothing else big until it is put down. A heavy one also slows you as
+    // a relic does (relicSlowPct).
+    bucket: { name: "Zinc bucket", hand: true },
     hammerNails: { name: "Hammer and nails" },
-    coalScuttle: { name: "Coal scuttle", heavy: true },
+    coalScuttle: { name: "Coal scuttle", hand: true, heavy: true },
   },
   tasks: {
     perPlayer: 3,
@@ -144,16 +145,16 @@ export const config = {
       // heave bends the nail: the claw pulls it (pullSec) and a new one is set. Not leant on, the lid bursts up burstM for
       // burstSec and knocks the nail under way back a blow. Unleant, it stands ajarM open. The last thump lasts quietSec.
       nailTrunk: { nails: 3, bagSec: 0.9, setSec: 1.1, pressSec: 0.35, liftSec: 0.3, pressedMin: 0.9, raisePerPx: 0.012, raisePerSec: 2.6, lowerSec: 0.6, raiseMin: 0.6, flickPxPerSec: 450, blowSec: 0.24, blows: 3, heaveMinSec: 2.4, heaveMaxSec: 4.6, warnSec: 0.9, heaveSec: 0.5, heaveM: 0.025, ajarM: 0.018, burstM: 0.09, burstSec: 0.7, pullSec: 1.5, quietSec: 1.8, lookHz: 10 },
-      // Water the dead roses (T5, being tried): the hand takes the bucket from the bag and sets it under the pump's spout
-      // (placeSec). Hold the button on the lever and move the mouse down and up to pump (leverPerPx, at most
+      // Water the dead roses (T5, being tried): the left hand swings the bucket up from your side (sideSec; it is too big
+      // for the bag) and sets it under the pump's spout (placeSec). Hold the button on the lever and move the mouse down and up to pump (leverPerPx, at most
       // leverMaxPerSec); the first primeStrokes strokes only cough, then each stroke down gives perStroke of a bucket.
       // Strokes quicker than minStrokeSec lose the prime; standing loseSec loses it too. Full (fullAt), the hand lifts it
       // (liftSec) and carries it over the pots: hold the button, move the mouse along (uPerPx, at most uMaxPerSec) and up to
       // tip it (tiltPerPx, at most tiltMaxPerSec; it rights itself in rightSec without the button). Tipped past what its
       // water needs, it pours up to flowPerSec. Water within potR of a pot soaks in at soakPerSec; faster, it pools, and
       // past poolMax it runs over the rim and is lost. Each pot takes soakNeed. Empty with pots still dry, the bucket goes
-      // back under the spout. The bucket goes back to the bag at the end (bagSec).
-      waterRoses: { pots: 3, bagSec: 0.9, placeSec: 1.3, leverPerPx: 0.006, leverMaxPerSec: 3, primeStrokes: 2, perStroke: 0.15, minStrokeSec: 0.85, loseSec: 25, fullAt: 0.97, liftSec: 1.1, uPerPx: 0.0012, uMaxPerSec: 0.3, tiltPerPx: 0.005, tiltMaxPerSec: 0.9, rightSec: 0.7, flowPerSec: 0.22, potR: 0.075, soakPerSec: 0.075, poolMax: 0.05, soakNeed: 0.25, lookHz: 10 },
+      // back under the spout. At the end it comes back down to your side (sideSec).
+      waterRoses: { pots: 3, sideSec: 0.9, placeSec: 1.3, leverPerPx: 0.006, leverMaxPerSec: 3, primeStrokes: 2, perStroke: 0.15, minStrokeSec: 0.85, loseSec: 25, fullAt: 0.97, liftSec: 1.1, uPerPx: 0.0012, uMaxPerSec: 0.3, tiltPerPx: 0.005, tiltMaxPerSec: 0.9, rightSec: 0.7, flowPerSec: 0.22, potR: 0.075, soakPerSec: 0.075, poolMax: 0.05, soakNeed: 0.25, lookHz: 10 },
       // Feed the furnace, then the valve (T14, being tried): two coal scuttles fetched (each heavy) stand by the furnace
       // once brought. Hold the button on the firebox door's bar and move the mouse left to open it (doorPerPx, at most
       // doorMaxPerSec; right shuts it); opened on a lit fire it may blow back (blowbackChance). The hand takes a scuttle

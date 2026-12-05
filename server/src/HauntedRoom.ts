@@ -159,8 +159,8 @@ interface PlayerSim {
   micLost: boolean;
   micCheck: { samples: number[]; elapsed: number } | null;
   // Tasks (GDD Section 9).
-  /** workedSec: how long they have worked on it, all tries together (GDD 26.18). */
-  tasks: { stationId: string; done: boolean; workedSec?: number }[];
+  /** workedSec: how long they have worked on it, all tries together; brought: how many of its errand's items are at it (GDD 26.18). */
+  tasks: { stationId: string; done: boolean; workedSec?: number; brought?: number }[];
   /** Private (PRD 10.3): never put in the shared state. Everyone is an investigator until the countdown ends. */
   role: Role;
   /** Debug servers only: possessed whatever the count, to test alone. */
@@ -1681,7 +1681,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (player.health === "dead") return "wisp";
     if (player.health === "downed") return "crawl";
     if (player.hidingSpot) return "frozen";
-    return player.relic ? "carry" : "normal";
+    // A heavy thing is always the one in hand (hold keeps it there), so what is held says it.
+    return player.relic || HauntedRoom.heavy(player.holding) ? "carry" : "normal";
   }
 
   /** How far a step of movement can be heard (GDD Section 12.2). */
@@ -2146,16 +2147,18 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       const def = this.map.tasks.find((d) => d.id === task.stationId);
       if (!def || Math.hypot(def.x - x, def.z - z) > config.tasks.useRangeM) continue;
       // E was for this task: it must not go on to a door or a hiding place.
-      if (!this.hasErrandItem(sessionId, player, def)) {
+      if (!this.hasErrandItem(sessionId, player, def, task)) {
         this.bagRefused(sessionId, def.trial!.errand!.missing);
         return true;
       }
+      const brought = this.bring(sessionId, player, def, task);
       // The new tasks keep what you have done when you step away.
       sim.task = { kind: "task", stationId: def.id, elapsed: this.trialOf(def) ? (task.workedSec ?? 0) : 0, noiseAt: -Infinity };
       player.action = "task";
       player.actionProgress = 0;
       const msg: ServerMessages["taskOpen"] = { stationId: def.id, minigame: def.minigame, title: def.name };
       if (this.trialOf(def)) msg.trial = true;
+      if (brought !== undefined) msg.brought = brought;
       this.clients.find((c) => c.sessionId === sessionId)?.send("taskOpen", msg);
       return true;
     }
@@ -2326,7 +2329,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
 
   /** E next to a dropped relic, with empty hands: pick it up straight away. */
   private pickUpRelic(player: Player, x: number, z: number): boolean {
-    if (player.relic) return false;
+    if (player.relic || this.bigOf(this.idOf(player))) return false;
     const relic = this.relics.find((r) => r.status === "dropped" && Math.hypot(r.x - x, r.z - z) <= config.relics.useRangeM);
     if (!relic) return false;
     this.carry(player, relic);
@@ -2418,8 +2421,10 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       const errand = def.trial?.errand;
       if (!errand) continue;
       const holders = [...this.sims.values()].filter((s) => s.tasks.some((t) => t.stationId === def.id && !t.done)).length;
-      const there = this.items.filter((i) => i.kind === errand.item).length;
-      for (let n = there; n < holders; n++) {
+      // Those already set down at a task count as there.
+      const brought = [...this.sims.values()].reduce((n, s) => n + (s.tasks.find((t) => t.stationId === def.id)?.brought ?? 0), 0);
+      const there = this.items.filter((i) => i.kind === errand.item).length + brought;
+      for (let n = there; n < holders * (errand.count ?? 1); n++) {
         const free = errand.places.filter((p) => !this.items.some((i) => i.homeX === p.x && i.homeZ === p.z));
         const from = free.length ? free : errand.places;
         const place = from[Math.floor(Math.random() * from.length)]!;
@@ -2433,10 +2438,46 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     return this.trialTasks ? def?.trial : undefined;
   }
 
-  /** They have what the task needs. A Wisp needs nothing (GDD 17: it touches nothing but tasks). */
-  private hasErrandItem(sessionId: string, player: Player, def: TaskStationDef): boolean {
+  /** They have what the task needs, or brought some of it already. A Wisp needs nothing (GDD 17: it touches nothing but tasks). */
+  private hasErrandItem(sessionId: string, player: Player, def: TaskStationDef, task?: { brought?: number }): boolean {
     const errand = this.trialOf(def)?.errand;
-    return !errand || player.health === "dead" || this.itemsOf(sessionId).some((i) => i.kind === errand.item);
+    return !errand || player.health === "dead" || (task?.brought ?? 0) > 0 || this.itemsOf(sessionId).some((i) => i.kind === errand.item);
+  }
+
+  /**
+   * A task that needs several of its errand's item (the furnace's coal): the one in hand is set down at it as it is
+   * opened, and is used there (GDD 26.18). How many are at it now, or undefined for a task that needs one. A Wisp brings
+   * them all.
+   */
+  private bring(sessionId: string, player: Player, def: TaskStationDef, task: { brought?: number }): number | undefined {
+    const errand = this.trialOf(def)?.errand;
+    const count = errand?.count ?? 1;
+    if (!errand || count <= 1) return undefined;
+    if (player.health === "dead") return (task.brought = count);
+    const item = this.itemsOf(sessionId).find((i) => i.kind === errand.item);
+    if (item && (task.brought ?? 0) < count) {
+      this.items.splice(this.items.indexOf(item), 1);
+      task.brought = (task.brought ?? 0) + 1;
+      const sim = this.sims.get(sessionId);
+      if (sim) this.checkHeld(sessionId, sim, player);
+      this.sendBag(sessionId);
+    }
+    return task.brought ?? 0;
+  }
+
+  /** Too big for the bag: it hangs from the hand while it is yours (GDD 26.18). Heavy: it slows you too. */
+  private static big(kind: string | undefined): boolean {
+    const item = kind ? (config.items as Record<string, { hand?: boolean; heavy?: boolean }>)[kind] : undefined;
+    return !!(item?.hand || item?.heavy);
+  }
+
+  private static heavy(kind: string | undefined): boolean {
+    return !!(kind && (config.items as Record<string, { heavy?: boolean }>)[kind]?.heavy);
+  }
+
+  /** The big thing in their hand, if they have one. */
+  private bigOf(sessionId: string): ItemSim | undefined {
+    return this.itemsOf(sessionId).find((i) => HauntedRoom.big(i.kind));
   }
 
   private itemsOf(sessionId: string): ItemSim[] {
@@ -2472,6 +2513,12 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const player = this.state.players.get(sessionId);
     if (!sim || !player || !this.playing || player.health !== "alive") return;
     if (what !== "" && this.heldKind(sessionId, player, what) === null) return this.sendBag(sessionId);
+    // A big thing stays in the hand until it is put down.
+    const big = this.bigOf(sessionId);
+    if (big && what !== big.id) {
+      this.bagRefused(sessionId, "Too big for the bag: put it down first.");
+      return this.sendBag(sessionId);
+    }
     sim.held = what;
     sim.raised = false;
     this.checkHeld(sessionId, sim, player);
@@ -2527,8 +2574,19 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     };
     const item = this.items.filter(inReach).sort((a, c) => far(a) - far(c))[0];
     if (!item) return false;
+    // Something big takes the hand: one at a time, and not with a relic in it.
+    if (HauntedRoom.big(item.kind) && (this.bigOf(sessionId) || player.relic)) {
+      this.bagRefused(sessionId, "Your hands are full.");
+      return true;
+    }
     item.owner = sessionId;
     this.showHand(sessionId, { move: "take", ...item });
+    const sim = this.sims.get(sessionId);
+    if (sim && HauntedRoom.big(item.kind)) {
+      sim.held = item.id;
+      sim.raised = false;
+      this.checkHeld(sessionId, sim, player);
+    }
     this.sendBag(sessionId);
     return true;
   }
@@ -2554,9 +2612,18 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const near = this.canUseBag(friend) && friend.connected && this.hearingDistance(player, friend) <= config.bag.giveM;
     if (!near || !this.physics.lineOfSight(player, friend, VOICE_SIGHT_HEIGHT_M)) return this.bagRefused(sessionId, "Nobody close enough to take it.");
     if (this.bagFull(to)) return this.bagRefused(sessionId, `${friend.name}'s bag is full.`);
+    const big = HauntedRoom.big(item.kind);
+    if (big && (this.bigOf(to) || friend.relic)) return this.bagRefused(sessionId, `${friend.name}'s hands are full.`);
     item.owner = to;
     this.showHand(sessionId, { move: "give", ...item, x: friend.x, z: friend.z, heightM: 0 }, to);
     this.checkHeld(sessionId, sim, player);
+    // Something big goes straight into their hand.
+    const theirs = this.sims.get(to);
+    if (big && theirs) {
+      theirs.held = item.id;
+      theirs.raised = false;
+      this.checkHeld(to, theirs, friend);
+    }
     this.sendBag(sessionId);
     this.sendBag(to);
   }
