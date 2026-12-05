@@ -793,6 +793,77 @@ describe("a task being tried (GDD 26.18)", () => {
     await leave();
   }, 30000);
 
+  it("friends nearby see the furnace fed and the valve turned; nonsense is held to what it can show, no more scuttles than brought; stepping away keeps what is burnt", async () => {
+    const { seats, server, put, press, leave } = await night(2, { trialTasks: true, task: boiler.id });
+    const [a, b] = seats as [Seat, Seat];
+    let looks: any[] = [];
+    b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));
+    const coal = server.items.find((i: any) => !i.owner && i.kind === "coalScuttle");
+    put(a, coal);
+    press(a);
+    await waitFor(() => coal.owner === a.id);
+    put(a, boiler);
+    put(b, { x: boiler.x + 1.5, z: boiler.z - 1.5 });
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    const good = { hatch: 1, step: 2, brought: 1, fed: 0, set: 1, take: 1, tilt: 0.6, down: 0, coal: 0.4, flow: 0.1, fire: 0.5, fireTo: 0.6, choke: -1, blowback: 0.3, wheel: 0, handDeg: 0, regrip: -1, needle: 0.12, chokes: 1, blowbacks: 1, bangs: 0 };
+    a.room.send("taskLook", { ...good, plugs: 3 });
+    await waitFor(() => looks.length === 1);
+    expect(looks[0]).toEqual({ stationId: boiler.id, by: a.id, ...good });
+    const { coalPerSec, openDeg, regripDeg } = config.tasks.hands.furnace;
+    a.room.send("taskLook", { hatch: 5, step: 99, brought: 2, fed: 9, set: 4, take: -1, tilt: 3, down: 2, coal: 7, flow: 9, fire: 2, fireTo: -3, choke: 5, blowback: -5, wheel: 1e6, handDeg: -1e6, regrip: 2, needle: 9, chokes: -1, blowbacks: 1e9, bangs: 2.5 });
+    await waitFor(() => looks[0]?.step === 7);
+    // Only one was brought: the look cannot show two.
+    expect(looks[0]).toEqual({ stationId: boiler.id, by: a.id, hatch: 1, step: 7, brought: 1, fed: 1, set: 1, take: 0, tilt: 1, down: 1, coal: 1, flow: coalPerSec, fire: 1, fireTo: 0, choke: 1, blowback: -1, wheel: openDeg, handDeg: -regripDeg, regrip: 1, needle: 1, chokes: 0, blowbacks: config.tasks.hands.piano.countMax, bangs: 2 });
+    a.room.send("taskLook", { hatch: NaN, step: "x", brought: null, fed: {}, set: "1", choke: "no" });
+    await waitFor(() => looks[0]?.step === 0);
+    expect(looks[0]).toMatchObject({ hatch: 0, brought: 0, fed: 0, set: 1, choke: -1, blowback: -1, regrip: -1 });
+    // Stepping away mid-pour: the coal left stays in the scuttle, set down; the door stays open.
+    a.room.send("taskLook", good);
+    await waitFor(() => looks[0]?.step === 2);
+    a.room.send("taskCancel");
+    await waitFor(() => looks[0]?.by === "");
+    expect(looks[0]).toEqual({ stationId: boiler.id, by: "", ...good, step: 1, take: 0, tilt: 0, flow: 0, blowback: -1 });
+    // Stepping away with it emptied: it counts as burnt, and the furnace waits for the other.
+    press(a);
+    await waitFor(() => a.opened.length === 2);
+    a.room.send("taskLook", { ...good, coal: 0, step: 3, down: 0.5 });
+    await waitFor(() => looks[0]?.by === a.id);
+    a.room.send("taskCancel");
+    await waitFor(() => looks[0]?.by === "");
+    expect(looks[0]).toMatchObject({ fed: 1, coal: 1, step: 4, down: 0, hatch: 1 });
+    await leave();
+  }, 20000);
+
+  it("friends nearby see the roses watered; nonsense is held to the bench; stepping away soaks in what stands and puts the bucket by", async () => {
+    const { seats, server, put, press, leave } = await night(2, { trialTasks: true, task: roses.id });
+    const [a, b] = seats as [Seat, Seat];
+    let looks: any[] = [];
+    b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));
+    const bucket = server.items.find((i: any) => !i.owner && i.kind === "bucket");
+    put(a, bucket);
+    press(a);
+    await waitFor(() => bucket.owner === a.id);
+    put(a, roses);
+    put(b, { x: roses.x + 1.5, z: roses.z - 1.5 });
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    const { soakNeed, poolMax, flowPerSec } = config.tasks.hands.waterRoses;
+    const good = { pump: 0.5, step: 5, bag: 0, place: 1, lift: 1, water: 0.6, u: 0.1, tilt: 0.4, flow: 0.05, primed: 1, strokes: 4, coughs: 2, spills: 0, s0: soakNeed, p0: 0, s1: 0.1, p1: 0.02, s2: 0, p2: 0 };
+    a.room.send("taskLook", good);
+    await waitFor(() => looks.length === 1);
+    expect(looks[0]).toEqual({ stationId: roses.id, by: a.id, ...good });
+    a.room.send("taskLook", { ...good, pump: 9, u: 9, flow: 9, primed: 0.2, s1: 9, p1: 9 });
+    await waitFor(() => looks[0]?.pump === 1);
+    expect(looks[0]).toMatchObject({ u: 0.75, flow: flowPerSec, primed: 0, s1: soakNeed, p1: poolMax });
+    a.room.send("taskLook", good);
+    await waitFor(() => looks[0]?.pump === 0.5);
+    a.room.send("taskCancel");
+    await waitFor(() => looks[0]?.by === "");
+    expect(looks[0]).toMatchObject({ pump: 0, tilt: 0, flow: 0, step: 0, s1: 0.12, p1: 0, s0: soakNeed });
+    await leave();
+  }, 20000);
+
   it("every errand's places are reachable with the relic room locked, near enough to take from, and no two errands share one", async () => {
     const nav = await NavMap.create(map, [map.relicDoor!]);
     const all = errands.flatMap((t) => t.trial!.errand!.places);

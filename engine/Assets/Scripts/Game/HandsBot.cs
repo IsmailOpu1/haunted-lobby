@@ -84,8 +84,11 @@ namespace Haunted.Game
                 Shot(ShotDir + "/" + id + "-open.png");
                 double started = Time.realtimeSinceStartupAsDouble;
                 var solve = Solve(task);
-                while (Hands.Active && Hands.Task == task && Time.realtimeSinceStartupAsDouble - started < KIND_TIMEOUT_SEC)
+                while (Time.realtimeSinceStartupAsDouble - started < KIND_TIMEOUT_SEC)
                 {
+                    // A task stepped away from to fetch what it needs (the furnace's second scuttle) and opened again.
+                    if (followTask != null) { task = followTask; followTask = null; }
+                    if (!(Hands.Active && Hands.Task == task) && !fetching) break;
                     if (!solve.MoveNext()) { yield return null; continue; }
                     yield return solve.Current;
                 }
@@ -205,6 +208,7 @@ namespace Haunted.Game
             if (task is PlugBoardTask) return Plugs((PlugBoardTask)task);
             if (task is NailTrunkTask) return Nails((NailTrunkTask)task);
             if (task is WaterRosesTask) return Roses((WaterRosesTask)task);
+            if (task is FurnaceTask) return Furnace((FurnaceTask)task);
             if (task is FingerPianoTask) return Finger((FingerPianoTask)task);
             if (task is PalmMirrorTask) return Palm((PalmMirrorTask)task);
             if (task is MirrorTask) return Mirror((MirrorTask)task);
@@ -740,6 +744,125 @@ namespace Haunted.Game
             Release();
         }
         bool leftRoses;
+        /// <summary>Away fetching what a task needs, and the task opened again on coming back.</summary>
+        bool fetching;
+        HandsTask followTask;
+
+        /// <summary>
+        /// The furnace (T14) as a careful player: the door pulled open by its bar at an easy pace, each scuttle tipped
+        /// steadily (the coal sliding in no faster than the fire takes it), the second fetched when the first is burnt (out
+        /// of the task, a scuttle picked up, back in), the door pushed shut and the wheel turned hand over hand to the opening
+        /// that holds the needle in the green. -furnaceCareless: the first scuttle tipped right over (the fire chokes).
+        /// -furnaceLeave: steps away with one burnt.
+        /// </summary>
+        IEnumerator Furnace(FurnaceTask t)
+        {
+            var l = t.logic;
+            int n = 0, inStep = 0;
+            double since = 0;
+            var step = (FurnaceLogic.Step)(-1);
+            Action<string> shoot = what => { Debug.Log("Hands test: furnace " + n.ToString("00") + " " + l.Now + " " + what + " door " + l.Door.ToString("0.00") + " take " + l.Take.ToString("0.00") + " tilt " + l.Tilt.ToString("0.00") + " coal " + l.Coal.ToString("0.00") + " flow " + l.Flow.ToString("0.000") + " fire " + l.Fire.ToString("0.00") + " fed " + l.Fed + "/" + l.Brought + " wheel " + l.Wheel.ToString("0") + " needle " + l.Needle.ToString("0.00") + " chokes " + l.Chokes + " blowbacks " + l.Blowbacks); Shot(ShotDir + "/furnace-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + (what != "" ? "-" + what : "") + ".png"); };
+            Action look = () =>
+            {
+                since += Dt;
+                if (l.Now != step) inStep = 0;
+                if (l.Now != step || since > 0.7 && inStep < 4) { step = l.Now; since = 0; inStep++; shoot(""); }
+            };
+            bool careless = Environment.CommandLine.Contains("-furnaceCareless"), leave = Environment.CommandLine.Contains("-furnaceLeave");
+            double still = (1 - (FurnaceLogic.N("safeMin") + FurnaceLogic.N("safeMax")) / 2) / FurnaceLogic.N("ventShare") * FurnaceLogic.N("openDeg");
+            Debug.Log("Hands test: the furnace at " + l.Now + ", brought " + l.Brought + ", fed " + l.Fed);
+            while (!t.Done)
+            {
+                switch (l.Now)
+                {
+                    case FurnaceLogic.Step.Open:
+                    case FurnaceLogic.Step.Shut:
+                    {
+                        bool open = l.Now == FurnaceLogic.Step.Open;
+                        var was = l.Now;
+                        // The scuttle set down first, then the hand on the bar.
+                        while (t.Hint.StartsWith("You set")) { look(); yield return null; }
+                        if (!Me.HandDown) { Hands.Press(true); Me.HandDown = true; }
+                        while (l.Now == was) { vx = (open ? 1 : -1) * 0.55 / FurnaceLogic.N("doorPerPx"); if (open && l.Door >= FurnaceLogic.N("doorFreeAt")) { vx = 0; Release(); } look(); yield return null; }
+                        Release();
+                        continue;
+                    }
+                    case FurnaceLogic.Step.Feed:
+                    {
+                        bool rush = careless && l.Fed == 0 && l.Chokes == 0;
+                        double want = rush ? 1 : FurnaceLogic.N("tiltStart") + (1 - FurnaceLogic.N("tiltStart")) * FurnaceLogic.N("chokeAt") / FurnaceLogic.N("coalPerSec") * 0.75;
+                        if (!Me.HandDown) { Hands.Press(true); Me.HandDown = true; }
+                        while (l.Now == FurnaceLogic.Step.Feed && l.Coal > 0)
+                        {
+                            vy = l.Tilt < want - 0.01 ? -(rush ? 0.75 : 0.3) / FurnaceLogic.N("tiltPerPx") : 0;
+                            if (rush && l.Chokes > 0) { rush = false; shoot("choked"); want = 0.6; }
+                            look();
+                            yield return null;
+                        }
+                        vy = 0;
+                        Release();
+                        shoot("empty");
+                        while (l.Now == FurnaceLogic.Step.Feed) { look(); yield return null; }
+                        continue;
+                    }
+                    case FurnaceLogic.Step.More:
+                    {
+                        if (leave)
+                        {
+                            Shot(ShotDir + "/furnace-leaving.png");
+                            Debug.Log("Hands test: the furnace left with " + l.Fed + " burnt");
+                            Send("taskCancel", null);
+                            yield return Wait(1.5);
+                            yield break;
+                        }
+                        // Out to fetch the other scuttle: picked up where you stand, and the furnace opened again.
+                        shoot("fetch");
+                        fetching = true;
+                        Send("taskCancel", null);
+                        double w = 0;
+                        while (Hands.Active && w < 3) { w += Dt; yield return null; }
+                        yield return Wait(0.6);
+                        Send("debug", new Dictionary<string, object> { { "spawnItem", "coalScuttle" } });
+                        yield return Wait(0.6);
+                        Send("use", new Dictionary<string, object> { { "down", true } });
+                        yield return Wait(0.2);
+                        Send("use", new Dictionary<string, object> { { "down", false } });
+                        yield return Wait(1.0);
+                        Shot(ShotDir + "/furnace-carrying.png");
+                        Send("use", new Dictionary<string, object> { { "down", true } });
+                        yield return Wait(0.2);
+                        Send("use", new Dictionary<string, object> { { "down", false } });
+                        w = 0;
+                        while (!Hands.Active && w < 3) { w += Dt; yield return null; }
+                        fetching = false;
+                        if (!Hands.Active || !(Hands.Task is FurnaceTask)) { Debug.Log("Hands test: the furnace did not open again"); yield break; }
+                        followTask = Hands.Task;
+                        t = (FurnaceTask)Hands.Task;
+                        l = t.logic;
+                        yield return Wait(0.3);
+                        shoot("back");
+                        continue;
+                    }
+                    case FurnaceLogic.Step.Valve:
+                    {
+                        if (!Me.HandDown) { Hands.Press(true); Me.HandDown = true; }
+                        // Hand over hand to the opening that settles the needle in the green, and held there.
+                        double to = l.Fire > 0.95 ? still : still * 0.6;
+                        double d = to - l.Wheel;
+                        vx = Math.Abs(d) < 2 ? 0 : Math.Sign(d) * Math.Min(70, Math.Abs(d) * 3) / FurnaceLogic.N("wheelDegPerPx");
+                        look();
+                        yield return null;
+                        continue;
+                    }
+                    default:
+                        Release();
+                        look();
+                        yield return null;
+                        continue;
+                }
+            }
+            Release();
+        }
         int plugPictures;
 
         /// <summary>The palm taken to there, as steadily as a careful player.</summary>
