@@ -76,7 +76,7 @@ namespace Haunted.Game
             m.Kept = logic;
             // The scuttle in your hand is set down by the firebox (a Wisp's are there already).
             int before = logic.Brought;
-            logic.Bring(e.Brought);
+            logic.Bring(e.Brought, e.Need);
             if (logic.Brought == before + 1) { setting = logic.Brought - 1; setDown = 0; }
             Tool = new GameObject("Hand").transform;
             palm = new GameObject("Fist").transform;

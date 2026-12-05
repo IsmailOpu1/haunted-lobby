@@ -7,9 +7,10 @@ namespace Haunted.Sim
     /// Water the dead roses (T5, GDD 26.18): your left hand swings up the zinc bucket you fetched (too big for the bag, it
     /// hangs from that hand at your side) and sets it on the potting bench under the pump's spout. Hold the button on the pump's lever and work it down and up: the first strokes
     /// only cough, then each stroke down gushes water into the bucket; too quick and the pump loses its prime. Full, the
-    /// hand lifts it by its bail and carries it along the bench over the three pots of dead roses: move the mouse along
-    /// and up to tip it. Dry soil takes water slowly: pour faster and it pools, and over the rim it is lost. Each pot
-    /// soaked, the bucket comes back down to your side. Empty with pots still dry, it goes back under the spout. Its numbers are
+    /// hand lifts it by its bail and carries it along the bench over the three pots of dead roses: hold a mouse button and
+    /// move the mouse along. Hold the right button and the bucket tips to a steady, gentle pour (as far as the water left
+    /// needs); let go and it is righted. Dry soil drinks it in; soaked, it drinks no more, and what is still poured stands
+    /// on it and then runs over the rim, lost (the ghost hears it). Each pot soaked, the bucket comes back down to your side. Empty with pots still dry, it goes back under the spout. Its numbers are
     /// config.tasks.hands.waterRoses.
     /// </summary>
     public class WaterRosesLogic
@@ -33,7 +34,7 @@ namespace Haunted.Sim
         /// <summary>Each pot: how much it has soaked up (0 to soakNeed), the water standing on its soil, times it ran over.</summary>
         public readonly double[] Soak, Pool;
         public int Spills;
-        readonly Pace leverPace, uPace, tiltPace;
+        readonly Pace leverPace, uPace;
         bool down;
         double sinceStroke = 99, idle;
 
@@ -46,7 +47,6 @@ namespace Haunted.Sim
             Pool = new double[potU.Length];
             leverPace = new Pace(N("leverMaxPerSec"));
             uPace = new Pace(N("uMaxPerSec"));
-            tiltPace = new Pace(N("tiltMaxPerSec"));
             U = spoutU;
             Now = Step.FromBag;
         }
@@ -91,8 +91,9 @@ namespace Haunted.Sim
             Now = AllSoaked ? Step.ToBag : Step.FromBag;
         }
 
-        /// <summary>holding: the button is down (on the lever, or with the bucket). dragX, dragY: pixels moved right and down.</summary>
-        public void Update(double dt, bool holding, double dragX, double dragY)
+        /// <summary>holding: the button is down (on the lever, or with the bucket); tipping: the right button is down (pour).
+        /// dragX, dragY: pixels moved right and down.</summary>
+        public void Update(double dt, bool holding, bool tipping, double dragX, double dragY)
         {
             if (dt <= 0 || Now == Step.Done) return;
             Soaking(dt);
@@ -117,7 +118,7 @@ namespace Haunted.Sim
                     if (Lift >= 1) { Now = Step.Pour; play("bucketUp"); }
                     break;
                 case Step.Pour:
-                    Pour(dt, holding, dragX, dragY);
+                    Pour(dt, holding, tipping, dragX);
                     if (AllSoaked && Tilt < 0.2) { Now = Step.ToBag; Bag = 0; Flow = 0; }
                     else if (Water <= 1e-6 && Tilt < 0.2) { Now = Step.Back; Place = 0; Flow = 0; }
                     break;
@@ -169,23 +170,25 @@ namespace Haunted.Sim
             if (down && Lever <= 0.15) { down = false; play("leverUp"); }
         }
 
-        void Pour(double dt, bool holding, double dragX, double dragY)
+        /// <summary>How far the bucket must tip before any water comes over its lip: the less in it, the further.</summary>
+        public double LipTilt { get { return 0.15 + 0.55 * (1 - Water); } }
+        /// <summary>The tip that pours pourPerSec now.</summary>
+        public double PourTilt { get { return Math.Min(1, LipTilt + 0.3 * N("pourPerSec") / N("flowPerSec")); } }
+
+        void Pour(double dt, bool holding, bool tipping, double dragX)
         {
-            if (holding)
+            if (holding || tipping)
             {
                 double du = dragX * N("uPerPx");
                 du = Math.Sign(du) * Math.Min(Math.Abs(du), uPace.Room(dt));
                 uPace.Use(Math.Abs(du));
                 double lo = PotU.Min() - N("potR") * 1.5, hi = PotU.Max() + N("potR") * 1.5;
                 U = Math.Max(Math.Min(lo, SpoutU), Math.Min(hi, U + du));
-                double dt2 = -dragY * N("tiltPerPx");
-                dt2 = Math.Sign(dt2) * Math.Min(Math.Abs(dt2), tiltPace.Room(dt));
-                tiltPace.Use(Math.Abs(dt2));
-                Tilt = Math.Max(0, Math.Min(1, Tilt + dt2));
             }
+            // The right button held, the wrist rolls the bucket over to a steady, gentle pour, and on as the water goes down.
+            if (tipping) Tilt += Math.Sign(PourTilt - Tilt) * Math.Min(Math.Abs(PourTilt - Tilt), N("tiltMaxPerSec") * dt);
             else Tilt = Math.Max(0, Tilt - dt / N("rightSec"));
-            // The less water, the further it must tip before any comes over the lip.
-            double start = 0.15 + 0.55 * (1 - Water);
+            double start = LipTilt;
             double was = Flow;
             Flow = Water > 0 ? N("flowPerSec") * Math.Max(0, Math.Min(1, (Tilt - start) / 0.3)) : 0;
             double out1 = Math.Min(Water, Flow * dt);
@@ -210,7 +213,8 @@ namespace Haunted.Sim
             spilling = Math.Max(0, spilling - dt);
             for (int i = 0; i < Soak.Length; i++)
             {
-                if (Pool[i] <= 0) continue;
+                // Soaked soil drinks no more: what is poured on it stands, and then runs over.
+                if (Pool[i] <= 0 || Soaked(i)) continue;
                 bool was = Soaked(i);
                 double take = Math.Min(Pool[i], N("soakPerSec") * dt);
                 Pool[i] -= take;

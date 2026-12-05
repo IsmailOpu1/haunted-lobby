@@ -116,8 +116,9 @@ export interface TaskStationDef {
    * The new version of this task, being tried (GDD 26.18): played only in a room made for trying
    * tasks, until the owner approves it. What it needs fetched, if anything, lies at one of the places each night.
    */
-  /** count: how many of the item the task needs (default 1), brought one at a time; each is set down at the task when it is opened. */
-  trial?: { errand?: { item: import("./protocol.ts").ItemKind; missing: string; places: ItemPlace[]; count?: number } };
+  /** count: how many of the item the task needs at most (default 1), brought one at a time; each is set down at the task
+   * when it is opened. countMin: the fewest it needs (default count); each player's task rolls how many, from countMin to count. */
+  trial?: { errand?: { item: import("./protocol.ts").ItemKind; missing: string; places: ItemPlace[]; count?: number; countMin?: number } };
 }
 
 /**

@@ -1679,9 +1679,12 @@ namespace Haunted.Game
             bool click = mouse != null && mouse.leftButton.wasPressedThisFrame && !lockedThisFrame;
             if (hands.Active)
             {
-                // Working (client/src/input.ts): the button grabs, use or a step stops, the flashlight still works.
-                if (click) { hands.Press(true); me.HandDown = true; }
-                if (mouse != null && mouse.leftButton.wasReleasedThisFrame && me.HandDown) { hands.Press(false); me.HandDown = false; }
+                // Working (client/src/input.ts): the button grabs (the right one tips the roses' bucket), use or a step
+                // stops, the flashlight still works. While either is down the mouse moves the hands, not the view.
+                if (click) me.HandDown = hands.Button(false, true);
+                if (mouse != null && mouse.leftButton.wasReleasedThisFrame) me.HandDown = hands.Button(false, false);
+                if (mouse != null && mouse.rightButton.wasPressedThisFrame && !lockedThisFrame) me.HandDown = hands.Button(true, true);
+                if (mouse != null && mouse.rightButton.wasReleasedThisFrame) me.HandDown = hands.Button(true, false);
                 if (KeyInput.Pressed("flashlight")) room.Send("flashlight");
                 bool stop = KeyInput.Pressed("use") || KeyInput.Pressed("forward") || KeyInput.Pressed("back") || KeyInput.Pressed("left") || KeyInput.Pressed("right");
                 if (stop && taskState == "open") LeaveTask();
@@ -1969,6 +1972,7 @@ namespace Haunted.Game
             {
                 Play = (sound, pitch) => TaskSounds.Play(sound, pitch),
                 Brought = night.Brought,
+                Need = night.Need,
                 Noise = () =>
                 {
                     double t = Time.realtimeSinceStartupAsDouble;
@@ -2601,7 +2605,7 @@ namespace Haunted.Game
                 room.Send("taskDone", new Dictionary<string, object> { { "stationId", openStation } });
                 Debug.Log("Task done on this side: " + openStation);
             }
-            if (me.HandDown && hands.LetsGo) { hands.Press(false); me.HandDown = false; }
+            if (me.HandDown && hands.LetsGo) { hands.Button(true, false); me.HandDown = hands.Button(false, false); }
             if (hands.Active && !string.IsNullOrEmpty(hud.WorkHint) && hands.Hint != workHint) ShowWorkHint();
         }
 

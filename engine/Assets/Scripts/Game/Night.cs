@@ -180,8 +180,9 @@ namespace Haunted.Game
         public event Action<string, double, double> Flashed;
         /// <summary>Hands-on work (GDD 26.5): the server opened a task or place for you (id, minigame), closed it (id, reason), found the relic in it (id), or someone's task made a noise (x, z, minigame).</summary>
         public event Action<string, string, bool> TaskOpened;
-        /// <summary>For the task just opened that needs several of its errand's item (the furnace's coal), how many are at it.</summary>
-        public int Brought;
+        /// <summary>For the task just opened that may need several of its errand's item (the furnace's coal), how many are at it
+        /// and how many it needs.</summary>
+        public int Brought, Need;
         public event Action<string, string> TaskClosed;
         public event Action<string> SearchFound;
         public event Action<double, double, string> TaskNoise;
@@ -384,6 +385,7 @@ namespace Haunted.Game
             room.OnMessage<Dictionary<string, object>>("taskOpen", m =>
             {
                 Brought = m.ContainsKey("brought") ? (int)Json.Num(m, "brought") : 0;
+                Need = m.ContainsKey("need") ? (int)Json.Num(m, "need") : 0;
                 if (TaskOpened != null) TaskOpened(Str(m, "stationId"), Str(m, "minigame"), m.ContainsKey("trial"));
             });
             room.OnMessage<Dictionary<string, object>>("taskClosed", m => { if (TaskClosed != null) TaskClosed(Str(m, "stationId"), Str(m, "reason")); });

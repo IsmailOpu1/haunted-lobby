@@ -10,8 +10,8 @@ namespace Haunted.Game
     /// fetched (it hangs from that hand at your side: too big for the bag), sets it on the bench and slides it under the pump's spout, lays its bail down and takes the pump's
     /// lever. Hold the button and work the mouse down and up: the first strokes only cough, then each stroke down gushes
     /// water into the bucket; too quick and the pump loses its prime. Full, the hand lifts it by its bail and carries it
-    /// over the pots: move the mouse along, and up to roll your wrist so the bucket tips and pours over its rim. Dry soil
-    /// drinks slowly: pour too fast and the water stands and runs over the pot's rim. The rules are WaterRosesLogic's; this
+    /// over the pots: hold a button and move the mouse along; hold the right button and your wrist rolls the bucket over to
+    /// a gentle pour. Soaked, the soil drinks no more: keep pouring and the water stands and runs over the pot's rim. The rules are WaterRosesLogic's; this
     /// draws your hand, the bucket and the water (through PottingBench) and makes the sounds. One fist grip for all of it.
     /// </summary>
     public class WaterRosesTask : HandsTask
@@ -59,7 +59,7 @@ namespace Haunted.Game
                     case WaterRosesLogic.Step.FromBag: case WaterRosesLogic.Step.Place: return "You set the bucket under the pump's spout.";
                     case WaterRosesLogic.Step.Pump: return logic.Primed ? "Hold the mouse button and move the mouse down and up to pump. Not too quickly, or it loses its prime." : "Hold the mouse button and move the mouse down and up to pump. It coughs until it catches.";
                     case WaterRosesLogic.Step.Lift: case WaterRosesLogic.Step.Back: return "You take the bucket by its bail.";
-                    case WaterRosesLogic.Step.Pour: return "Hold the mouse button: move the mouse along to a pot, and up to tip the bucket. Dry soil drinks slowly.";
+                    case WaterRosesLogic.Step.Pour: return "Move the mouse with a button held to carry the bucket over a pot. Hold the right mouse button to pour; let go when the soil is soaked dark.";
                     default: return "The roses have had their water. You take the bucket with you.";
                 }
             }
@@ -145,7 +145,7 @@ namespace Haunted.Game
         public override void Update(HandsFrame f)
         {
             float dt = (float)f.Dt;
-            logic.Update(f.Dt, f.Holding, f.DragX, f.DragY);
+            logic.Update(f.Dt, f.Holding, f.Tipping, f.DragX, f.DragY);
             if (logic.Now != was) { beats++; was = logic.Now; }
             // A gush shows the water falling from the spout a moment.
             if (logic.Water > waterWas + 1e-6 && logic.Now == WaterRosesLogic.Step.Pump) gushLeft = GushShowSec;

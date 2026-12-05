@@ -160,8 +160,9 @@ interface PlayerSim {
   micLost: boolean;
   micCheck: { samples: number[]; elapsed: number } | null;
   // Tasks (GDD Section 9).
-  /** workedSec: how long they have worked on it, all tries together; brought: how many of its errand's items are at it (GDD 26.18). */
-  tasks: { stationId: string; done: boolean; workedSec?: number; brought?: number }[];
+  /** workedSec: how long they have worked on it, all tries together; brought: how many of its errand's items are at it;
+   * need: how many it needs tonight, rolled once between the errand's countMin and count (GDD 26.18). */
+  tasks: { stationId: string; done: boolean; workedSec?: number; brought?: number; need?: number }[];
   /** Private (PRD 10.3): never put in the shared state. Everyone is an investigator until the countdown ends. */
   role: Role;
   /** Debug servers only: possessed whatever the count, to test alone. */
@@ -291,6 +292,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
   private itemCounter = 0;
   /** A room for trying new tasks (debug servers only, GDD 26.18). */
   private trialTasks = false;
+  /** Debug: tasks given from now on need this many of their errand's item (0: rolled). */
+  private errandNeed = 0;
   /** How tasks being worked on look, by station: friends nearby see them (GDD 26.18). by: who works on it, or "". */
   private taskLooks = new Map<string, { by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook | RosesLook | FurnaceLook)>();
   /** The ghost's navmesh once the relic door is open (until then it walks one with the door as a wall). */
@@ -469,7 +472,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     });
 
     if (DEBUG) {
-      this.onMessage("debug", (client, msg: { nightTime?: number; down?: boolean; bleedLeft?: number; huntIn?: number; teleport?: { x: number; z: number }; giveTask?: string; hideRelicAt?: string; toggleGhost?: boolean; possessed?: boolean; startNow?: boolean; developPhotos?: boolean; curse?: boolean; meeting?: boolean; skipStep?: boolean; freezeClock?: boolean; startRitual?: boolean; openBasement?: boolean; mystery?: boolean; spawnItem?: string; refill?: boolean; giveRelic?: boolean; trialTasks?: boolean }) => {
+      this.onMessage("debug", (client, msg: { nightTime?: number; down?: boolean; bleedLeft?: number; huntIn?: number; teleport?: { x: number; z: number }; giveTask?: string; hideRelicAt?: string; toggleGhost?: boolean; possessed?: boolean; startNow?: boolean; developPhotos?: boolean; curse?: boolean; meeting?: boolean; skipStep?: boolean; freezeClock?: boolean; startRitual?: boolean; openBasement?: boolean; mystery?: boolean; spawnItem?: string; refill?: boolean; giveRelic?: boolean; trialTasks?: boolean; errandNeed?: number }) => {
         // A room for trying new tasks (GDD 26.18), chosen before the night. Real rooms never are.
         if (msg?.trialTasks && this.state.stage === "waiting") {
           this.trialTasks = true;
@@ -493,6 +496,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
           const opened: ServerMessages["debugBasement"] = {};
           this.broadcast("debugBasement", opened);
         }
+        // How many of an errand's items the tasks given from now on need (to try each case), or rolled again (0).
+        if (typeof msg?.errandNeed === "number") this.errandNeed = Math.max(0, Math.floor(msg.errandNeed));
         // Swap your first task for this station's (to try a particular task).
         const mine = this.sims.get(client.sessionId);
         if (mine && typeof msg?.giveTask === "string" && this.map.tasks.some((t) => t.id === msg.giveTask)) {
@@ -2159,7 +2164,10 @@ export class HauntedRoom extends Room<{ state: GameState }> {
       player.actionProgress = 0;
       const msg: ServerMessages["taskOpen"] = { stationId: def.id, minigame: def.minigame, title: def.name };
       if (this.trialOf(def)) msg.trial = true;
-      if (brought !== undefined) msg.brought = brought;
+      if (brought !== undefined) {
+        msg.brought = brought;
+        msg.need = this.needOf(def, task);
+      }
       this.clients.find((c) => c.sessionId === sessionId)?.send("taskOpen", msg);
       return true;
     }
@@ -2183,8 +2191,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     const def = this.map.tasks.find((d) => d.id === stationId)!;
     const task = sim.tasks.find((t) => t.stationId === stationId);
     // A task that needs several (the furnace's coal) has used them up at it: it is done only with all of them brought.
-    const need = this.trialOf(def)?.errand?.count ?? 1;
-    const short = need > 1 && player.health !== "dead" && (task?.brought ?? 0) < need;
+    const short = !!task && this.severalOf(def) && player.health !== "dead" && (task.brought ?? 0) < this.needOf(def, task);
     if (short || !this.hasErrandItem(sessionId, player, def, task)) return this.closeTask(sessionId, "cancelled");
 
     if (task && !task.done) {
@@ -2424,11 +2431,12 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     for (const def of this.map.tasks) {
       const errand = def.trial?.errand;
       if (!errand) continue;
-      const holders = [...this.sims.values()].filter((s) => s.tasks.some((t) => t.stationId === def.id && !t.done)).length;
-      // Those already set down at a task count as there.
-      const brought = [...this.sims.values()].reduce((n, s) => n + (s.tasks.find((t) => t.stationId === def.id)?.brought ?? 0), 0);
+      // As many as each who has the task needs; those already set down at a task count as there.
+      const mine = [...this.sims.values()].flatMap((s) => s.tasks.filter((t) => t.stationId === def.id));
+      const needed = mine.filter((t) => !t.done).reduce((n, t) => n + this.needOf(def, t), 0);
+      const brought = mine.reduce((n, t) => n + (t.brought ?? 0), 0);
       const there = this.items.filter((i) => i.kind === errand.item).length + brought;
-      for (let n = there; n < holders * (errand.count ?? 1); n++) {
+      for (let n = there; n < needed; n++) {
         const free = errand.places.filter((p) => !this.items.some((i) => i.homeX === p.x && i.homeZ === p.z));
         const from = free.length ? free : errand.places;
         const place = from[Math.floor(Math.random() * from.length)]!;
@@ -2442,6 +2450,19 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     return this.trialTasks ? def?.trial : undefined;
   }
 
+  /** The task may need several of its errand's item (the furnace's coal), so they are set down at it one at a time. */
+  private severalOf(def: TaskStationDef): boolean {
+    return (this.trialOf(def)?.errand?.count ?? 1) > 1;
+  }
+
+  /** How many of its errand's item this task needs: rolled once (GDD 26.18: the furnace wants one scuttle or two). */
+  private needOf(def: TaskStationDef, task: { need?: number }): number {
+    const errand = this.trialOf(def)?.errand;
+    const most = errand?.count ?? 1, least = Math.min(most, errand?.countMin ?? most);
+    if (task.need === undefined) task.need = this.errandNeed > 0 ? Math.min(most, Math.max(least, this.errandNeed)) : least + Math.floor(Math.random() * (most - least + 1));
+    return task.need;
+  }
+
   /** They have what the task needs, or brought some of it already. A Wisp needs nothing (GDD 17: it touches nothing but tasks). */
   private hasErrandItem(sessionId: string, player: Player, def: TaskStationDef, task?: { brought?: number }): boolean {
     const errand = this.trialOf(def)?.errand;
@@ -2450,13 +2471,13 @@ export class HauntedRoom extends Room<{ state: GameState }> {
 
   /**
    * A task that needs several of its errand's item (the furnace's coal): the one in hand is set down at it as it is
-   * opened, and is used there (GDD 26.18). How many are at it now, or undefined for a task that needs one. A Wisp brings
-   * them all.
+   * opened, and is used there (GDD 26.18). How many are at it now, or undefined for a task that never needs more than one.
+   * A Wisp brings all it needs.
    */
-  private bring(sessionId: string, player: Player, def: TaskStationDef, task: { brought?: number }): number | undefined {
+  private bring(sessionId: string, player: Player, def: TaskStationDef, task: { brought?: number; need?: number }): number | undefined {
     const errand = this.trialOf(def)?.errand;
-    const count = errand?.count ?? 1;
-    if (!errand || count <= 1) return undefined;
+    if (!errand || !this.severalOf(def)) return undefined;
+    const count = this.needOf(def, task);
     if (player.health === "dead") return (task.brought = count);
     const item = this.itemsOf(sessionId).find((i) => i.kind === errand.item);
     if (item && (task.brought ?? 0) < count) {
@@ -2826,8 +2847,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
 
   /** Stepping away from the furnace (FurnaceLogic.Left): what is burnt stays and the fire burns on; the door and the valve stay
    * as they are; a scuttle in hand is set down with what is left in it (emptied, it counts as burnt). */
-  private furnaceLeft(look: FurnaceLook): Partial<FurnaceLook> {
-    const { scuttles } = config.tasks.hands.furnace;
+  private furnaceLeft(look: FurnaceLook, scuttles: number): Partial<FurnaceLook> {
     // FurnaceLogic.Step: Open 0, Take 1, Feed 2, Down 3, More 4, Shut 5, Valve 6, Done 7.
     let { fed, coal } = look;
     if ((look.step === 2 || look.step === 3) && coal <= 1e-9) {
@@ -2873,7 +2893,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (mine) mine.workedSec = sim.task.elapsed;
     const look = this.taskLooks.get(id);
     // Stepping away keeps what is done: a switchboard being cleared at the end stays with every cable home (PlugBoardLogic.Left).
-    if (look?.by === sessionId) Object.assign(look, { by: "" }, "hatch" in look ? this.furnaceLeft(look) : "pump" in look ? this.rosesLeft(look) : "nails" in look ? this.trunkLeft(look) : "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
+    if (look?.by === sessionId) Object.assign(look, { by: "" }, "hatch" in look ? this.furnaceLeft(look, mine?.need ?? config.tasks.hands.furnace.scuttles) : "pump" in look ? this.rosesLeft(look) : "nails" in look ? this.trunkLeft(look) : "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
     if (reason === "done") this.taskLooks.delete(id);
     sim.task = null;
     if (player && player.action === "task") {

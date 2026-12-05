@@ -849,10 +849,11 @@ while (env.FRIEND_SHOW === "roses") {
     const from = r.u!, to = pots[i]! - 0.03;
     await chore(r, Math.abs(to - from) / 0.2 + 0.3, (x) => (r.u = from + (to - from) * ease(x)));
     await chore(r, 0.8, (x) => (r.tilt = 0.55 * ease(x)));
-    r.flow = 0.07;
+    // The right button held: the gentle pour, as fast as the soil drinks.
+    r.flow = wr.pourPerSec;
     const water = r.water!;
-    await chore(r, wr.soakNeed / 0.07, (x) => {
-      r.water = Math.max(0, water - 0.3 * x);
+    await chore(r, wr.soakNeed / wr.pourPerSec, (x) => {
+      r.water = Math.max(0, water - wr.soakNeed * x);
       r[`s${i}`] = wr.soakNeed * x;
     });
     r[`s${i}`] = wr.soakNeed;
@@ -869,14 +870,18 @@ while (env.FRIEND_SHOW === "roses") {
 }
 
 const fu = config.tasks.hands.furnace;
+let furnaceRounds = 0;
 while (env.FRIEND_SHOW === "furnace") {
+  // One scuttle needed one round, two the next (the server rolls it in a real night).
+  const need = 1 + (furnaceRounds++ % 2);
+  room.send("debug", { errandNeed: need });
   await choreStart("furnace");
   if (!(await toChore("furnace"))) continue;
   const f: Record<string, number> = { hatch: 0, step: 0, brought: 1, fed: 0, set: 0, take: 0, tilt: 0, down: 0, coal: 1, flow: 0, fire: fu.startFire, fireTo: fu.startFire, choke: -1, blowback: -1, wheel: 0, handDeg: 0, regrip: -1, needle: fu.startPressure, chokes: 0, blowbacks: 0, bangs: 0 };
-  /** The fire grows toward what is fed, and once both are burnt the needle follows the fire less the valve. */
+  /** The fire grows toward what is fed, and once all are burnt the needle follows the fire less the valve. */
   const burn = (dt: number) => {
     f.fire = f.fire! + Math.sign(f.fireTo! - f.fire!) * Math.min(Math.abs(f.fireTo! - f.fire!), dt / fu.fireSec);
-    if (f.fed! >= fu.scuttles) {
+    if (f.fed! >= need) {
       const settle = f.fire! * (1 - Math.min(1, f.wheel! / fu.openDeg) * fu.ventShare);
       f.needle = f.needle! + (settle - f.needle!) * Math.min(1, dt / fu.pressureSec);
     }
@@ -896,7 +901,7 @@ while (env.FRIEND_SHOW === "furnace") {
     await go(choke ? 4 : 5, (x) => {
       f.flow = choke && x < 0.3 ? fu.coalPerSec * 0.9 : fu.coalPerSec * 0.18;
       f.coal = Math.max(0, 1 - x);
-      f.fireTo = Math.min(1, fu.startFire + (f.fed! + 1 - f.coal!) / fu.scuttles);
+      f.fireTo = Math.min(1, fu.startFire + (f.fed! + 1 - f.coal!) / need);
       if (choke && !choked && x > 0.12) {
         choked = true;
         f.choke = 0;
@@ -926,21 +931,23 @@ while (env.FRIEND_SHOW === "furnace") {
   await go(0.9, (x) => (f.blowback = x));
   f.blowback = -1;
   await feed(false);
-  // Out for the other scuttle, the door left open.
-  f.step = 4;
-  send("taskLook", { ...f });
-  await pause(0.5);
-  send("taskCancel");
-  await pause(0.6);
-  await walk(CHORES.furnace!.back.x, CHORES.furnace!.back.z);
-  await pause(1);
-  if (!(await toChore("furnace"))) continue;
-  f.brought = 2;
-  f.set = 0;
-  await go(1.1, (x) => (f.set = x));
-  f.set = 1;
-  await feed(true);
-  // Both burnt: the door pushed shut, and the wheel turned hand over hand until the needle sits in the green.
+  if (need > 1) {
+    // Out for the other scuttle, the door left open.
+    f.step = 4;
+    send("taskLook", { ...f });
+    await pause(0.5);
+    send("taskCancel");
+    await pause(0.6);
+    await walk(CHORES.furnace!.back.x, CHORES.furnace!.back.z);
+    await pause(1);
+    if (!(await toChore("furnace"))) continue;
+    f.brought = 2;
+    f.set = 0;
+    await go(1.1, (x) => (f.set = x));
+    f.set = 1;
+    await feed(true);
+  }
+  // All burnt: the door pushed shut, and the wheel turned hand over hand until the needle sits in the green.
   f.step = 5;
   await go(1.6, (x) => (f.hatch = 1 - ease(x)));
   f.step = 6;

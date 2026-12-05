@@ -759,6 +759,8 @@ piece("bridal-classic-nightstand-1", "table", "Bridal Suite", -7.75, 18.18, 0.56
             errand: {
               item: "coalScuttle",
               missing: "The furnace needs coal: fetch a scuttle.",
+              // One scuttle some nights, two on others (the owner, 2026-12-06).
+              countMin: 1,
               count: 2,
               // On the floor by the guest rooms' hearths and in the staff rooms, where a maid would leave the morning's coal,
               // none of them another errand's: Guest Room 1, 2 and 3, the Nursery, Guest Room 4 and the Staff Quarters.

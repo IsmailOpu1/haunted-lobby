@@ -47,7 +47,7 @@ interface Seat {
 }
 
 /** A quiet night where everyone has only this one task, the letter to burn if none is said. */
-async function night(count: number, opts: { trialTasks?: boolean; giveLate?: boolean; possessed?: boolean; task?: string } = {}) {
+async function night(count: number, opts: { trialTasks?: boolean; giveLate?: boolean; possessed?: boolean; task?: string; need?: number } = {}) {
   const first = await new Client(endpoint).create(ROOM_NAME, { protocol: config.protocol, name: "P0" });
   const rooms = [first];
   for (let i = 1; i < count; i++) rooms.push(await new Client(endpoint).joinById(first.roomId, { protocol: config.protocol, name: `P${i}` }));
@@ -63,7 +63,7 @@ async function night(count: number, opts: { trialTasks?: boolean; giveLate?: boo
   const sim = (s: Seat) => server.sims.get(s.id);
   const player = (s: Seat) => server.state.players.get(s.id);
   const start = async () => {
-    for (const s of seats) sim(s).tasks = opts.giveLate ? [] : [{ stationId: opts.task ?? letter.id, done: false }];
+    for (const s of seats) sim(s).tasks = opts.giveLate ? [] : [{ stationId: opts.task ?? letter.id, done: false, ...(opts.need ? { need: opts.need } : {}) }];
     first.send("debug", { startNow: true });
     await waitFor(() => server.state.stage === "night");
   };
@@ -743,8 +743,44 @@ describe("a task being tried (GDD 26.18)", () => {
     await leave();
   }, 20000);
 
-  it("the furnace needs two scuttles, brought one at a time and set down as it opens; with one there it opens again; a Wisp brings both", async () => {
-    const { seats, server, sim, player, put, press, leave } = await night(2, { trialTasks: true, task: boiler.id });
+  it("the furnace needs one scuttle or two, rolled for each player once; the night lays out as many as they need", async () => {
+    const { seats, server, sim, put, press, leave } = await night(1, { trialTasks: true, task: boiler.id });
+    const a = seats[0]!;
+    const errand = boiler.trial!.errand!;
+    expect(errand.countMin).toBe(1);
+    expect(errand.count).toBe(2);
+    // Rolled as the night starts, and kept.
+    const need = sim(a).tasks[0].need;
+    expect([1, 2]).toContain(need);
+    expect(server.items).toHaveLength(need);
+    server.spawnErrandItems();
+    expect(sim(a).tasks[0].need).toBe(need);
+    // Over many players' tasks, both come up.
+    const seen = new Set<number>();
+    for (let i = 0; i < 60; i++) seen.add(server.needOf(boiler, {}));
+    expect([...seen].sort()).toEqual([1, 2]);
+    // Pinned for trying each case (debug servers only), the next task given needs that many.
+    a.room.send("debug", { errandNeed: 1, giveTask: boiler.id });
+    await waitFor(() => sim(a).tasks[0].need === 1);
+    const coal = server.items.find((i: any) => !i.owner);
+    put(a, coal);
+    press(a);
+    await waitFor(() => coal.owner === a.id);
+    put(a, boiler);
+    press(a);
+    await waitFor(() => a.opened.length === 1);
+    expect(a.opened[0]).toMatchObject({ stationId: boiler.id, trial: true, brought: 1, need: 1 });
+    // One needed and burnt: it is done.
+    sim(a).task.elapsed = config.tasks.serverMinSec + 1;
+    a.room.send("taskDone", { stationId: boiler.id });
+    await waitFor(() => a.closed.length === 1);
+    expect(a.closed[0]!.reason).toBe("done");
+    expect(sim(a).tasks[0].done).toBe(true);
+    await leave();
+  }, 20000);
+
+  it("the furnace needing two scuttles has them brought one at a time and set down as it opens; with one there it opens again; a Wisp brings both", async () => {
+    const { seats, server, sim, player, put, press, leave } = await night(2, { trialTasks: true, task: boiler.id, need: 2 });
     const [a, b] = [seats[0]!, seats[1]!];
     // Two for each who has the task, in different places.
     expect(server.items).toHaveLength(4);
@@ -766,7 +802,7 @@ describe("a task being tried (GDD 26.18)", () => {
       return coal;
     };
     const first = await take(1);
-    expect(a.opened[0]).toMatchObject({ stationId: boiler.id, trial: true, brought: 1 });
+    expect(a.opened[0]).toMatchObject({ stationId: boiler.id, trial: true, brought: 1, need: 2 });
     // With one of two there, finishing is refused (and what is there stays).
     sim(a).task.elapsed = config.tasks.serverMinSec + 1;
     a.room.send("taskDone", { stationId: boiler.id });
@@ -809,7 +845,7 @@ describe("a task being tried (GDD 26.18)", () => {
   }, 30000);
 
   it("friends nearby see the furnace fed and the valve turned; nonsense is held to what it can show, no more scuttles than brought; stepping away keeps what is burnt", async () => {
-    const { seats, server, put, press, leave } = await night(2, { trialTasks: true, task: boiler.id });
+    const { seats, server, put, press, leave } = await night(2, { trialTasks: true, task: boiler.id, need: 2 });
     const [a, b] = seats as [Seat, Seat];
     let looks: any[] = [];
     b.room.onMessage("taskLooks", (m: ServerMessages["taskLooks"]) => (looks = m.list));

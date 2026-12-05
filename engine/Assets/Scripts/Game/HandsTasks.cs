@@ -23,6 +23,8 @@ namespace Haunted.Game
         /// <summary>The part you grabbed when you pressed the button, or null.</summary>
         public string Held;
         public bool Holding;
+        /// <summary>The right mouse button is down (the roses' bucket tips while it is).</summary>
+        public bool Tipping;
         /// <summary>Mouse movement this frame while the button is down, in pixels (right and down are positive, as the browser's).</summary>
         public double DragX, DragY;
         /// <summary>How fast your view is turning, in radians per second.</summary>
@@ -32,8 +34,9 @@ namespace Haunted.Game
     public class HandsEvents
     {
         public Play Play;
-        /// <summary>How many of its errand's item are at a task that needs several (the furnace's coal scuttles).</summary>
-        public int Brought;
+        /// <summary>How many of its errand's item are at a task that may need several (the furnace's coal scuttles), and how
+        /// many it needs (0: not said).</summary>
+        public int Brought, Need;
         /// <summary>A noise the ghost can hear (Game limits how often it is sent).</summary>
         public Action Noise;
         /// <summary>What your hands hold, for a tool drawn as the torch is.</summary>
@@ -726,7 +729,7 @@ namespace Haunted.Game
         public HandsTask Task { get { return task; } }
         bool holding;
         string held, aim, heldSinceFrame;
-        bool pressedSinceFrame;
+        bool pressedSinceFrame, tipping, tippedSinceFrame;
         GameObject glowing;
         double dragX, dragY, lookSpeed, lastYaw, lastPitch;
         bool wasDone;
@@ -758,7 +761,23 @@ namespace Haunted.Game
             SetGlow(null);
             task = null;
             holding = false;
+            tipping = false;
             held = null;
+        }
+
+        /// <summary>
+        /// A mouse button at work, for you and the test robot alike: the left grabs (Press), the right tips (the roses'
+        /// bucket pours while it is down). Returns whether either is still down: then the hands get the mouse, not the view.
+        /// </summary>
+        public bool Button(bool right, bool down)
+        {
+            if (!right) Press(down);
+            else
+            {
+                tipping = down;
+                if (down) tippedSinceFrame = true;
+            }
+            return holding || tipping;
         }
 
         public void Press(bool down)
@@ -810,10 +829,12 @@ namespace Haunted.Game
                 Dt = dt, Ray = ray, Aim = aim,
                 Held = held ?? heldSinceFrame,
                 Holding = holding || pressedSinceFrame,
+                Tipping = tipping || tippedSinceFrame,
                 DragX = dragX, DragY = dragY, LookSpeed = lookSpeed,
             };
             dragX = dragY = 0;
             pressedSinceFrame = false;
+            tippedSinceFrame = false;
             heldSinceFrame = null;
             task.Update(f);
             bool justDone = task.Done && !wasDone;

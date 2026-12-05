@@ -3,11 +3,11 @@ using System;
 namespace Haunted.Sim
 {
     /// <summary>
-    /// Feed the furnace, then the valve (T14, GDD 26.18): two scuttles of coal are fetched and stand by the laundry's
-    /// boiler once brought. Hold the button on the firebox door's bar and move the mouse right to swing it open (its hinge
+    /// Feed the furnace, then the valve (T14, GDD 26.18): one scuttle of coal or two (the server rolls how many) are
+    /// fetched and stand by the laundry's boiler once brought. Hold the button on the firebox door's bar and move the mouse right to swing it open (its hinge
     /// is on the right; past doorFreeAt it swings on by itself; on the banked fire it may blow back at you). Your hand takes a scuttle by its bail to the mouth: move the mouse up to tip it, and
     /// the coal slides in; tip it too fast and the fire chokes (smoke, and the fire sinks). Emptied, it is set down. With
-    /// one only brought, the door is left open: fetch the other. Both burnt, shut the door; the pressure climbs with the
+    /// one only brought of two, the door is left open: fetch the other. All burnt, shut the door; the pressure climbs with the
     /// fire. Turn the valve wheel, hand over hand, until the needle sits in the safe band for a while: done. Its numbers
     /// are config.tasks.hands.furnace.
     /// </summary>
@@ -48,6 +48,7 @@ namespace Haunted.Sim
             Pressure = Needle = N("startPressure");
             // Banked low overnight: a few embers still glow, enough to blow back when the door lets the air in.
             Fire = FireTo = N("startFire");
+            Scuttles = (int)N("scuttles");
             Now = Step.Open;
         }
 
@@ -57,14 +58,16 @@ namespace Haunted.Sim
         public static double N(string key) { return HandsConfig.N("furnace", key); }
 
         public bool Done { get { return Now == Step.Done; } }
-        public int Scuttles { get { return (int)N("scuttles"); } }
+        /// <summary>How many scuttles it needs tonight (the server says; at most config's scuttles). Each burnt is that share of the fire.</summary>
+        public int Scuttles { get; private set; }
         /// <summary>A scuttle stands by the furnace, brought and not yet burnt.</summary>
         public bool HasCoal { get { return Brought > Fed; } }
         public bool InBand { get { return Needle >= N("safeMin") && Needle <= N("safeMax"); } }
 
-        /// <summary>The server says how many scuttles have been brought (a Wisp: all).</summary>
-        public void Bring(int count)
+        /// <summary>The server says how many scuttles have been brought (a Wisp: all) and how many it needs (0: not said).</summary>
+        public void Bring(int count, int need = 0)
         {
+            if (need > 0 && Fed == 0) Scuttles = Math.Max(1, Math.Min((int)N("scuttles"), need));
             Brought = Math.Max(Brought, Math.Min(Scuttles, count));
             if (Now == Step.More && HasCoal) { Now = Step.Take; Take = 0; }
         }

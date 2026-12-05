@@ -54,6 +54,10 @@ namespace Haunted.Game
                 Send("debug", new Dictionary<string, object> { { "toggleGhost", true } });
                 Send("debug", new Dictionary<string, object> { { "freezeClock", true } });
             }
+            // -errandNeed N: a task that may need several of its errand's item (the furnace's coal) needs N tonight.
+            var args = Environment.GetCommandLineArgs();
+            int needAt = Array.IndexOf(args, "-errandNeed");
+            if (needAt >= 0 && needAt + 1 < args.Length) Send("debug", new Dictionary<string, object> { { "errandNeed", int.Parse(args[needAt + 1]) } });
             yield return new WaitForSeconds(1);
             foreach (var id in ids)
             {
@@ -166,8 +170,8 @@ namespace Haunted.Game
 
         static Vector3 Centre(GameObject g) { return g.GetComponent<Renderer>().bounds.center; }
 
-        void Press() { Me.LetGoFace(); Hands.Press(true); Me.HandDown = true; }
-        void Release() { vx = vy = 0; if (Me.HandDown) { Hands.Press(false); Me.HandDown = false; } }
+        void Press() { Me.LetGoFace(); Me.HandDown = Hands.Button(false, true); }
+        void Release() { vx = vy = 0; if (Me.HandDown) { Hands.Button(true, false); Me.HandDown = Hands.Button(false, false); } }
 
         IEnumerator Grab(GameObject part) { yield return Aim(Centre(part)); yield return null; Press(); yield return null; }
 
@@ -658,9 +662,10 @@ namespace Haunted.Game
 
         /// <summary>
         /// The roses (T5) as a careful player: the pump worked at an easy pace (about a stroke a second) until the bucket is
-        /// full, then each pot watered with the lip held over it, tipping just enough that the soil drinks it all; back to
-        /// the pump when the bucket is empty. -rosesCareless: three quick strokes once primed (it loses its prime) and the
-        /// first pot poured too fast (it runs over). -rosesLeave: steps away with one pot soaked.
+        /// full, then each pot watered with the lip held over it, the right button held until the soil is soaked; back to the
+        /// pump when the bucket is empty. -rosesClumsy: the bucket drifts about over each pot while it pours and the right
+        /// button is let go a second late. -rosesCareless: clumsy, and three quick strokes once primed (it loses its prime)
+        /// and the first pot poured on long after it is soaked (it runs over). -rosesLeave: steps away with one pot soaked.
         /// </summary>
         IEnumerator Roses(WaterRosesTask t)
         {
@@ -676,6 +681,7 @@ namespace Haunted.Game
                 if (l.Now != step || since > 0.6 && inStep < 4) { step = l.Now; since = 0; inStep++; shoot(""); }
             };
             bool careless = Environment.CommandLine.Contains("-rosesCareless"), leave = Environment.CommandLine.Contains("-rosesLeave");
+            bool clumsy = careless || Environment.CommandLine.Contains("-rosesClumsy");
             bool rushed = false, spilt = false;
             double perPx = WaterRosesLogic.N("leverPerPx"), uPerPx = WaterRosesLogic.N("uPerPx"), need = WaterRosesLogic.N("soakNeed");
             Debug.Log("Hands test: the roses at " + l.Now + ", water " + l.Water.ToString("0.00") + ", soaked " + string.Join(",", l.Soak.Select(v => v.ToString("0.00")).ToArray()));
@@ -684,7 +690,7 @@ namespace Haunted.Game
                 if (l.Now == WaterRosesLogic.Step.Pump)
                 {
                     // A player's own click leaves the view where the task turned it.
-                    if (!Me.HandDown) { Hands.Press(true); Me.HandDown = true; }
+                    if (!Me.HandDown) Me.HandDown = Hands.Button(false, true);
                     // Quick strokes, once: the pump loses its prime.
                     bool quick = careless && !rushed && l.Primed && l.Water > 0.2;
                     int strokes = quick ? 3 : 1;
@@ -713,30 +719,34 @@ namespace Haunted.Game
                     yield break;
                 }
                 int pot = Enumerable.Range(0, l.Soak.Length).FirstOrDefault(i => !l.Soaked(i));
-                double aim = PottingBench.PotU[pot] - PottingBench.AimLeftM;
-                if (!Me.HandDown) { Hands.Press(true); Me.HandDown = true; }
+                // Clumsy, the lip is a little to one side of the pot's middle.
+                double aim = PottingBench.PotU[pot] - PottingBench.AimLeftM + (clumsy ? (pot % 2 == 0 ? 0.03 : -0.03) : 0);
+                if (!Me.HandDown) Me.HandDown = Hands.Button(false, true);
                 // Carried along to the pot, upright, at an easy pace.
                 while (Math.Abs(l.U - aim) > 0.004 && l.Now == WaterRosesLogic.Step.Pour)
                 {
-                    vy = l.Tilt > 0.02 ? 200 : 0;
                     vx = Math.Sign(aim - l.U) * Math.Min(0.22, Math.Abs(aim - l.U) / Dt) / uPerPx;
                     look();
                     yield return null;
                 }
                 vx = 0;
+                // The left let go, the right held: the bucket tips to its gentle pour until the soil is soaked dark (let go
+                // a second late, clumsy; long after, careless, once: it runs over).
+                Me.HandDown = Hands.Button(false, false);
+                Me.HandDown = Hands.Button(true, true);
                 bool rush = careless && !spilt;
-                // Tipped just enough: pouring about as fast as the soil drinks (faster once, careless).
-                while (l.Now == WaterRosesLogic.Step.Pour && !l.Soaked(pot) && l.Water > 1e-6)
+                double late = 0, wobble = 0, lateMost = rush ? 2.5 : clumsy ? 1.0 : 0;
+                while (l.Now == WaterRosesLogic.Step.Pour && l.Water > 1e-6 && (!l.Soaked(pot) || late < lateMost))
                 {
-                    double want = rush ? 0.2 : 0.07;
-                    bool pooling = !rush && l.Pool[pot] > WaterRosesLogic.N("poolMax") * 0.6;
-                    vy = pooling || l.Flow > want * 1.2 ? 30 : l.Flow < want * 0.8 ? -45 : 0;
-                    if (rush && l.Spills > 0) { spilt = true; rush = false; shoot("spill"); }
+                    if (l.Soaked(pot)) late += Dt;
+                    // Clumsy, the hand drifts to and fro over the pot as it pours.
+                    wobble += Dt;
+                    vx = clumsy ? Math.Cos(wobble * 1.4) * 0.035 / uPerPx : 0;
+                    if (rush && l.Spills > 0 && !spilt) { spilt = true; shoot("spill"); }
                     look();
                     yield return null;
                 }
                 // Righted before moving on.
-                vy = 0;
                 Release();
                 while (l.Tilt > 0.02 && l.Now == WaterRosesLogic.Step.Pour) { look(); yield return null; }
                 shoot(l.Soaked(pot) ? "soaked" : "empty");

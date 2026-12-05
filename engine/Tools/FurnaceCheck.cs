@@ -6,7 +6,7 @@ using System.Web.Script.Serialization;
 using Haunted.Sim;
 
 // Feed the furnace, then the valve (FurnaceLogic, GDD 26.18): the door opens by its bar; a scuttle brought is tipped in;
-// too fast it chokes; with one only, the door waits open for the other; both burnt, the door is shut and the valve turned
+// too fast it chokes; with one only of two, the door waits open for the other; one needed of one, it is the whole fire; all burnt, the door is shut and the valve turned
 // until the needle sits in the band long enough; stepping away keeps what is burnt. At many frame rates.
 static class FurnaceCheck
 {
@@ -52,8 +52,8 @@ static class FurnaceCheck
                 until(() => l.Now != FurnaceLogic.Step.Feed, 5, false);
             };
 
-            l.Bring(1);
-            Expect(l.Now == FurnaceLogic.Step.Open && l.Door == 0, "the door starts shut" + at);
+            l.Bring(1, 2);
+            Expect(l.Now == FurnaceLogic.Step.Open && l.Door == 0 && l.Scuttles == 2, "the door starts shut; two are needed tonight" + at);
             for (double t = 0; t < 3 && l.Door < 1; t += dt) l.Update(dt, true, 200 * dt, 0);
             Expect(l.Door >= 1 && heard.Contains("doorOpen") && l.Now == FurnaceLogic.Step.Take, "moving the mouse right by the bar opens it (its hinge on the right)" + at);
             until(() => l.Now == FurnaceLogic.Step.Feed, 5, false);
@@ -65,7 +65,7 @@ static class FurnaceCheck
             // Stepping away keeps it; the other is brought.
             l.Left();
             Expect(l.Fed == 1 && l.Now == FurnaceLogic.Step.More, "stepping away keeps the one burnt" + at);
-            l.Bring(2);
+            l.Bring(2, 2);
             Expect(l.Now == FurnaceLogic.Step.Take, "the other brought, the hand takes it" + at);
             until(() => l.Now == FurnaceLogic.Step.Feed, 5, false);
             int chokes = l.Chokes;
@@ -85,6 +85,19 @@ static class FurnaceCheck
             until(() => l.Done, 20, false);
             Expect(l.Done && heard.Contains("settled"), "held in the band for holdSec: done" + at);
 
+            // One needed tonight: the one scuttle is the whole fire, and the door is shut next.
+            var one = new FurnaceLogic((k, p) => { }, 4);
+            one.Bring(1, 1);
+            Expect(one.Scuttles == 1, "the server says one is needed tonight" + at);
+            for (double t = 0; t < 3 && one.Door < 1; t += dt) one.Update(dt, true, 200 * dt, 0);
+            for (double t = 0; t < 5 && one.Now != FurnaceLogic.Step.Feed; t += dt) one.Update(dt, false, 0, 0);
+            for (double t = 0; t < 30 && one.Coal > 0; t += dt) one.Update(dt, true, 0, one.Tilt < 0.6 ? -0.4 * dt / N("tiltPerPx") : 0);
+            for (double t = 0; t < 5 && (one.Now == FurnaceLogic.Step.Feed || one.Now == FurnaceLogic.Step.Down); t += dt) one.Update(dt, false, 0, 0);
+            Expect(one.Fed == 1 && one.Now == FurnaceLogic.Step.Shut && one.FireTo >= 0.99, "one needed and burnt: the fire grows full and the door is shut next" + at);
+            var most = new FurnaceLogic((k, p) => { }, 4);
+            most.Bring(1, 9);
+            Expect(most.Scuttles == (int)N("scuttles"), "never more needed than the furnace has room for" + at);
+
             // Banked embers: some first openings blow back at you, from Update alone.
             int blew = 0;
             for (int seed = 0; seed < 40; seed++)
@@ -98,7 +111,7 @@ static class FurnaceCheck
 
             // Stepping away with the scuttle emptied but not yet set down: it counts as burnt, and is not to pour again.
             var e = new FurnaceLogic((k, p) => { }, 2);
-            e.Bring(2);
+            e.Bring(2, 2);
             for (double t = 0; t < 3 && e.Door < 1; t += dt) e.Update(dt, true, 200 * dt, 0);
             for (double t = 0; t < 5 && e.Now != FurnaceLogic.Step.Feed; t += dt) e.Update(dt, false, 0, 0);
             for (double t = 0; t < 30 && e.Coal > 0; t += dt) e.Update(dt, true, 0, e.Tilt < 0.6 ? -0.4 * dt / N("tiltPerPx") : 0);
@@ -107,7 +120,7 @@ static class FurnaceCheck
 
             // Left shut, the pressure runs into the red and the boiler bangs.
             var r = new FurnaceLogic((k, p) => heard.Add(k), 1);
-            r.Bring(2);
+            r.Bring(2, 2);
             r.Fed = 2;
             r.FireTo = r.Fire = 1;
             for (int i = 0; i < fps * 2; i++) r.Update(dt, true, 400 * dt, 0);
