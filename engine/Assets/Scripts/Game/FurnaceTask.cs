@@ -18,7 +18,7 @@ namespace Haunted.Game
     {
         /// <summary>Your eyes (the station's axes, three's): kneeling at the firebox, a little left of its middle; crouched to
         /// push the door shut, a little right; standing at the valve. Leaning in this far while you tip the coal.</summary>
-        static readonly Vector3 KneelEye = new Vector3(-0.06f, 1.0f, 1.0f), ShutEye = new Vector3(0.1f, 1.02f, 1.02f), StandEye = new Vector3(0.06f, 1.55f, 0.98f);
+        static readonly Vector3 KneelEye = new Vector3(-0.06f, 1.0f, 1.0f), ShutEye = new Vector3(0.1f, 1.02f, 1.02f), StandEye = new Vector3(0.16f, 1.5f, 1.12f);
         const float LeanInM = 0.06f, EyeFollowPerSec = 2.5f;
         /// <summary>The fist round the bail with the arm hanging at your side, and where a hand rests with nothing in it, from
         /// your eyes (right, up, forward).</summary>

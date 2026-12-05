@@ -95,7 +95,9 @@ namespace Haunted.Game
                 var lg = new GameObject("Fire light");
                 glow = lg.transform;
                 glow.SetParent(firebox, false);
-                glow.localPosition = new Vector3(0, -0.02f, 0.2f);
+                // Low in the bed, among the lumps: it lights the room through the mouth and the lumps from beneath, while their
+                // tops show their own glow (lit from a hand's breadth they would wash pale, and so would a scuttle at the sill).
+                glow.localPosition = new Vector3(0, -0.08f, 0.06f);
                 fire = lg.AddComponent<Light>();
                 fire.type = LightType.Point;
                 fire.color = Hex(0xff7a2a);
