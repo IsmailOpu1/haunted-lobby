@@ -2461,7 +2461,7 @@ namespace Haunted.Game
         }
 
         /// <summary>Where a friend kneels at the firebox and stands at the valve (the station's axes, three's: on the floor).</summary>
-        static readonly Vector3 FurnaceKneelAt = new Vector3(-0.06f, 0, 1.06f), FurnaceShutAt = new Vector3(0.1f, 0, 1.08f), FurnaceStandAt = new Vector3(0.16f, 0, 1.12f);
+        static readonly Vector3 FurnaceKneelAt = new Vector3(-0.06f, 0, 1.06f), FurnaceShutAt = new Vector3(0.1f, 0, 1.08f), FurnaceStandAt = new Vector3(0.27f, 0, 1.12f);
         const float FurnaceLeanDeg = 12;
 
         /// <summary>A friend at the furnace (T14): the door swung open and shut, the scuttle set down, carried to the mouth

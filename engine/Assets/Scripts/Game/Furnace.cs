@@ -74,12 +74,14 @@ namespace Haunted.Game
                 hods[i] = ChoreParts.Part("Scuttle", Root, Vector3.zero, Quaternion.identity);
                 if (hods[i] == null) continue;
                 heaps[i] = ChoreParts.Part("Coal", hods[i], Vector3.zero, Quaternion.identity);
+                OutOfFireLight(heaps[i]);
                 bails[i] = ChoreParts.Part("ScuttleBail", hods[i], ChoreParts.ScuttleEars, Quaternion.Euler(BailLyingDeg, 0, 0));
             }
             if (firebox != null)
             {
                 // The banked embers on the grate (lit by their "ember" material), the flames over them, the light they give.
                 bed = ChoreParts.Part("CoalBed", firebox, new Vector3(0, -0.092f, 0.06f), Quaternion.identity);
+                OutOfFireLight(bed);
                 var mats = new System.Collections.Generic.List<Material>();
                 if (bed != null)
                     foreach (var r in bed.GetComponentsInChildren<Renderer>())
@@ -95,9 +97,9 @@ namespace Haunted.Game
                 var lg = new GameObject("Fire light");
                 glow = lg.transform;
                 glow.SetParent(firebox, false);
-                // Low in the bed, among the lumps: it lights the room through the mouth and the lumps from beneath, while their
-                // tops show their own glow (lit from a hand's breadth they would wash pale, and so would a scuttle at the sill).
-                glow.localPosition = new Vector3(0, -0.08f, 0.06f);
+                // In the middle of the mouth, a hand's breadth from every wall, the grate and a scuttle at the sill (nearer, they
+                // would wash white); the coal itself is out of its light and shows its own glow.
+                glow.localPosition = new Vector3(0, 0.0f, 0.12f);
                 fire = lg.AddComponent<Light>();
                 fire.type = LightType.Point;
                 fire.color = Hex(0xff7a2a);
@@ -111,6 +113,7 @@ namespace Haunted.Game
             for (int i = 0; i < lumps.Length; i++)
             {
                 lumps[i] = ChoreParts.Part("Lump", Root, Vector3.zero, Quaternion.identity);
+                OutOfFireLight(lumps[i]);
                 if (lumps[i] != null) lumps[i].gameObject.SetActive(false);
             }
             puffs = new Transform[7];
@@ -153,6 +156,17 @@ namespace Haunted.Game
                 return quad;
             }
         }
+        /// <summary>
+        /// Coal is left out of the room's lights and the fire's (they light the default rendering layer): the fire's light sits
+        /// among the lumps, and from a few centimetres it would wash black coal pale. The coal shows its own ember glow, and the
+        /// torch's near light (its layer) still catches its facets.
+        /// </summary>
+        static void OutOfFireLight(Transform t)
+        {
+            if (t == null) return;
+            foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.renderingLayerMask = HeldTorch.LightLayer;
+        }
+
         /// <summary>A soft, lumpy round of smoke: dense in the middle, gone at its edge.</summary>
         static Texture2D Soft
         {
@@ -188,7 +202,7 @@ namespace Haunted.Game
         public Vector3 Gauge { get { return At(GaugeX, GaugeY, GaugeZ); } }
         public Vector3 WheelHub { get { return At(WheelX, WheelY, WheelZ); } }
         /// <summary>Between the wheel and the gauge: what you look at turning it.</summary>
-        public Vector3 ValveView { get { return Vector3.Lerp(WheelHub, Gauge, 0.45f); } }
+        public Vector3 ValveView { get { return Vector3.Lerp(WheelHub, Gauge, 0.36f); } }
         Vector3 LipAt { get { return At(0, LipY, LipZ); } }
 
         /// <summary>Where scuttle i stands on the floor at the firebox's left (three's), turned with its lip to the mouth.</summary>

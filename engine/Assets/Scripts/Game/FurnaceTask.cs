@@ -18,7 +18,7 @@ namespace Haunted.Game
     {
         /// <summary>Your eyes (the station's axes, three's): kneeling at the firebox, a little left of its middle; crouched to
         /// push the door shut, a little right; standing at the valve. Leaning in this far while you tip the coal.</summary>
-        static readonly Vector3 KneelEye = new Vector3(-0.06f, 1.0f, 1.0f), ShutEye = new Vector3(0.1f, 1.02f, 1.02f), StandEye = new Vector3(0.16f, 1.5f, 1.12f);
+        static readonly Vector3 KneelEye = new Vector3(-0.06f, 1.0f, 1.0f), ShutEye = new Vector3(0.1f, 1.02f, 1.02f), StandEye = new Vector3(0.27f, 1.5f, 1.12f);
         const float LeanInM = 0.06f, EyeFollowPerSec = 2.5f;
         /// <summary>The fist round the bail with the arm hanging at your side, and where a hand rests with nothing in it, from
         /// your eyes (right, up, forward).</summary>
@@ -189,7 +189,7 @@ namespace Haunted.Game
             {
                 case 0: events.Face(Vector3.Lerp(furnace.Mouth, furnace.At(-0.36, 0.2, 0.8), 0.6f)); return;
                 case 1: events.Face(Vector3.Lerp(furnace.Mouth, furnace.At(-0.4, 0.15, 0.75), 0.5f)); return;
-                case 2: events.Face(furnace.Mouth); return;
+                case 2: events.Face(Vector3.Lerp(furnace.Mouth, at, 0.4f)); return; // the mouth, and your hand on the scuttle's back
                 case 3: events.Face(furnace.ValveView); return;
                 default: events.Face(Vector3.Lerp(furnace.Mouth, furnace.BarAt(0), 0.5f)); return;
             }
