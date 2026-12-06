@@ -94,9 +94,9 @@ static class FurnaceCheck
             for (double t = 0; t < 30 && one.Coal > 0; t += dt) one.Update(dt, true, 0, one.Tilt < 0.6 ? -0.4 * dt / N("tiltPerPx") : 0);
             for (double t = 0; t < 5 && (one.Now == FurnaceLogic.Step.Feed || one.Now == FurnaceLogic.Step.Down); t += dt) one.Update(dt, false, 0, 0);
             Expect(one.Fed == 1 && one.Now == FurnaceLogic.Step.Shut && one.FireTo >= 0.99, "one needed and burnt: the fire grows full and the door is shut next" + at);
-            var most = new FurnaceLogic((k, p) => { }, 4);
-            most.Bring(1, 9);
-            Expect(most.Scuttles == (int)N("scuttles"), "never more needed than the furnace has room for" + at);
+            var roomy = new FurnaceLogic((k, p) => { }, 4);
+            roomy.Bring(1, 9);
+            Expect(roomy.Scuttles == (int)N("scuttles"), "never more needed than the furnace has room for" + at);
 
             // Banked embers: some first openings blow back at you, from Update alone.
             int blew = 0;
