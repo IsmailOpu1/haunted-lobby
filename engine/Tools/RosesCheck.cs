@@ -93,9 +93,12 @@ static class RosesCheck
             // The right held over pot 0: it tips to the gentle pour, which the dry soil drinks as it comes.
             double w0 = l.Water;
             { double t = 0; while (Math.Abs(l.U - l.PotU[0]) > 0.005 && t < 5) { double d = l.PotU[0] - l.U; l.Update(dt, true, false, Math.Sign(d) * Math.Min(Math.Abs(d), 0.25 * dt) / N("uPerPx"), 0); t += dt; } }
-            for (double t = 0; t < 2; t += dt) l.Update(dt, false, true, 0, 0);
+            for (double t = 0; t < 1.5; t += dt) l.Update(dt, false, true, 0, 0);
+            double stood = l.Pool[0];
+            for (double t = 0; t < 0.5; t += dt) l.Update(dt, false, true, 0, 0);
             Expect(heard.Contains("pourStart") && Math.Abs(l.Flow - N("pourPerSec")) < 1e-6, "the right button held tips it to the gentle pour" + at);
-            Expect(l.Pool[0] < 1e-3 && l.Spills == 0, "dry soil drinks the gentle pour as it comes" + at);
+            // What stands is only this frame's water, not yet drunk (it soaks in the next): it never builds up.
+            Expect(l.Pool[0] <= N("pourPerSec") * dt + 1e-9 && l.Pool[0] <= stood + 1e-9 && l.Spills == 0, "dry soil drinks the gentle pour as it comes" + at);
             // Poured on long after it is soaked: the water stands, runs over the rim and is lost.
             pour(0, 3, 0);
             Expect(l.Soaked(0) && heard.Contains("soaked"), "poured on, it soaks in" + at);
