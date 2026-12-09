@@ -81,8 +81,8 @@ Shader "Haunted/RainGlass"
                 float2 m = float2(dot(input.world, _Right.xyz), input.world.y);
                 float up = saturate((input.world.y - _Bottom) / _Height);
                 float t = _Time.y;
-                // Beads of 1 to 3 cm and runnels a hand apart: seen from across a corridor, not only nose to the glass.
-                float wet = saturate(Drops(m * 13, t) + Drops(m * 8 + 3.1, t * 0.7) * 0.8 + Runnels(m * float2(4.5, 1.1), t));
+                // Beads of about 1 to 2 cm and runnels a hand apart: seen from across a corridor, not only nose to the glass.
+                float wet = saturate(Drops(m * 20, t) + Drops(m * 12 + 3.1, t * 0.7) * 0.8 + Runnels(m * float2(6, 1.5), t));
                 float flash = _HauntedFlash;
                 // The sky darker at the top of the pane, as a cloud deck; the flash fills it.
                 float3 sky = _Sky.rgb * (0.7 + 0.3 * (1 - up)) + _FlashSky.rgb * flash * (0.65 + 0.35 * up);
