@@ -2071,6 +2071,7 @@ namespace Haunted.Game
                 if (stations.Hands(l.StationId) is RosesModel rosesModel) { if (l.Chore != null && l.Chore.ContainsKey("pump")) ShowRosesLook(l, rosesModel, near, work, dt); continue; }
                 if (stations.Hands(l.StationId) is BoilerModel boilerModel) { if (l.Chore != null && l.Chore.ContainsKey("hatch")) ShowFurnaceLook(l, boilerModel, near, work, dt); continue; }
                 if (stations.Hands(l.StationId) is FusesModel fusesModel) { if (l.Chore != null && l.Chore.ContainsKey("mains")) ShowFuseLook(l, fusesModel, near, work, dt); continue; }
+                if (stations.Hands(l.StationId) is SafeModel safeModel) { if (l.Chore != null && l.Chore.ContainsKey("dial")) ShowSafeLook(l, safeModel, near, work, dt); continue; }
                 var model = stations.Hands(l.StationId) as LetterModel;
                 if (model == null) continue;
                 // What you did yourself you know best.
@@ -2131,6 +2132,13 @@ namespace Haunted.Game
                 {
                     choresShown.Remove(id);
                     fusesModel.Board.Rest(fusesModel.Kept, fusesModel.Blown);
+                }
+                // A friend's safe with no look left: as you left it, if you did, else shut as the night began.
+                if (stations.Hands(id) is SafeModel safeModel && safeModel.Safe != null && id != openStation && !safeModel.Done)
+                {
+                    choresShown.Remove(id);
+                    var kept = safeModel.Kept;
+                    safeModel.Safe.Set(kept != null ? kept.Angle : 0, 0, kept != null && kept.Now != SafeLogic.Step.Dial ? 1 : 0, kept != null ? kept.Door : 0, true);
                 }
             }
             stations.Refresh();
@@ -2652,6 +2660,72 @@ namespace Haunted.Game
             };
         }
 
+        /// <summary>Where a friend kneels at the safe (the station's axes, three's: right, toward you from its point).</summary>
+        const float SafeKneelRightM = 0.05f, SafeKneelOutM = 0.66f;
+        /// <summary>A friend's fingers stay on the wing this long after the dial last turned.</summary>
+        const float SafeStillSec = 0.6f;
+
+        /// <summary>A friend at the safe (E4): kneeling, their fingers on the dial's wing as it turns (and the ticks, the double
+        /// clicks, the clunks and the rattle of it, where it is), their fist on the handle, the jam's clank, the bolts, the door
+        /// swinging open. Only the one at the dial reads the cards; the dial's numbers are there for anyone kneeling close.</summary>
+        void ShowSafeLook(Night.TaskLook l, SafeModel model, HashSet<string> near, Dictionary<string, RemotePlayers.Work> work, float dt)
+        {
+            if (l.By == "" && model.Kept != null) return;
+            near.Add(l.StationId);
+            var safe = model.Fancy();
+            var c = l.Chore;
+            bool first = !choresShown.TryGetValue(l.StationId, out var s);
+            if (first) choresShown[l.StationId] = s = new ChoreShown { Was = new Dictionary<string, double>(c) };
+            looksShown[l.StationId] = l;
+            var step = (SafeLogic.Step)(int)Num(c, "step");
+            var wasStep = (SafeLogic.Step)(int)Num(s.Was, "step");
+            Func<string, bool> rose = key => Num(c, key) > Num(s.Was, key);
+            // The dial's turn since the last look, the shorter way round (it is sent within 0 to 360).
+            double turned = Num(c, "dial") - Num(s.Was, "dial");
+            turned -= 360 * Math.Round(turned / 360);
+            if (!first)
+            {
+                var dialAt = safe.DialAt;
+                if (rose("contacts")) TaskSounds.PlayAt("safeContact", dialAt, ClockHeardM, 0);
+                else if (rose("ticks")) TaskSounds.PlayAt("safeTick", dialAt, ClockHeardM * 0.6f, 0);
+                if (rose("clunks")) TaskSounds.PlayAt("safeClunk", dialAt, ClockHeardM, 0);
+                if (rose("spoils")) TaskSounds.PlayAt("safeLoose", dialAt, ClockHeardM, 0);
+                if (rose("jams")) TaskSounds.PlayAt("safeJam", safe.FistAt, ClockHeardM * 2, 0);
+                if (step == SafeLogic.Step.Door && wasStep == SafeLogic.Step.Dial) TaskSounds.PlayAt("safeBolts", safe.Between, ClockHeardM, 0);
+                if (Num(c, "door") >= SafeLogic.N("doorFreeAt") && Num(s.Was, "door") < SafeLogic.N("doorFreeAt")) TaskSounds.PlayAt("safeDoorSwing", safe.Front, ClockHeardM, 0);
+                if (step == SafeLogic.Step.Done && wasStep != step) TaskSounds.PlayAt("safeDoorStop", safe.Front, ClockHeardM, 0);
+            }
+            if (Math.Abs(turned) > 0.01) s.BlowRaise = SafeStillSec;
+            else s.BlowRaise = Math.Max(0, s.BlowRaise - dt);
+            s.Was = new Dictionary<string, double>(c);
+            // Between looks (lookHz) the dial, the handle and the door go on smoothly; the dial unwound so it never spins back.
+            double k = Math.Min(1, dt * ClockFollowPerSec);
+            double dialTo = Num(s.Smooth, "dialTo", Num(c, "dial")) + (first ? 0 : turned);
+            s.Smooth["dialTo"] = dialTo;
+            double dialNow = Num(s.Smooth, "dialNow", dialTo);
+            s.Smooth["dialNow"] = dialNow + (dialTo - dialNow) * k;
+            foreach (var key in new[] { "handle", "door", "give" })
+            {
+                double to = Num(c, key), now = Num(s.Smooth, key, to);
+                s.Smooth[key] = now + (to - now) * k;
+            }
+            double dial = s.Smooth["dialNow"], handle = Num(s.Smooth, "handle"), door = Num(s.Smooth, "door");
+            safe.Set(dial, Num(s.Smooth, "give"), step == SafeLogic.Step.Dial ? handle : 1, door, true);
+            if (l.By == "") return;
+            var root = safe.Root;
+            var standAt = safe.At(SafeKneelRightM, 0, SafeKneelOutM);
+            // Their fist on the handle while it is down or they pull the door; their fingers on the wing while it turns.
+            bool onHandle = step == SafeLogic.Step.Dial ? Num(c, "handle") > 0.01 : step == SafeLogic.Step.Door && Num(c, "door") < SafeLogic.N("doorFreeAt");
+            bool onWing = !onHandle && step == SafeLogic.Step.Dial && s.BlowRaise > 0;
+            float deg = Mathf.Repeat((float)dial + 90, 180) - 90;
+            work[l.By] = new RemotePlayers.Work
+            {
+                At = root, Chore = true, Kneel = true, Facing = root.forward, StandAt = standAt, LeanDeg = 0,
+                Hand = onHandle || onWing, HandAt = onHandle ? safe.FistAt : safe.WingAt, HandTurn = onHandle ? safe.HandleFist : safe.WingTurn(deg),
+                HandGrip = onHandle ? BodyPose.Handle : BodyPose.WindingKey,
+            };
+        }
+
         /// <summary>A furnace nobody is at (or only you, done with it) burns on: its flames lick and its light flickers.</summary>
         void FurnacesBurn(float dt, HashSet<string> drawn)
         {
@@ -2693,6 +2767,7 @@ namespace Haunted.Game
                 if (stations.Hands(t.Id) is RosesModel rosesModel) { rosesModel.Kept = null; if (rosesModel.Board != null) rosesModel.Board.Rest(null); }
                 if (stations.Hands(t.Id) is BoilerModel boilerModel) { boilerModel.Kept = null; if (boilerModel.Board != null) boilerModel.Board.Rest(null); }
                 if (stations.Hands(t.Id) is FusesModel fusesModel) { fusesModel.Kept = null; if (fusesModel.Board != null) fusesModel.Board.Rest(null, fusesModel.Blown); }
+                if (stations.Hands(t.Id) is SafeModel safeModel) { safeModel.Kept = null; if (safeModel.Safe != null) safeModel.Safe.Set(0, 0, 0, 0, true); }
                 var model = stations.Hands(t.Id) as LetterModel;
                 if (model == null || model.Kept == null) continue;
                 model.Kept = null;
@@ -2703,7 +2778,7 @@ namespace Haunted.Game
 
         void UpdateHands(float dt)
         {
-            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : hands.Shown.ContainsKey("plugs") ? "plugBoard" : hands.Shown.ContainsKey("nails") ? "nailTrunk" : hands.Shown.ContainsKey("pump") ? "waterRoses" : hands.Shown.ContainsKey("hatch") ? "furnace" : hands.Shown.ContainsKey("mains") ? "fusePanel" : "lighter", "lookHz")))
+            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : hands.Shown.ContainsKey("plugs") ? "plugBoard" : hands.Shown.ContainsKey("nails") ? "nailTrunk" : hands.Shown.ContainsKey("pump") ? "waterRoses" : hands.Shown.ContainsKey("hatch") ? "furnace" : hands.Shown.ContainsKey("mains") ? "fusePanel" : hands.Shown.ContainsKey("dial") ? "safe" : "lighter", "lookHz")))
             {
                 beatsSent = hands.Task.Beats;
                 lookSentAt = Time.realtimeSinceStartupAsDouble;

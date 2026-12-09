@@ -214,6 +214,7 @@ namespace Haunted.Game
             if (task is WaterRosesTask) return Roses((WaterRosesTask)task);
             if (task is FurnaceTask) return Furnace((FurnaceTask)task);
             if (task is FusePanelTask) return Fuses((FusePanelTask)task);
+            if (task is SafeTask) return Safe((SafeTask)task);
             if (task is FingerPianoTask) return Finger((FingerPianoTask)task);
             if (task is PalmMirrorTask) return Palm((PalmMirrorTask)task);
             if (task is MirrorTask) return Mirror((MirrorTask)task);
@@ -988,7 +989,140 @@ namespace Haunted.Game
             shoot("lit");
         }
 
+        /// <summary>
+        /// The safe (E4), at a slow, natural pace, reading the code as a player reads it off the cards. Careful: right to the
+        /// first number, back left to the second, right to the third, the handle down, the door pulled. -safeClumsy: turns
+        /// past the second number so the wheels fall loose, dials the third wrong and jams the handle (the ghost hears it),
+        /// steps away with two wheels caught and comes back (they stay caught), and turns the handle late with a drifting hand.
+        /// </summary>
+        IEnumerator Safe(SafeTask t)
+        {
+            var l = t.logic;
+            int n = 0, inStep = 0;
+            double since = 0;
+            string seen = "";
+            Action<string> shoot = what => { Debug.Log("Hands test: safe " + n.ToString("00") + " " + l.Now + " " + what + " dial " + l.Angle.ToString("0.0") + " (" + l.Number + ") wheels " + l.Wheels + " handle " + l.Handle.ToString("0.00") + " door " + l.Door.ToString("0.00") + " ticks " + l.Ticks + " contacts " + l.Contacts + " clunks " + l.Clunks + " spoils " + l.Spoils + " jams " + l.Jams); Shot(ShotDir + "/safe-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + (what != "" ? "-" + what : "") + ".png"); };
+            Action look = () =>
+            {
+                since += Dt;
+                string now = l.Now + ":" + l.Wheels;
+                if (now != seen) inStep = 0;
+                if (now != seen || since > 0.5 && inStep < 3) { seen = now; since = 0; inStep++; shoot(""); }
+            };
+            bool clumsy = Environment.CommandLine.Contains("-safeClumsy");
+            Func<string, GameObject> part = name => t.Parts.FirstOrDefault(p => p != null && p.activeInHierarchy && p.GetComponent<HandPart>().Name == name);
+            bool took = false;
+            double wobble = 0, step = SafeLogic.StepDeg;
+            Debug.Log("Hands test: the safe, code " + string.Join("-", l.Code.Select(c => c.ToString()).ToArray()) + ", cards in " + (t.model.CardRooms != null ? string.Join(", ", t.model.CardRooms) : "nowhere"));
+            yield return Wait(0.8);
+            // The dial turned (right +1, left -1) to a number, slowing as it comes near, as a player listening for it.
+            Func<int, int, double, IEnumerator> dialTo = null;
+            dialTo = (way, number, past) => DialTurn(t, part, way, number, past, look, ok => took = ok);
+            if (clumsy)
+            {
+                // Past the second number: turned back, the wheels fall loose.
+                yield return dialTo(1, l.Code[0], 0);
+                yield return dialTo(-1, l.Code[1], 2.6 * step);
+                yield return dialTo(1, (int)Math.Round(l.Angle / step) + 1, 0);
+                shoot(l.Spoils > 0 ? "loose" : "not-loose");
+                yield return Wait(0.8);
+                // The third dialled wrong: the handle jams.
+                yield return dialTo(1, l.Code[0], 0);
+                yield return dialTo(-1, l.Code[1], 0);
+                yield return dialTo(1, l.Code[2], 2.2 * step);
+                Release();
+                yield return Wait(0.4);
+                yield return TakeHold(part("handle"), "handle", ok => took = ok);
+                stuck = 0; while (Going("s1", l) && took && l.Jams == 0) { vy = 0.4 / SafeLogic.N("handlePerPx"); look(); yield return null; }
+                vy = 0;
+                shoot("jam");
+                Release();
+                yield return Wait(1.2);
+                // Two wheels caught, then away and back: they stay caught.
+                yield return dialTo(1, l.Code[0], 0);
+                yield return dialTo(-1, l.Code[1], 0);
+                yield return dialTo(1, (int)Math.Round(l.Angle / step) + 1, 0);
+                Release();
+                shoot("leaving");
+                int wheels = l.Wheels;
+                fetching = true;
+                Send("taskCancel", null);
+                double w = 0;
+                stuck = 0; while (Going("s2", l) && Hands.Active && w < 3) { w += Dt; yield return null; }
+                yield return Wait(1.2);
+                Send("use", new Dictionary<string, object> { { "down", true } });
+                yield return Wait(0.2);
+                Send("use", new Dictionary<string, object> { { "down", false } });
+                w = 0;
+                stuck = 0; while (Going("s3", l) && !Hands.Active && w < 3) { w += Dt; yield return null; }
+                fetching = false;
+                if (!Hands.Active || !(Hands.Task is SafeTask)) { Debug.Log("Hands test: the safe did not open again"); yield break; }
+                followTask = Hands.Task;
+                t = (SafeTask)Hands.Task;
+                l = t.logic;
+                yield return Wait(0.6);
+                shoot("back");
+                Debug.Log("Hands test: back at the safe: wheels caught " + l.Wheels + " (were " + wheels + "), dial " + l.Number);
+                yield return dialTo(1, l.Code[2], 0);
+            }
+            else
+            {
+                yield return dialTo(1, l.Code[0], 0);
+                yield return dialTo(-1, l.Code[1], 0);
+                yield return dialTo(1, l.Code[2], 0);
+            }
+            Release();
+            shoot("on-code");
+            yield return Wait(0.6);
+            // The handle down: the bolts draw; then the door pulled till it swings by itself.
+            yield return TakeHold(part("handle"), "handle", ok => took = ok);
+            stuck = 0; while (Going("s4", l) && took && (l.Now == SafeLogic.Step.Dial || l.Now == SafeLogic.Step.Door && l.Door < SafeLogic.N("doorFreeAt")))
+            {
+                vy = (clumsy ? 0.3 : 0.45) / SafeLogic.N(l.Now == SafeLogic.Step.Dial ? "handlePerPx" : "doorPerPx") * (l.Now == SafeLogic.Step.Dial ? 1 : 0.8);
+                vx = clumsy ? Math.Sin(wobble += Dt * 6) * 60 : 0;
+                look();
+                yield return null;
+            }
+            vx = vy = 0;
+            Release();
+            stuck = 0; while (Going("s5", l) && !t.Done) { look(); yield return null; }
+            yield return Wait(0.4);
+            shoot("open");
+        }
+
+        /// <summary>Takes the dial (if the hand has not) and turns it `way` to `number` (and `past` degrees beyond it), fast far
+        /// off and slowly near, as a player listening for the gate.</summary>
+        IEnumerator DialTurn(SafeTask t, Func<string, GameObject> part, int way, int number, double past, Action look, Action<bool> ok)
+        {
+            var l = t.logic;
+            if (!Me.HandDown || Hands.Task != t) { bool took = false; yield return TakeHold(part("dial"), "dial", b => took = b); ok(took); if (!took) yield break; }
+            double target = number * SafeLogic.StepDeg;
+            // The first such spot that way, at least a few degrees on.
+            if (way > 0) { while (target < l.Angle + 3) target += 360; while (target - 360 >= l.Angle + 3) target -= 360; }
+            else { while (target > l.Angle - 3) target -= 360; while (target + 360 <= l.Angle - 3) target += 360; }
+            target += way * past;
+            double degPerPx = SafeLogic.N("degPerPx");
+            stuck = 0;
+            while (Going("dial", l) && Me.HandDown && (way > 0 ? l.Angle < target - 0.05 : l.Angle > target + 0.05))
+            {
+                double left = Math.Abs(target - l.Angle);
+                double degPerSec = Math.Min(75, Math.Max(10, left * 2.2));
+                vx = way * Math.Min(degPerSec, left / Math.Max(Dt, 1e-3)) / degPerPx;
+                look();
+                yield return null;
+            }
+            vx = 0;
+            yield return Wait(0.35);
+        }
+
         double stuck;
+        bool Going(string where, SafeLogic l)
+        {
+            stuck += Dt;
+            if (stuck < 15) return true;
+            Debug.Log("Hands test: safe stuck at wait " + where + ": " + l.Now + " held " + (Me.HandDown ? "down" : "up") + " dial " + l.Angle.ToString("0.0") + " wheels " + l.Wheels + " handle " + l.Handle.ToString("0.00") + " door " + l.Door.ToString("0.00"));
+            return false;
+        }
         /// <summary>A wait at the power panel that has gone on too long: says where and how the panel is, and gives up.</summary>
         bool Going(string where, FusePanelLogic l)
         {

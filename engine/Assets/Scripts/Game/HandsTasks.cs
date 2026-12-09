@@ -125,6 +125,7 @@ namespace Haunted.Game
             if (trial && model.Kind == "roses") return new WaterRosesTask((RosesModel)model, events);
             if (trial && model.Kind == "boiler") return new FurnaceTask((BoilerModel)model, events);
             if (model.Kind == "fuses") return new FusePanelTask((FusesModel)model, events);
+            if (model.Kind == "safe") return new SafeTask((SafeModel)model, events);
             switch (model.Kind)
             {
                 case "candelabra": return new CandelabraTask((CandelabraModel)model, events);

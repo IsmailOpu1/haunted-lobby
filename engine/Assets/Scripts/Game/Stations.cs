@@ -64,6 +64,24 @@ namespace Haunted.Game
         public FusePanelLogic Kept;
         public bool Done;
     }
+    public class SafeModel : HandsModel
+    {
+        /// <summary>The small iron safe (E4, GDD 26.18): its dial and handle as the hands' parts; the safe (drawn from the
+        /// start); tonight's code and gates (from the match's seed); where its cards may lie, and tonight's (in the rooms
+        /// CardRooms names); what you have done of it so far; done.</summary>
+        public readonly List<GameObject> Parts = new List<GameObject>();
+        public Func<IronSafe> Fancy;
+        public IronSafe Safe;
+        public string Id;
+        public int[] Code;
+        public int[][] Gates;
+        public string[] CardRooms;
+        public readonly List<MapInfo.Card> CardPlaces = new List<MapInfo.Card>();
+        public readonly List<Transform> CardSpots = new List<Transform>();
+        public readonly List<Transform> Cards = new List<Transform>();
+        public SafeLogic Kept;
+        public bool Done;
+    }
     public class PortraitsModel : HandsModel { public List<GameObject> Frames; public Action<double[]> SetTilt; }
     public class RosesModel : HandsModel
     {
@@ -204,6 +222,18 @@ namespace Haunted.Game
                 // Only visible tasks change for everyone; the rest never show a result.
                 if (!def.Visible) view.SetDone = d => { };
                 views[def.Id] = view;
+                // The safe's cards: a spot on each of their places, turned so you read them from the room (GDD 26.18).
+                if (view.Hands is SafeModel safeModel)
+                {
+                    safeModel.Id = def.Id;
+                    foreach (var c in def.Cards)
+                    {
+                        var spot = new GameObject("Safe card spot").transform;
+                        Place(spot, world, map, c.At.X, c.At.Z, FacingYaw(map, c.At.X, c.At.Z));
+                        safeModel.CardPlaces.Add(c);
+                        safeModel.CardSpots.Add(spot);
+                    }
+                }
                 if (def.Clue != null)
                 {
                     Action<int> setTime;
@@ -285,6 +315,7 @@ namespace Haunted.Game
                 case "roses": return Roses(dressed);
                 case "shutters": return Shutters(dressed);
                 case "fuses": return Fuses();
+                case "safe": return SafeBox();
                 // The portraits hang in a dressed corridor (the browser asks for its bench).
                 default: return Portraits(drawn.Contains("guest-west-bench"));
             }
@@ -303,6 +334,22 @@ namespace Haunted.Game
             m.Fancy();
             var view = new StationView { Root = g, Hands = m };
             view.SetDone = d => { if (d == m.Done) return; m.Done = d; m.Board.Rest(d ? m.Kept : null, m.Blown); if (d) m.Board.Lit(); };
+            return view;
+        }
+
+        /// <summary>The small iron safe in its corner (E4, GDD 26.18), drawn at once; done, its door stands open.</summary>
+        static StationView SafeBox()
+        {
+            var g = NewRoot("Safe");
+            var m = new SafeModel { Kind = "safe", Root = g };
+            m.Fancy = () =>
+            {
+                if (m.Safe == null) m.Safe = new IronSafe(m);
+                return m.Safe;
+            };
+            m.Fancy();
+            var view = new StationView { Root = g, Hands = m };
+            view.SetDone = d => { m.Done = d; if (d) m.Safe.Set(m.Kept != null ? m.Kept.Angle : 0, 0, 1, 1, true); };
             return view;
         }
 
@@ -328,6 +375,29 @@ namespace Haunted.Game
                     fuses.Blown = blown;
                     fuses.Board?.Rest(fuses.Kept, blown);
                     if (fuses.Done) fuses.Board?.Lit();
+                }
+            // Tonight's safe code, and its cards laid in their rooms (GDD 26.18).
+            foreach (var kv in views)
+                if (kv.Value.Hands is SafeModel safe)
+                {
+                    SafeLogic.Make(seed, kv.Key, out var code, out var gates);
+                    if (safe.Code == null || !safe.Code.SequenceEqual(code)) safe.Kept = null;
+                    safe.Code = code;
+                    safe.Gates = gates;
+                    foreach (var c in safe.Cards) if (c != null) UnityEngine.Object.Destroy(c.gameObject);
+                    safe.Cards.Clear();
+                    if (safe.CardPlaces.Count == 0) { safe.CardRooms = null; continue; }
+                    var rooms = safe.CardPlaces.Select(c => c.Room).ToArray();
+                    var picked = SafeLogic.Cards(seed, kv.Key, rooms, code.Length);
+                    safe.CardRooms = picked.Select(i => rooms[i]).ToArray();
+                    for (int i = 0; i < picked.Length; i++)
+                    {
+                        var card = IronSafe.Card(safe.CardSpots[picked[i]], i, code.Length, code[i]);
+                        // Left a little askew, the same way for everyone.
+                        card.localPosition = new Vector3(0, (float)safe.CardPlaces[picked[i]].HeightM + 0.0015f, 0);
+                        card.localRotation = Quaternion.Euler(90, (i * 37 + picked[i] * 23) % 30 - 15, 0);
+                        safe.Cards.Add(card);
+                    }
                 }
         }
 

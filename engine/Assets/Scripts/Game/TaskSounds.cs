@@ -964,6 +964,79 @@ namespace Haunted.Game
                     foreach (var s in new[] { 0.35, 0.8, 1.3 }) Noise(b, Filter.BandPass, Fixed(3400), 4, Tone(0.08, 0.01, s), s, s + 0.02);
                     return b;
                 }
+                case "safeTick":
+                {
+                    // A number of the dial passing the mark: a dry little tick, a hair higher or lower each time.
+                    var b = New(0.05);
+                    double f = 5200 + (pitch < 0 ? 0 : (pitch * 37) % 7) * 90;
+                    Noise(b, Filter.BandPass, Fixed(f), 6, Tone(0.14, 0.006, 0), 0, 0.012);
+                    return b;
+                }
+                case "safeContact":
+                {
+                    // The fence touching a gate: a heavier double click, lower, the second a little louder, with a dull knock
+                    // under it that the fingers feel.
+                    var b = New(0.14);
+                    Noise(b, Filter.BandPass, Fixed(2600), 5, Tone(0.3, 0.01, 0), 0, 0.02);
+                    Noise(b, Filter.BandPass, Fixed(2300), 5, Tone(0.42, 0.012, 0.045), 0.045, 0.07);
+                    Osc(b, Wave.Sine, Exp(420, 180, 0.045, 0.1), Tone(0.22, 0.05, 0.045), 0.045, 0.12);
+                    return b;
+                }
+                case "safeClunk":
+                {
+                    // A wheel caught: a muffled clunk deep in the door.
+                    var b = New(0.3);
+                    Noise(b, Filter.LowPass, Fixed(900), 1, Tone(0.5, 0.06, 0), 0, 0.1);
+                    Osc(b, Wave.Sine, Exp(150, 70, 0, 0.25), Tone(0.5, 0.18, 0), 0, 0.28);
+                    return b;
+                }
+                case "safeLoose":
+                {
+                    // The wheels falling loose: a quick rattle of small metal settling.
+                    var b = New(0.45);
+                    for (int i = 0; i < 9; i++)
+                    {
+                        double t0 = 0.01 + i * 0.037 + (i % 3) * 0.009;
+                        Noise(b, Filter.BandPass, Fixed(3000 + 500 * (i % 4)), 5, Tone(0.22 - i * 0.02, 0.012, t0), t0, t0 + 0.025);
+                    }
+                    return b;
+                }
+                case "safeJam":
+                {
+                    // The bolt hitting the wheels: a hard iron clank that rings in the safe's body.
+                    var b = New(0.9);
+                    Noise(b, Filter.BandPass, Exp(1800, 900, 0, 0.08), 1.5, Tone(0.75, 0.07, 0), 0, 0.1);
+                    Osc(b, Wave.Sine, Fixed(523), Tone(0.16, 0.6, 0), 0, 0.8);
+                    Osc(b, Wave.Sine, Fixed(1187), Tone(0.08, 0.35, 0), 0, 0.5);
+                    Osc(b, Wave.Sine, Exp(120, 60, 0, 0.2), Tone(0.45, 0.15, 0), 0, 0.22);
+                    return b;
+                }
+                case "safeBolts":
+                {
+                    // The bolts drawing back: a short scrape of brass, then a clack as they come home.
+                    var b = New(0.5);
+                    Noise(b, Filter.BandPass, Exp(1400, 2200, 0, 0.25), 2, t => 0.12 * Math.Min(1, t / 0.05) * Math.Max(0, 1 - t / 0.28), 0, 0.28);
+                    Noise(b, Filter.BandPass, Fixed(2400), 3, Tone(0.45, 0.02, 0.29), 0.29, 0.33);
+                    Osc(b, Wave.Sine, Exp(260, 140, 0.29, 0.45), Tone(0.3, 0.12, 0.29), 0.29, 0.45);
+                    return b;
+                }
+                case "safeDoorSwing":
+                {
+                    // The heavy door swinging on dry hinges: a slow creak rising.
+                    var b = New(1.4);
+                    Func<double, double> env = t => 0.07 * Math.Min(1, t / 0.2) * Math.Max(0, 1 - Math.Max(0, t - 0.9) / 0.5);
+                    Osc(b, Wave.Saw, Exp(180, 340, 0, 1.4), env, 0, 1.4);
+                    Noise(b, Filter.BandPass, Exp(900, 1500, 0, 1.4), 8, env, 0, 1.4);
+                    return b;
+                }
+                case "safeDoorStop":
+                {
+                    // Open against its stop: a dull iron bump.
+                    var b = New(0.4);
+                    Noise(b, Filter.LowPass, Fixed(700), 1, Tone(0.45, 0.05, 0), 0, 0.08);
+                    Osc(b, Wave.Sine, Exp(110, 60, 0, 0.3), Tone(0.4, 0.2, 0), 0, 0.32);
+                    return b;
+                }
                 case "fuseArc":
                 {
                     // Live metal parted: a blue crack, a sputter and the panel buzzing for a moment.
