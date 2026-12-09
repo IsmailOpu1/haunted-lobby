@@ -692,7 +692,7 @@ const CHORES: Record<string, { id: string; item: string; at: Spot; stand: Spot; 
   trunk: { id: "task-trunk", item: "hammerNails", at: { x: 122.53, z: 3.3 }, stand: { x: 121.6, z: 3.3 }, back: { x: 120.8, z: 2.1 }, watcher: { x: 120.6, z: 4.7 } },
   roses: { id: "task-roses", item: "bucket", at: { x: -8.65, z: -6 }, stand: { x: -7.7, z: -6 }, back: { x: -6.9, z: -7.3 }, watcher: { x: -6.8, z: -4.8 } },
   furnace: { id: "task-boiler", item: "coalScuttle", at: { x: 112.2, z: -20 }, stand: { x: 113.15, z: -20 }, back: { x: 114.1, z: -21 }, watcher: { x: 114.3, z: -18.7 } },
-  fuses: { id: "task-fuses", item: "fuse", at: { x: 122.55, z: -18.6 }, stand: { x: 122.05, z: -18.6 }, back: { x: 121.2, z: -19.7 }, watcher: { x: 121.2, z: -17.4 } },
+  fuses: { id: "task-fuses", item: "fuse", at: { x: 22.55, z: -18.6 }, stand: { x: 22.0, z: -18.6 }, back: { x: 21.1, z: -19.8 }, watcher: { x: 21.0, z: -17.2 } },
 };
 /** Over sec seconds, step(t) for t from 0 to 1, telling the look (about ten times a second). */
 async function chore(shown: Record<string, number>, sec: number, step: (t: number) => void) {

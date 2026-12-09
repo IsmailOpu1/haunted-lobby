@@ -25,7 +25,7 @@ namespace Haunted.Game
         /// <summary>The forearm's way from each grip, in the grip's frame (build_thing_grips.py prints it), and from your body
         /// (right, up, toward you as you face the panel): the forearm comes half the grip's way and half this.</summary>
         static readonly Vector3 PlugArm = new Vector3(-0.27f, 0.47f, -0.84f).normalized, HandleArm = new Vector3(-0.2f, -0.11f, -0.97f).normalized;
-        static readonly Vector3 BodyArm = new Vector3(-0.3f, -0.6f, -0.74f).normalized;
+        static readonly Vector3 BodyArm = new Vector3(-0.2f, -0.75f, -0.63f).normalized;
         const float ArmM = 0.3f, ForearmLong = 1f, FollowPerSec = 12;
         /// <summary>An arc: the hand starts back this far and settles in this long; the view shakes so.</summary>
         const float FlinchM = 0.08f, FlinchSec = 0.4f;
@@ -260,8 +260,8 @@ namespace Haunted.Game
             palm.localRotation = Quaternion.Inverse(eye.rotation) * turn;
             if (hand != null)
             {
-                // The forearm comes half the way the grip was made for and half from your body, so the wrist stays nearly straight.
-                var way = (turn * (fist ? HandleArm : PlugArm) + board.Root.TransformDirection(BodyArm)).normalized;
+                                // A pinch leans more on the body's way: the plug grip's own way runs level, and to the left fuses it would cross your view.
+                var way = (turn * (fist ? HandleArm : PlugArm) * (fist ? 1 : 0.5f) + board.Root.TransformDirection(BodyArm)).normalized;
                 hand.Forearm(Tool.TransformPoint(eye.InverseTransformPoint(at + way * ArmM)));
             }
         }

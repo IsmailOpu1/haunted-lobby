@@ -25,7 +25,7 @@ namespace Haunted.Game
         /// <summary>The fuse k (0 at the left as you face it): its middle across the panel.</summary>
         public static float FuseX(int k) { return 0.135f - 0.09f * k; }
         /// <summary>The pilot lamp's light at full power; an arc's flash.</summary>
-        const float LampLight = 0.12f, LampRange = 0.9f, ArcLight = 5, ArcRange = 2.5f;
+        const float LampLight = 0.12f, LampRange = 0.9f, ArcLight = 0.35f, ArcRange = 1.6f;
         /// <summary>The spare lying in the tray on its side, its knob out toward you (the panel's axes), rolled so a hand takes it
         /// with the forearm from below.</summary>
         static readonly Vector3 TrayAt = new Vector3(0.02f, TrayY + 0.027f, TrayZ0 + 0.022f);
@@ -273,7 +273,8 @@ namespace Haunted.Game
             arcLight.enabled = arcing;
             if (arcing)
             {
-                arcAt.localPosition = Slot(Mathf.Clamp(arcSlot, 0, count - 1), 0.4) + new Vector3(0, 0, 0.02f);
+                // Out from the board, as a light right on it blooms the whole view.
+                arcAt.localPosition = Slot(Mathf.Clamp(arcSlot, 0, count - 1), 0.4) + new Vector3(0, 0, 0.1f);
                 float fade = 1 - (float)arc;
                 arcLight.intensity = ArcLight * fade * fade * (Options.Photosensitive ? 0.2f : 1) * (0.6f + 0.4f * Mathf.PerlinNoise(Time.time * 40, 0));
             }
