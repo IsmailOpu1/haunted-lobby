@@ -25,7 +25,7 @@ namespace Haunted.Game
         /// <summary>The forearm's way from each grip, in the grip's frame (build_thing_grips.py prints it), and from your body
         /// the elbow's spot from your eyes (right, up, forward).</summary>
         static readonly Vector3 PlugArm = new Vector3(-0.27f, 0.47f, -0.84f).normalized, HandleArm = new Vector3(-0.2f, -0.11f, -0.97f).normalized;
-        static readonly Vector3 ElbowAt = new Vector3(-0.2f, -0.5f, 0.08f);
+        static readonly Vector3 ElbowAt = new Vector3(-0.2f, -0.45f, 0.2f);
         const float ArmM = 0.3f, ForearmLong = 1f, FollowPerSec = 12;
         /// <summary>An arc: the hand starts back this far and settles in this long; the view shakes so.</summary>
         const float FlinchM = 0.08f, FlinchSec = 0.4f;

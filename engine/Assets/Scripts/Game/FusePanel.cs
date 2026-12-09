@@ -14,8 +14,8 @@ namespace Haunted.Game
     /// </summary>
     public class FusePanel
     {
-        /// <summary>The panel's middle this high, its back this far behind the station's point (on the wall's face).</summary>
-        public const float PanelY = 1.42f, WallZ = 0.35f;
+        /// <summary>The panel's middle this high (chest high: a hand reaching up to eye height would draw its forearm flattened), its back this far behind the station's point (on the wall's face).</summary>
+        public const float PanelY = 1.25f, WallZ = 0.35f;
         /// <summary>build_batch2_parts.py: the fuses' middles, the bases' floors, the knob's handle middle on a fuse, how far a
         /// fuse comes out of its clips; the tray; the lever's pivot, its length and how far down it swings; the pilot lamp.</summary>
         const float FuseY = 0.17f, FloorZ = 0.041f, KnobMid = 0.075f, DrawM = 0.075f;
