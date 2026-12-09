@@ -24,7 +24,7 @@ Shader "Haunted/RainGlass"
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
             ZTest LEqual
-            Cull Back
+            Cull Off
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -85,8 +85,10 @@ Shader "Haunted/RainGlass"
                 float flash = _HauntedFlash;
                 // The sky darker at the top of the pane, as a cloud deck; the flash fills it.
                 float3 sky = _Sky.rgb * (0.7 + 0.3 * (1 - up)) + _FlashSky.rgb * flash * (0.65 + 0.35 * up);
-                // Each bead of water is a lens: it shows the sky a little brighter and catches the flash.
-                float3 rgb = sky * (1 + wet * 1.6) + wet * float3(0.012, 0.014, 0.02);
+                // Each bead of water is a lens. In the dark it gathers what light there is and shows a little brighter;
+                // in a flash it shows the dark ground below, upside down, so the rain stands out dark on the lit sky.
+                float lit = saturate(flash * 2.5);
+                float3 rgb = sky * lerp(1 + wet * 1.6, 1 - wet * 0.6, lit) + wet * float3(0.012, 0.014, 0.02) * (1 - lit);
                 float alpha = saturate(0.82 + wet * 0.18);
                 return float4(MixFog(rgb, input.fog), alpha);
             }
