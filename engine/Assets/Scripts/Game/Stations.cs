@@ -53,6 +53,17 @@ namespace Haunted.Game
         public Furnace Board;
         public Haunted.Sim.FurnaceLogic Kept;
     }
+    public class FusesModel : HandsModel
+    {
+        /// <summary>The lighting panel (E1, GDD 26.18): its lever, fuses, empty clips and tray as the hands' parts; the panel
+        /// (drawn from the start); tonight's burnt fuse (from the match's seed); what you have done of it so far; done.</summary>
+        public readonly List<GameObject> Parts = new List<GameObject>();
+        public Func<FusePanel> Fancy;
+        public FusePanel Board;
+        public int Blown;
+        public FusePanelLogic Kept;
+        public bool Done;
+    }
     public class PortraitsModel : HandsModel { public List<GameObject> Frames; public Action<double[]> SetTilt; }
     public class RosesModel : HandsModel
     {
@@ -273,9 +284,26 @@ namespace Haunted.Game
                 case "sheets": return Sheets(dressed);
                 case "roses": return Roses(dressed);
                 case "shutters": return Shutters(dressed);
+                case "fuses": return Fuses();
                 // The portraits hang in a dressed corridor (the browser asks for its bench).
                 default: return Portraits(drawn.Contains("guest-west-bench"));
             }
+        }
+
+        /// <summary>The lighting panel on its wall (E1, GDD 26.18), drawn at once; done, its pilot lamp burns.</summary>
+        static StationView Fuses()
+        {
+            var g = NewRoot("Fuses");
+            var m = new FusesModel { Kind = "fuses", Root = g };
+            m.Fancy = () =>
+            {
+                if (m.Board == null) { m.Board = new FusePanel(m); m.Board.Rest(m.Kept, m.Blown); }
+                return m.Board;
+            };
+            m.Fancy();
+            var view = new StationView { Root = g, Hands = m };
+            view.SetDone = d => { if (d == m.Done) return; m.Done = d; m.Board.Rest(d ? m.Kept : null, m.Blown); if (d) m.Board.Lit(); };
+            return view;
         }
 
         /// <summary>The match's seed (its room id) picks what the clues say, the same for everyone.</summary>
@@ -290,6 +318,16 @@ namespace Haunted.Game
                     if (board.Lines == null || !board.Lines.SequenceEqual(lines)) board.Kept = null;
                     board.Lines = lines;
                     if (board.Board != null) { board.Board.SetLines(lines); board.Board.Rest(board.Kept); }
+                }
+            // Tonight's burnt fuse in each lighting panel (GDD 26.18).
+            foreach (var kv in views)
+                if (kv.Value.Hands is FusesModel fuses)
+                {
+                    int blown = FusePanelLogic.BlownOf(seed, kv.Key, (int)H("fusePanel", "fuses"));
+                    if (fuses.Kept != null && fuses.Kept.Blown != blown) fuses.Kept = null;
+                    fuses.Blown = blown;
+                    fuses.Board?.Rest(fuses.Kept, blown);
+                    if (fuses.Done) fuses.Board?.Lit();
                 }
         }
 

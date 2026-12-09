@@ -2070,6 +2070,7 @@ namespace Haunted.Game
                 if (stations.Hands(l.StationId) is TrunkModel trunkModel) { if (l.Chore != null && l.Chore.ContainsKey("nails")) ShowTrunkLook(l, trunkModel, near, work, dt); continue; }
                 if (stations.Hands(l.StationId) is RosesModel rosesModel) { if (l.Chore != null && l.Chore.ContainsKey("pump")) ShowRosesLook(l, rosesModel, near, work, dt); continue; }
                 if (stations.Hands(l.StationId) is BoilerModel boilerModel) { if (l.Chore != null && l.Chore.ContainsKey("hatch")) ShowFurnaceLook(l, boilerModel, near, work, dt); continue; }
+                if (stations.Hands(l.StationId) is FusesModel fusesModel) { if (l.Chore != null && l.Chore.ContainsKey("mains")) ShowFuseLook(l, fusesModel, near, work, dt); continue; }
                 var model = stations.Hands(l.StationId) as LetterModel;
                 if (model == null) continue;
                 // What you did yourself you know best.
@@ -2124,6 +2125,12 @@ namespace Haunted.Game
                 {
                     choresShown.Remove(id);
                     boilerModel.Board.Rest(boilerModel.Kept);
+                }
+                // A friend's power panel with no look left: as you left it, if you did, else as the night began.
+                if (stations.Hands(id) is FusesModel fusesModel && fusesModel.Board != null && id != openStation && !fusesModel.Done)
+                {
+                    choresShown.Remove(id);
+                    fusesModel.Board.Rest(fusesModel.Kept, fusesModel.Blown);
                 }
             }
             stations.Refresh();
@@ -2564,6 +2571,87 @@ namespace Haunted.Game
             };
         }
 
+        /// <summary>Where a friend stands at the power panel (the station's axes, three's): a little right of its middle, this far
+        /// out from the station's point; their eyes this high.</summary>
+        const float FuseStandRightM = 0.05f, FuseStandOutM = 0.22f, FuseEyeM = 1.55f;
+
+        /// <summary>A friend at the power panel (E1): the lever pulled down and put up, a fuse drawn and turned before their eyes,
+        /// the burnt one to their bag, the spare from the tray pushed home, an arc's flash, the pilot lamp coming up; the
+        /// sounds of it, where it is.</summary>
+        void ShowFuseLook(Night.TaskLook l, FusesModel model, HashSet<string> near, Dictionary<string, RemotePlayers.Work> work, float dt)
+        {
+            if (l.By == "" && model.Kept != null) return;
+            near.Add(l.StationId);
+            var board = model.Fancy();
+            var c = l.Chore;
+            int fuses = (int)FusePanelLogic.N("fuses");
+            board.SetBlown((int)Num(c, "blown", model.Blown));
+            bool first = !choresShown.TryGetValue(l.StationId, out var s);
+            if (first) choresShown[l.StationId] = s = new ChoreShown { Was = new Dictionary<string, double>(c) };
+            looksShown[l.StationId] = l;
+            var step = (FusePanelLogic.Step)(int)Num(c, "step");
+            var wasStep = (FusePanelLogic.Step)(int)Num(s.Was, "step");
+            Func<string, bool> rose = key => Num(c, key) > Num(s.Was, key);
+            var row = board.Row;
+            bool arced = !first && rose("arcs");
+            if (!first)
+            {
+                if (Num(c, "mains") <= 0 && Num(s.Was, "mains") > 0) TaskSounds.PlayAt("leverOff", board.Bar(0), ClockHeardM, 0);
+                if (Num(c, "mains") >= 1 && Num(s.Was, "mains") < 1) TaskSounds.PlayAt("leverOn", board.Bar(1), ClockHeardM, 0);
+                if (arced) TaskSounds.PlayAt("fuseArc", row, ClockHeardM * 2, 0);
+                if (Num(c, "tray") >= 1 && Num(s.Was, "tray") < 1) TaskSounds.PlayAt("fuseTray", board.Tray, ClockHeardM, 0);
+                if (step == FusePanelLogic.Step.Inspect && wasStep != step) TaskSounds.PlayAt("fuseOut", row, ClockHeardM, 0);
+                if (step == FusePanelLogic.Step.ToBag && wasStep != step) TaskSounds.PlayAt("fuseBurnt", row, ClockHeardM, 0);
+                if (wasStep == FusePanelLogic.Step.ToBag && step != wasStep) TaskSounds.PlayAt("bagIn", row, ClockHeardM, 0);
+                if (wasStep == FusePanelLogic.Step.Back && step != wasStep || Num(c, "seated") >= 1 && Num(s.Was, "seated") < 1) TaskSounds.PlayAt("fuseHome", row, ClockHeardM, 0);
+                if (step == FusePanelLogic.Step.Power && wasStep != step) TaskSounds.PlayAt("powerUp", board.Middle, ClockHeardM, 0);
+            }
+            s.Was = new Dictionary<string, double>(c);
+            // Between looks (lookHz) the lever, the fuses, the trips and the hand go on smoothly; a trip starting again jumps.
+            double k = Math.Min(1, dt * ClockFollowPerSec);
+            var keys = new List<string> { "mains", "stow", "insp", "bag", "back", "take", "push", "power" };
+            for (int i = 0; i < fuses; i++) keys.Add("f" + i);
+            foreach (var key in keys)
+            {
+                double to = Num(c, key), now = Num(s.Smooth, key, to);
+                s.Smooth[key] = Math.Abs(to - now) > 0.5 ? to : now + (to - now) * k;
+            }
+            var drawn = new double[fuses];
+            var gone = new bool[fuses];
+            int bits = (int)Num(c, "gone");
+            for (int i = 0; i < fuses; i++) { drawn[i] = Num(s.Smooth, "f" + i); gone[i] = (bits & (1 << i)) != 0; }
+            int at = (int)Num(c, "at", -1);
+            bool seated = Num(c, "seated") >= 1, inTray = Num(c, "tray") >= 1;
+            double lever = Num(s.Smooth, "mains"), power = Num(s.Smooth, "power");
+            if (l.By == "")
+            {
+                board.Set(lever, drawn, gone, seated, inTray, new FusePanel.Moment { InHand = -1 }, step == FusePanelLogic.Step.Done ? 1 : power, -1, 0);
+                return;
+            }
+            var root = board.Root;
+            var standAt = root.TransformPoint(Shapes.P(FuseStandRightM, 0, FuseStandOutM));
+            var eye = standAt + Vector3.up * FuseEyeM;
+            var look = eye + root.forward * 0.3f + Vector3.down * 0.1f - root.right * 0.04f;
+            var lookTurn = Quaternion.LookRotation((root.forward + Vector3.up * 1.2f).normalized, -root.forward);
+            var restAt = eye + root.forward * 0.32f + Vector3.down * 0.42f - root.right * 0.12f;
+            var bagAt = eye + root.forward * 0.12f + Vector3.down * 0.72f - root.right * 0.2f;
+            // Their hand is on the lever while it is between its ends, or put up a moment ago.
+            bool onLever = (step == FusePanelLogic.Step.Ready || step == FusePanelLogic.Step.Fit) && Num(c, "mains") > 0.02 && Num(c, "mains") < 0.98;
+            var m = board.Pose(step, lever, onLever, at, at >= 0 ? drawn[at] : 0, Num(s.Smooth, "stow"), Num(s.Smooth, "insp"), Num(s.Smooth, "bag"), Num(s.Smooth, "back"), Num(s.Smooth, "take"), Num(s.Smooth, "push"), power,
+                look, lookTurn, restAt, board.KnobTurn * Quaternion.Euler(20, 0, 0), bagAt);
+            // A fuse in their fingers goes where their hand really is, so the two never part.
+            if (m.InHand >= 0 && others.HeldThing(l.By, out var handAt, out _) && Vector3.Distance(handAt, m.Hand) < PlugInHandM) m.Hand = handAt;
+            // An arc: the flash at the clips of the fuse drawn (or the empty ones).
+            double arc = -1;
+            if (arced || s.Blow >= 0) { s.Blow = arced ? 0 : s.Blow + dt / FusePanelLogic.N("arcSec"); if (s.Blow >= 1) s.Blow = -1; arc = s.Blow; }
+            board.Set(lever, drawn, gone, seated, inTray, m, step == FusePanelLogic.Step.Done ? 1 : power, arc, at >= 0 ? at : board.Blown);
+            work[l.By] = new RemotePlayers.Work
+            {
+                At = root, Chore = true, Kneel = false, Facing = root.forward, StandAt = standAt, LeanDeg = 0,
+                Hand = m.Busy, HandAt = m.Hand, HandTurn = m.Turn, HandGrip = m.OnLever ? BodyPose.Handle : BodyPose.Plug,
+            };
+        }
+
         /// <summary>A furnace nobody is at (or only you, done with it) burns on: its flames lick and its light flickers.</summary>
         void FurnacesBurn(float dt, HashSet<string> drawn)
         {
@@ -2604,6 +2692,7 @@ namespace Haunted.Game
                 if (stations.Hands(t.Id) is TrunkModel trunkModel) { trunkModel.Kept = null; if (trunkModel.Board != null) trunkModel.Board.Rest(null); }
                 if (stations.Hands(t.Id) is RosesModel rosesModel) { rosesModel.Kept = null; if (rosesModel.Board != null) rosesModel.Board.Rest(null); }
                 if (stations.Hands(t.Id) is BoilerModel boilerModel) { boilerModel.Kept = null; if (boilerModel.Board != null) boilerModel.Board.Rest(null); }
+                if (stations.Hands(t.Id) is FusesModel fusesModel) { fusesModel.Kept = null; if (fusesModel.Board != null) fusesModel.Board.Rest(null, fusesModel.Blown); }
                 var model = stations.Hands(t.Id) as LetterModel;
                 if (model == null || model.Kept == null) continue;
                 model.Kept = null;
@@ -2614,7 +2703,7 @@ namespace Haunted.Game
 
         void UpdateHands(float dt)
         {
-            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : hands.Shown.ContainsKey("plugs") ? "plugBoard" : hands.Shown.ContainsKey("nails") ? "nailTrunk" : hands.Shown.ContainsKey("pump") ? "waterRoses" : hands.Shown.ContainsKey("hatch") ? "furnace" : "lighter", "lookHz")))
+            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : hands.Shown.ContainsKey("plugs") ? "plugBoard" : hands.Shown.ContainsKey("nails") ? "nailTrunk" : hands.Shown.ContainsKey("pump") ? "waterRoses" : hands.Shown.ContainsKey("hatch") ? "furnace" : hands.Shown.ContainsKey("mains") ? "fusePanel" : "lighter", "lookHz")))
             {
                 beatsSent = hands.Task.Beats;
                 lookSentAt = Time.realtimeSinceStartupAsDouble;

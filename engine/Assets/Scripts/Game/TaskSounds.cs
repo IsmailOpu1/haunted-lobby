@@ -873,6 +873,111 @@ namespace Haunted.Game
                     return b;
                 }
                 // The new switchboard's (GDD 26.18).
+                case "fuseTray":
+                {
+                    // A porcelain fuse laid in the tin tray: a hollow tin knock and the china's little clink.
+                    var b = New(0.3);
+                    Osc(b, Wave.Triangle, Exp(620, 480, 0, 0.12), Tone(0.16, 0.1, 0), 0, 0.14);
+                    Noise(b, Filter.BandPass, Fixed(2300), 4, Tone(0.12, 0.05, 0), 0, 0.06);
+                    Osc(b, Wave.Sine, Fixed(3900), Tone(0.035, 0.08, 0.012), 0.012, 0.1);
+                    return b;
+                }
+                case "fuseGrip":
+                {
+                    // Fingers taking the porcelain knob: a dry tick and the brass blades shifting in their clips.
+                    var b = New(0.16);
+                    Noise(b, Filter.BandPass, Fixed(3000), 3, Tone(0.12, 0.015, 0), 0, 0.02);
+                    Noise(b, Filter.BandPass, Exp(1800, 2600, 0.02, 0.1), 2, Tone(0.06, 0.08, 0.02), 0.02, 0.12);
+                    return b;
+                }
+                case "fuseOut":
+                {
+                    // The blades come out of the spring clips: a scrape and a brass snap.
+                    var b = New(0.3);
+                    Noise(b, Filter.BandPass, Exp(2200, 3400, 0, 0.08), 3, t => 0.1 * Math.Min(1, t / 0.05), 0, 0.08);
+                    Noise(b, Filter.BandPass, Fixed(4200), 3, Tone(0.4, 0.012, 0.08), 0.08, 0.095);
+                    Osc(b, Wave.Sine, Exp(1400, 900, 0.08, 0.2), Tone(0.12, 0.08, 0.08), 0.08, 0.2);
+                    return b;
+                }
+                case "fuseBurnt":
+                {
+                    // The burnt one turned in the fingers: its melted wire's bead rattles loose inside the porcelain.
+                    var b = New(0.6);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        double s = 0.04 + i * 0.09 + (i % 2) * 0.02;
+                        Noise(b, Filter.BandPass, Fixed(5200 + 600 * (i % 3)), 5, Tone(0.09, 0.012, s), s, s + 0.02);
+                    }
+                    return b;
+                }
+                case "fuseWhole":
+                {
+                    // A whole one turned in the light: china rolled against a fingernail, nothing loose.
+                    var b = New(0.25);
+                    Noise(b, Filter.BandPass, Fixed(2600), 2, t => 0.04 * Math.Min(1, t / 0.05) * Math.Max(0, 1 - (t - 0.05) / 0.18), 0, 0.23);
+                    return b;
+                }
+                case "bagIn":
+                {
+                    // Dropped in the canvas bag at your hip: a soft rustle and a muffled knock.
+                    var b = New(0.4);
+                    Noise(b, Filter.LowPass, Fixed(1600), 0.7, t => 0.12 * Math.Min(1, t / 0.04) * Math.Max(0, 1 - (t - 0.04) / 0.3), 0, 0.34);
+                    Noise(b, Filter.LowPass, Fixed(420), 0.8, Tone(0.3, 0.06, 0.14), 0.14, 0.22);
+                    return b;
+                }
+                case "fuseHome":
+                {
+                    // Pushed home: the blades drive into the clips with a firm brass click and the porcelain seats.
+                    var b = New(0.3);
+                    Noise(b, Filter.BandPass, Exp(3200, 2000, 0, 0.05), 3, t => 0.1 * Math.Min(1, t / 0.04), 0, 0.05);
+                    Noise(b, Filter.BandPass, Fixed(3600), 3, Tone(0.45, 0.012, 0.05), 0.05, 0.065);
+                    Osc(b, Wave.Triangle, Exp(1250, 800, 0.05, 0.12), Tone(0.18, 0.05, 0.05), 0.05, 0.12);
+                    Noise(b, Filter.LowPass, Fixed(700), 0.8, Tone(0.25, 0.04, 0.052), 0.052, 0.11);
+                    return b;
+                }
+                case "leverOff":
+                {
+                    // The knife switch pulled out of its jaws and down: a scrape of copper and a heavy clack at the stop.
+                    var b = New(0.55);
+                    Noise(b, Filter.BandPass, Exp(2600, 1500, 0, 0.12), 2, Tone(0.14, 0.1, 0), 0, 0.12);
+                    Osc(b, Wave.Sine, Exp(170, 90, 0.12, 0.4), Tone(0.45, 0.25, 0.12), 0.12, 0.45);
+                    Noise(b, Filter.LowPass, Fixed(900), 0.8, Tone(0.4, 0.06, 0.12), 0.12, 0.2);
+                    return b;
+                }
+                case "leverOn":
+                {
+                    // Up and into the jaws: the blades bite with a hard clack.
+                    var b = New(0.5);
+                    Noise(b, Filter.BandPass, Exp(1500, 2800, 0, 0.1), 2, Tone(0.12, 0.09, 0), 0, 0.1);
+                    Noise(b, Filter.BandPass, Fixed(3300), 3, Tone(0.5, 0.015, 0.1), 0.1, 0.12);
+                    Osc(b, Wave.Sine, Exp(210, 110, 0.1, 0.35), Tone(0.4, 0.2, 0.1), 0.1, 0.4);
+                    return b;
+                }
+                case "powerUp":
+                {
+                    // The lighting comes back: a mains hum swelling up through the panel and the wiring ticking as it warms.
+                    var b = New(2.2);
+                    Func<double, double> swell = t => Math.Min(1, t / 0.6) * Math.Max(0, 1 - Math.Max(0, t - 1.4) / 0.8);
+                    Osc(b, Wave.Saw, Fixed(50), t => 0.035 * swell(t), 0, 2.2);
+                    Osc(b, Wave.Sine, Fixed(100), t => 0.06 * swell(t), 0, 2.2);
+                    Osc(b, Wave.Sine, Fixed(150), t => 0.02 * swell(t), 0, 2.2);
+                    foreach (var s in new[] { 0.35, 0.8, 1.3 }) Noise(b, Filter.BandPass, Fixed(3400), 4, Tone(0.08, 0.01, s), s, s + 0.02);
+                    return b;
+                }
+                case "fuseArc":
+                {
+                    // Live metal parted: a blue crack, a sputter and the panel buzzing for a moment.
+                    var b = New(0.7);
+                    Noise(b, Filter.HighPass, Fixed(1800), 0.8, Tone(0.7, 0.03, 0), 0, 0.05);
+                    for (int i = 0; i < 7; i++)
+                    {
+                        double s = 0.02 + i * 0.024 + (i % 3) * 0.007;
+                        Noise(b, Filter.HighPass, Fixed(2600 + 600 * (i % 4)), 1, Tone(0.35 - i * 0.04, 0.02, s), s, s + 0.03);
+                    }
+                    Osc(b, Wave.Square, Fixed(100), t => 0.07 * Math.Max(0, 1 - t / 0.5), 0, 0.5);
+                    Osc(b, Wave.Sine, Exp(140, 60, 0, 0.3), Tone(0.3, 0.25, 0), 0, 0.3);
+                    return b;
+                }
                 case "notesClip":
                 {
                     // A bulldog clip's jaws let go on the card: a steel snap and the card's tap on the board.

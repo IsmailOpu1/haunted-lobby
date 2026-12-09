@@ -20,11 +20,23 @@ namespace Haunted.Game
             }
         }
 
-        /// <summary>A copy of one of the parts, laid at a place under a parent (its own axes).</summary>
+        static GameObject second;
+        static bool lookedSecond;
+        /// <summary>The batch-two chores' parts (build_batch2_parts.py: the power panel, its fuses and lever; the safe, its
+        /// door, dial, wing, bolts and handle).</summary>
+        static GameObject Second
+        {
+            get
+            {
+                if (!lookedSecond) { lookedSecond = true; second = Resources.Load<GameObject>("Things/batch2_parts"); if (second == null) Debug.LogWarning("No batch two parts model"); }
+                return second;
+            }
+        }
+        /// <summary>A copy of one of the parts (batch one's or two's), laid at a place under a parent (its own axes).</summary>
         public static Transform Part(string name, Transform parent, Vector3 at, Quaternion turn)
         {
-            if (Source == null) return null;
-            var part = Source.transform.Find(name);
+            var part = Source != null ? Source.transform.Find(name) : null;
+            if (part == null && Second != null) part = Second.transform.Find(name);
             if (part == null) { Debug.LogWarning("No chores part " + name); return null; }
             var made = Object.Instantiate(part.gameObject, parent, false).transform;
             made.name = name;
@@ -54,6 +66,10 @@ namespace Haunted.Game
                     Part("Coal", parent, Vector3.zero, Quaternion.identity);
                     // Its bail lying back over the hod.
                     Part("ScuttleBail", parent, ScuttleEars, Quaternion.Euler(-72, 0, 0));
+                    return true;
+                case "fuse":
+                    // The spare porcelain fuse on its side, its knob along z (build_batch2_parts.py: the body 54 mm across).
+                    Part("Fuse", parent, new Vector3(0, FuseSideUpM, 0), Quaternion.Euler(0, 0, 90));
                     return true;
                 default:
                     return false;
@@ -93,9 +109,11 @@ namespace Haunted.Game
         public static readonly Vector3 ScuttleEars = new Vector3(0, ScuttleEarsY, -0.012f);
 
         /// <summary>A loose item of these kinds lies with its origin on what it lies on.</summary>
-        public static bool Stands(string kind) { return kind == "hammerNails" || kind == "bucket" || kind == "coalScuttle"; }
+        public static bool Stands(string kind) { return kind == "hammerNails" || kind == "bucket" || kind == "coalScuttle" || kind == "fuse"; }
 
         /// <summary>How high the hammer's shaft is off the table on its side; the bucket's ears (build_chores_parts.py EAR_Y).</summary>
         public const float HammerSideUpM = 0.0148f, BucketEarsM = 0.185f;
+        /// <summary>A fuse on its side: its middle this high off what it lies on.</summary>
+        public const float FuseSideUpM = 0.027f;
     }
 }
