@@ -94,7 +94,7 @@ namespace Haunted.Sim
                 double at = i == 0 ? 0 : sec * (0.15 + 0.6 * dice.Next()), peak = i == 0 ? 1 : 0.35 + 0.5 * dice.Next();
                 double d = t - at;
                 // Each flicker: on within 15 ms, dying away over about 70 ms.
-                if (d >= 0) light = Math.Max(light, peak * Math.Min(1, d / 0.015) * Math.Exp(-d / 0.07));
+                if (d >= 0) light = Math.Max(light, peak * (d < 0.015 ? d / 0.015 : Math.Exp(-(d - 0.015) / 0.07)));
             }
             return Math.Min(1, light) * strength;
         }

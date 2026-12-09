@@ -794,6 +794,25 @@
       "rolloff": 0.9
     }
   },
+  "storm": {
+    "firstSec": 20,
+    "minGapSec": 45,
+    "maxGapSec": 110,
+    "nearKm": 0.7,
+    "farKm": 5,
+    "soundMps": 343,
+    "flashSec": 0.55,
+    "photoPeak": 0.3,
+    "photoRiseSec": 0.4,
+    "rainOutGain": 0.26,
+    "rainInGain": 0.028,
+    "rainOpeningGain": 0.1,
+    "openingM": 7,
+    "inCutHz": 550,
+    "openingCutHz": 2400,
+    "thunderGain": 0.6,
+    "thunderInShare": 0.45
+  },
   "scares": {
     "minGapSec": 25,
     "fewerFactor": 3,
@@ -808,6 +827,32 @@
       "rockSec": 9,
       "rockRad": 0.13,
       "rockPeriodSec": 1.7
+    },
+    "bed": {
+      "roomM": 6,
+      "chance": 0.3,
+      "nearM": 2,
+      "breathSec": 4.6,
+      "awaySec": 0.7,
+      "sitChance": 0.5,
+      "sitSeenSec": 4
+    },
+    "pictures": {
+      "nearM": 7,
+      "chance": 0.3,
+      "awaySec": 0.7,
+      "lungeChance": 0.2,
+      "lungeM": 3.2,
+      "lungeSec": 0.45
+    },
+    "shadow": {
+      "checkSec": 30,
+      "chance": 0.25,
+      "minM": 9,
+      "maxM": 22,
+      "goneM": 7,
+      "seenSec": 5,
+      "unseenSec": 45
     }
   },
   "rotation": {
