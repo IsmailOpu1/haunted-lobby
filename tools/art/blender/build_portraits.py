@@ -245,6 +245,15 @@ def stage(head, backdrop, lunge=False):
     sc.collection.objects.link(glow)
 
 
+def lunge_fade(h, w):
+    """The lunging face fades out below the collar and at the sides: no hard edge to the picture (top row first)."""
+    y = np.linspace(0, 1, h)[:, None]
+    x = np.linspace(0, 1, w)[None, :]
+    down = np.clip((1 - y) / 0.4, 0, 1) ** 1.5
+    side = np.clip(np.minimum(x, 1 - x) / 0.12, 0, 1)
+    return (down * side)[..., None]
+
+
 def render(path):
     bpy.context.scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -380,7 +389,7 @@ def main():
                 rgb = varnish(px[..., :3])
                 grey = rgb.mean(2, keepdims=True)
                 rgb = (grey * 0.75 + rgb * 0.25) * np.array([0.78, 0.82, 0.86])
-                a = px[..., 3:4]
+                a = px[..., 3:4] * lunge_fade(*px.shape[:2])
                 save(np.concatenate([rgb, a], 2), os.path.join(OUT, f"{name}_lunge.png"))
                 continue
             done = onto_canvas(varnish(px[..., :3]), canvas)

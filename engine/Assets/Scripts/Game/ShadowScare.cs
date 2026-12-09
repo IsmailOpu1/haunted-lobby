@@ -13,12 +13,15 @@ namespace Haunted.Game
     /// </summary>
     public class ShadowScare
     {
-        /// <summary>Looks only: how far into the doorway, beyond its middle, he stands.</summary>
-        const float BeyondM = 0.35f;
+        /// <summary>Looks only: how far out of the doorway, on your side, he stands (framed by it, and seen down a
+        /// corridor even when the doorway is in its side wall).</summary>
+        const float OutM = 0.3f;
 
         readonly object c, torch;
         readonly ShadowLogic logic;
         readonly List<Vector3> doors = new List<Vector3>();
+        /// <summary>Each doorway's normal (across its wall), in Unity's frame.</summary>
+        readonly List<Vector3> across = new List<Vector3>();
         readonly System.Random dice = new System.Random();
         readonly Transform figure;
         Vector3 at;
@@ -31,7 +34,15 @@ namespace Haunted.Game
             c = Json.Obj(Json.Obj(config, "scares"), "shadow");
             torch = Json.Obj(config, "flashlight");
             logic = new ShadowLogic(c);
-            foreach (var d in map.Doors) doors.Add(Coords.Place(world, d.At.X, d.At.Z));
+            foreach (var d in map.Doors)
+            {
+                var a = Coords.Place(world, d.At.X, d.At.Z);
+                // A door on an "x" wall (the wall runs along x) opens across z, and the other way round.
+                var b = d.Axis == "x" ? Coords.Place(world, d.At.X, d.At.Z + 1) : Coords.Place(world, d.At.X + 1, d.At.Z);
+                doors.Add(a);
+                var n = b - a; n.y = 0;
+                across.Add(n.normalized);
+            }
             var model = Resources.Load<GameObject>("Things/watcher");
             if (model == null) { Debug.LogWarning("No watcher model"); return; }
             var made = UnityEngine.Object.Instantiate(model);
@@ -94,13 +105,15 @@ namespace Haunted.Game
             var eye = eyes.transform.position;
             var feet = eye.y - 1.6f;
             var choices = new List<Vector3>();
-            foreach (var d in doors)
+            for (int i = 0; i < doors.Count; i++)
             {
+                var d = doors[i];
                 if (Mathf.Abs(d.y - feet) > 1) continue;
                 var flat = new Vector3(d.x - eye.x, 0, d.z - eye.z);
                 float dist = flat.magnitude;
                 if (dist < Json.Num(c, "minM") || dist > Json.Num(c, "maxM")) continue;
-                var spot = d + flat.normalized * BeyondM;
+                var n = across[i];
+                var spot = d + n * (Vector3.Dot(-flat, n) >= 0 ? OutM : -OutM);
                 if (InView(eyes, spot + Vector3.up * 1.2f) || InView(eyes, spot + Vector3.up * 0.2f)) continue;
                 if (!clear(MapX(spot, eye, myX), MapZ(spot, eye, myZ))) continue;
                 choices.Add(spot);
