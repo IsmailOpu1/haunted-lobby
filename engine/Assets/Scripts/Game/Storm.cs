@@ -214,11 +214,12 @@ namespace Haunted.Game
         /// <summary>The rain's loudness and muffling where you stand, gliding as you move; its own slider and the master on top.</summary>
         void Sound(Vector3 at, float dt)
         {
-            float g, hz;
-            if (Outdoors(at)) { g = (float)N("rainOutGain"); hz = 22000; }
+            float g, hz, d = 0;
+            bool outdoors = Outdoors(at);
+            if (outdoors) { g = (float)N("rainOutGain"); hz = 22000; }
             else
             {
-                float d = float.MaxValue;
+                d = float.MaxValue;
                 foreach (var o in openings) d = Mathf.Min(d, Vector3.Distance(o, at));
                 float share = Mathf.Clamp01(1 - d / (float)N("openingM"));
                 share *= share;
@@ -230,7 +231,15 @@ namespace Haunted.Game
             cut += (hz - cut) * k;
             rainCut.cutoffFrequency = cut;
             rainSound.volume = gain * Options.RainVolume / 100f * TaskSounds.Out;
+            // A test run (the sound can't be recorded muted): what the rain is set to where you stand, every 2 s.
+            if (test && Time.time >= soundLogAt)
+            {
+                soundLogAt = Time.time + 2;
+                Debug.Log("Rain sound: " + (outdoors ? "outdoors" : "indoors, " + d.ToString("0.0") + " m from an opening") + ", gain " + gain.ToString("0.000") + ", muffled above " + cut.ToString("0") + " Hz");
+            }
         }
+
+        float soundLogAt;
 
         void Thunder(StormLogic.Strike s, Vector3 at)
         {
@@ -458,6 +467,7 @@ namespace Haunted.Game
                 var inside = b.center - outward * (thick + 0.002f);
                 if (!Inside(map, world, inside - outward * 0.3f) || Blocked(all, inside, outward)) { skipped++; continue; }
                 Window(root, inside, -outward, b.min.y, paint, stone, dressed);
+                if (test) Debug.Log("Storm window inside at " + inside.ToString("0.0") + " (Unity)");
                 made++;
             }
             Debug.Log("Storm: " + made + " windows inside, " + skipped + " left out (something stands there, or no room behind)");
