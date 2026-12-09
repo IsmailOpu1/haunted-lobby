@@ -24,7 +24,7 @@ namespace Haunted.Game
         const float EyeHeightM = 1.75f, EyeForwardM = 0.13f, EyeApartM = 0.075f, EyeM = 0.03f;
         /// <summary>Looks only: the eyes are never smaller than this angle (radians, about 2 px at 1080p), far or near.</summary>
         const float EyeMinRad = 0.0022f;
-        readonly List<Transform> eyes = new List<Transform>();
+        readonly List<Transform> glints = new List<Transform>();
 
         readonly object c, torch;
         ShadowLogic logic;
@@ -75,7 +75,7 @@ namespace Haunted.Game
                 eye.transform.SetParent(made.transform, false);
                 eye.transform.localPosition = new Vector3(side * EyeApartM / 2, EyeHeightM, EyeForwardM);
                 eye.transform.localScale = Vector3.one * EyeM;
-                eyes.Add(eye.transform);
+                glints.Add(eye.transform);
                 var er = eye.GetComponent<MeshRenderer>();
                 er.sharedMaterial = glint;
                 er.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -118,7 +118,7 @@ namespace Haunted.Game
             }
             var chest = at + Vector3.up * 1.4f;
             float dist = new Vector2(eye.x - at.x, eye.z - at.z).magnitude;
-            foreach (var e in eyes) e.localScale = Vector3.one * Mathf.Max(EyeM, dist * EyeMinRad);
+            foreach (var e in glints) e.localScale = Vector3.one * Mathf.Max(EyeM, dist * EyeMinRad);
             bool seen = InView(eyes, chest) && clear(MapX(at, eye, myX), MapZ(at, eye, myZ));
             var to = chest - eye;
             bool lit = beam > 0 && to.magnitude < Json.Num(torch, "coneM") && Vector3.Angle(eyes.transform.forward, to) < Json.Num(torch, "coneHalfAngleDeg");
