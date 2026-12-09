@@ -389,10 +389,12 @@ namespace Haunted.Game
                     if (safe.CardPlaces.Count == 0) { safe.CardRooms = null; continue; }
                     var rooms = safe.CardPlaces.Select(c => c.Room).ToArray();
                     var picked = SafeLogic.Cards(seed, kv.Key, rooms, code.Length);
-                    safe.CardRooms = picked.Select(i => rooms[i]).ToArray();
+                    // A test (-safeAllCards) lays a card on every place, to look at them all.
+                    if (Environment.CommandLine.Contains("-safeAllCards")) picked = Enumerable.Range(0, rooms.Length).ToArray();
+                    safe.CardRooms = picked.Take(code.Length).Select(i => rooms[i]).ToArray();
                     for (int i = 0; i < picked.Length; i++)
                     {
-                        var card = IronSafe.Card(safe.CardSpots[picked[i]], i, code.Length, code[i]);
+                        var card = IronSafe.Card(safe.CardSpots[picked[i]], i % code.Length, code.Length, code[i % code.Length]);
                         // Left a little askew, the same way for everyone.
                         card.localPosition = new Vector3(0, (float)safe.CardPlaces[picked[i]].HeightM + 0.0015f, 0);
                         card.localRotation = Quaternion.Euler(90, (i * 37 + picked[i] * 23) % 30 - 15, 0);

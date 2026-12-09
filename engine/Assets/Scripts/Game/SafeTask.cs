@@ -16,8 +16,8 @@ namespace Haunted.Game
     public class SafeTask : HandsTask
     {
         /// <summary>Your eyes kneeling at the safe (the station's axes, three's: right, up, toward you from its point; the
-        /// safe's front is 0.05 m toward you), leaning in a little while you pull the door.</summary>
-        static readonly Vector3 KneelEye = new Vector3(0.05f, 0.86f, 0.6f);
+        /// safe's front is 0.05 m toward you): sitting back on your heels, leaning in, close enough to read the dial.</summary>
+        static readonly Vector3 KneelEye = new Vector3(0.04f, 0.7f, 0.42f);
         const float EyeFollowPerSec = 2.5f, FaceSettleSec = 1.6f;
         /// <summary>Where a hand rests with nothing in it, from your eyes (right, up, forward).</summary>
         static readonly Vector3 RestAt = new Vector3(-0.14f, -0.4f, 0.3f);
