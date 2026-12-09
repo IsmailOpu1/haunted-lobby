@@ -546,7 +546,9 @@ namespace Haunted.Game
             var n = glass.TransformDirection(mesh.normals.Length > 0 ? mesh.normals[0] : Vector3.forward).normalized;
             go.transform.SetPositionAndRotation(glass.position + n * 0.004f, glass.rotation);
             go.transform.localScale = glass.lossyScale;
-            Glass(r, Vector3.Cross(Vector3.up, n).normalized, b.min.y, b.size.y);
+            // Across the pane: its longer side on the floor (the hotel's windows sit square to x or z). The mesh's first
+            // normal is no guide to that: on the shutters' glass it can lie along the pane, and the rain became stripes.
+            Glass(r, b.size.x >= b.size.z ? Vector3.right : Vector3.forward, b.min.y, b.size.y);
             openings.Add(b.center);
         }
 
