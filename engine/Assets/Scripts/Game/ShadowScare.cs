@@ -17,6 +17,11 @@ namespace Haunted.Game
         /// corridor even when the doorway is in its side wall).</summary>
         const float OutM = 0.3f;
 
+        // Looks only (the model: build_watcher.py, 2.13 m to the hat's top, facing +z).
+        static readonly Color Coat = new Color(0.012f, 0.013f, 0.016f);
+        static readonly Color EyeColour = new Color(0.62f, 0.6f, 0.52f);
+        const float EyeHeightM = 1.75f, EyeForwardM = 0.1f, EyeApartM = 0.07f, EyeM = 0.026f;
+
         readonly object c, torch;
         readonly ShadowLogic logic;
         readonly List<Vector3> doors = new List<Vector3>();
@@ -48,7 +53,28 @@ namespace Haunted.Game
             var made = UnityEngine.Object.Instantiate(model);
             made.name = "Watcher";
             UnityEngine.Object.DontDestroyOnLoad(made);
-            foreach (var r in made.GetComponentsInChildren<MeshRenderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            foreach (var r in made.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // Black on a black corridor end is nothing at all: a breath above black, so he reads as a shape.
+                foreach (var m in r.materials)
+                    if (m.HasProperty("emissiveFactor")) m.SetVector("emissiveFactor", (Vector4)Coat);
+            }
+            // Two faint pale points where his eyes are: what you see first, down a dark corridor.
+            var glint = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "watcher eyes" };
+            glint.SetColor("_BaseColor", EyeColour);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                UnityEngine.Object.Destroy(eye.GetComponent<Collider>());
+                eye.name = "eye";
+                eye.transform.SetParent(made.transform, false);
+                eye.transform.localPosition = new Vector3(side * EyeApartM / 2, EyeHeightM, EyeForwardM);
+                eye.transform.localScale = Vector3.one * EyeM;
+                var er = eye.GetComponent<MeshRenderer>();
+                er.sharedMaterial = glint;
+                er.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             figure = made.transform;
             made.SetActive(false);
             Debug.Log("Shadow: may stand in " + doors.Count + " doorways");
