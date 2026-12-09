@@ -65,6 +65,8 @@ namespace Haunted.Game
         ShadowScare shadow;
         /// <summary>Test aid (-scareNow storm,bed,picture,shadow): those frights come at once in a try-it run.</summary>
         string[] scareNow = new string[0];
+        /// <summary>A try-it run's frights wait this long into the night (test timing, not a rule).</summary>
+        const double TryArmSec = 1.3;
         Doors doors;
         Haunting haunting;
         HouseSounds house;
@@ -2652,9 +2654,12 @@ namespace Haunted.Game
             double eye = Json.Num(Json.Obj(config, "movement"), "eyeHeightM");
             Func<double, double, bool> clear = (x, z) => hotel.Collision.LineOfSight(me.State.X, me.State.Z, x, z, eye);
             Func<bool> take = () => tryTask != null ? Scares.On : scares.Take(now);
-            beds.Update(now, dt, me.Camera, clear, mayScare && room.State.stage == "night", take);
-            pictures.Update(now, me.Camera, me.State.X, me.State.Z, clear, mayScare && room.State.stage == "night", take);
-            shadow.Update(now, dt, me.Camera, me.State.X, me.State.Z, clear, beamNow, mayScare && room.State.stage == "night", take);
+            // A try-it run (-scareNow) places and turns you first (try.mjs: at 0.5 and 1 s): nothing may start before,
+            // or a portrait seen from where you spawned has turned its head before you ever see its eyes.
+            bool frights = mayScare && room.State.stage == "night" && (scareNow.Length == 0 || (nightSince >= 0 && now - nightSince >= TryArmSec));
+            beds.Update(now, dt, me.Camera, clear, frights, take);
+            pictures.Update(now, me.Camera, me.State.X, me.State.Z, clear, frights, take);
+            shadow.Update(now, dt, me.Camera, me.State.X, me.State.Z, clear, beamNow, frights, take);
             // The rain and the storm (Storm): the night's strikes are worked out once its room and length are known.
             bool stormNight = room.State.stage == "night";
             // A night's start and its end clear the frights: none left standing, and each may come again next night.
