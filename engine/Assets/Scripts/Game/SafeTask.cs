@@ -17,7 +17,7 @@ namespace Haunted.Game
     {
         /// <summary>Your eyes kneeling at the safe (the station's axes, three's: right, up, toward you from its point; the
         /// safe's front is 0.05 m toward you): sitting back on your heels, leaning in, close enough to read the dial.</summary>
-        static readonly Vector3 KneelEye = new Vector3(0.04f, 0.7f, 0.42f);
+        static readonly Vector3 KneelEye = new Vector3(0.1f, 0.76f, 0.45f);
         const float EyeFollowPerSec = 2.5f, FaceSettleSec = 1.6f;
         /// <summary>Where a hand rests with nothing in it, from your eyes (right, up, forward).</summary>
         static readonly Vector3 RestAt = new Vector3(-0.14f, -0.4f, 0.3f);
@@ -226,8 +226,8 @@ namespace Haunted.Game
             turn = Quaternion.Slerp(turn, wantTurn, k);
             arrive = Mathf.Min(1, arrive + dt / ArriveSec);
             if (arrive < 1) at = Vector3.Lerp(FromEye(RestAt), at, arrive * arrive * (3 - 2 * arrive));
-            // The torch lights the dial, or the handle, or the door as it opens.
-            if (events.Held != null) events.Held.PointAt = logic.Now == SafeLogic.Step.Dial ? (fist ? safe.Between : safe.DialAt) : safe.Front;
+            // The torch lights the door below the dial (its brass flares white in the beam's middle), or the door as it opens.
+            if (events.Held != null) events.Held.PointAt = logic.Now == SafeLogic.Step.Dial ? safe.Between : safe.Front;
             pinchPalm.gameObject.SetActive(!fist);
             fistPalm.gameObject.SetActive(fist);
             if (events.Eye == null || Tool.parent == null) return;
