@@ -136,6 +136,8 @@ namespace Haunted.Game
                 }
             }
             foreach (var mc in colliders) UnityEngine.Object.Destroy(mc);
+            // No mattress under the ray (a bare frame, a bunk's under the one above): no one lies there.
+            if (!found) { Debug.Log("Bed shape: no mattress found on " + id + ", left out"); return null; }
             Material linen = null;
             foreach (var r in pieces)
                 foreach (var m in r.sharedMaterials)
@@ -155,7 +157,7 @@ namespace Haunted.Game
             };
             bed.Centre = centre + head * (length / 2 - HeadInsetM - 0.82f);
             bed.Centre.y = top + 0.004f;
-            Debug.Log("Bed shape place " + id + ": top " + (top - floor).ToString("0.00") + " m" + (found ? "" : " (not found: the map's height)") + ", head " + head + ", linen " + (linen != null ? linen.name : "-") + ", " + pieces.Count + " pieces");
+            Debug.Log("Bed shape place " + id + ": top " + (top - floor).ToString("0.00") + " m" + ", head " + head + ", linen " + (linen != null ? linen.name : "-") + ", " + pieces.Count + " pieces");
             return bed;
         }
 

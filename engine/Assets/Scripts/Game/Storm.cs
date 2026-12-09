@@ -47,6 +47,9 @@ namespace Haunted.Game
         float gain, cut = 22000;
         bool drawn = true;
 
+        /// <summary>Test aid (-flashHold 0.8): the flash held at this all night, to look at what it lights.</summary>
+        public float Hold = -1;
+
         /// <summary>The flash now, 0 to 1 (for the test's pictures).</summary>
         public float Flash { get; private set; }
 
@@ -158,7 +161,7 @@ namespace Haunted.Game
             }
             float light = 0;
             if (fired >= 0) light = (float)logic.Flash(logic.Strikes[fired], clock - logic.Strikes[fired].At, Options.Photosensitive);
-            SetFlash(light);
+            SetFlash(Hold >= 0 ? Hold : light);
             if (heard < fired)
             {
                 var s = logic.Strikes[heard + 1];
@@ -404,6 +407,11 @@ namespace Haunted.Game
                 if (changed) { r.sharedMaterials = shared; n++; }
             }
             Debug.Log("Storm: " + n + " pieces wet, " + made.Count + " wet materials");
+            for (int i = 0; i < renderers.Count; i += Math.Max(1, renderers.Count / 6))
+            {
+                var r = renderers[i];
+                if (r != null) Debug.Log("Storm piece " + r.name + ": shader " + r.sharedMaterial?.shader?.name + ", lightmap " + r.lightmapIndex + ", layers " + r.renderingLayerMask);
+            }
         }
 
         // ---------- Windows ----------

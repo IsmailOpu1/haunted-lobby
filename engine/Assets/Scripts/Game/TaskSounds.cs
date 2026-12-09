@@ -125,7 +125,7 @@ namespace Haunted.Game
         /// </summary>
         static float Scare(string kind)
         {
-            return kind == "sting" || kind == "mirrorSting" || kind == "slam" ? Options.ScareVolume / 100f : 1;
+            return kind == "sting" || kind == "mirrorSting" || kind == "pictureSting" || kind == "slam" ? Options.ScareVolume / 100f : 1;
         }
 
         /// <summary>
@@ -472,6 +472,17 @@ namespace Haunted.Game
                     Noise(b, Filter.LowPass, Exp(420, 120, 0, 0.2), 1, Tone(0.9, 0.22, 0), 0, 0.24);
                     Osc(b, Wave.Sine, Exp(96, 60, 0, 0.3), Tone(0.5, 0.35, 0), 0, 0.4);
                     Osc(b, Wave.Sine, Fixed(1870), Tone(0.03, 0.6, 0.01), 0.01, 0.65);
+                    return b;
+                }
+                case "pictureSting":
+                {
+                    // A portrait's face leaping out (tasks-v2 step 6): canvas torn, a rush of breath and a shriek of
+                    // close, grinding tones falling away; a thump under it. Nothing of the hunt's or the mirror's.
+                    var b = New(1.4);
+                    Noise(b, Filter.BandPass, Exp(700, 4200, 0, 0.12), 1.4, Tone(1.0, 0.25, 0.002), 0, 0.3);
+                    Noise(b, Filter.HighPass, Exp(2500, 900, 0.03, 0.9), 0.8, Tone(0.45, 0.9, 0.03), 0.02, 1.0);
+                    Osc(b, Wave.Sine, Exp(90, 40, 0, 0.5), Tone(0.9, 0.5, 0), 0, 0.6);
+                    foreach (var f in new double[] { 880, 932, 1397, 1480 }) Osc(b, Wave.Saw, Exp(f, f * 0.7, 0.02, 1.2), Tone(0.05, 1.0, 0.01), 0.02, 1.3);
                     return b;
                 }
                 case "mirrorSting":

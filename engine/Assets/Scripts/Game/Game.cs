@@ -59,7 +59,10 @@ namespace Haunted.Game
         Storm storm;
         string stormFor;
         bool stormTest;
+        float flashHold = -1;
         BedScare beds;
+        PictureScare pictures;
+        ShadowScare shadow;
         /// <summary>Test aid (-scareNow storm,bed,picture,shadow): those frights come at once in a try-it run.</summary>
         string[] scareNow = new string[0];
         Doors doors;
@@ -318,7 +321,10 @@ namespace Haunted.Game
             scares = new Scares(Json.Obj(config, "scares"));
             ReadCommandLine();
             storm = new Storm(config, map, world, dressed, stormTest || Array.IndexOf(scareNow, "storm") >= 0);
+            if (flashHold >= 0) storm.Hold = flashHold;
             beds = new BedScare(Json.Obj(config, "scares"), Resources.Load<TextAsset>("Data/map").text, world, dressed) { Always = Array.IndexOf(scareNow, "bed") >= 0 };
+            shadow = new ShadowScare(config, map, world) { Always = Array.IndexOf(scareNow, "shadow") >= 0 };
+            pictures = new PictureScare(Json.Obj(config, "scares"), map, world, dressed) { Always = Array.IndexOf(scareNow, "picture") >= 0 || Array.IndexOf(scareNow, "lunge") >= 0, Lunge = Array.IndexOf(scareNow, "lunge") >= 0 ? true : Array.IndexOf(scareNow, "picture") >= 0 ? false : (bool?)null };
         }
 
         // game.ts DARK_AMBIENT and BLACKOUT_AMBIENT: the dressed hotel's faint fill, and in a blackout.
@@ -412,6 +418,7 @@ namespace Haunted.Game
             Options.TestScares = arg("-scares");
             // A try-it run of the storm: a strike every few seconds from the night's start.
             stormTest = Array.IndexOf(args, "-stormTest") >= 0;
+            if (arg("-flashHold") != null) flashHold = float.Parse(arg("-flashHold"), CultureInfo.InvariantCulture);
             if (arg("-scareNow") != null) scareNow = arg("-scareNow").Split(',');
             serverUrl = arg("-server") ?? Release.Server;
             playerName = arg("-name") ?? playerName;
@@ -2643,6 +2650,8 @@ namespace Haunted.Game
             Func<double, double, bool> clear = (x, z) => hotel.Collision.LineOfSight(me.State.X, me.State.Z, x, z, eye);
             Func<bool> take = () => tryTask != null ? Scares.On : scares.Take(now);
             beds.Update(now, dt, me.Camera, clear, mayScare && room.State.stage == "night", take);
+            pictures.Update(now, me.Camera, me.State.X, me.State.Z, clear, mayScare && room.State.stage == "night", take);
+            shadow.Update(now, dt, me.Camera, me.State.X, me.State.Z, clear, beamNow, mayScare && room.State.stage == "night", take);
             // The rain and the storm (Storm): the night's strikes are worked out once its room and length are known.
             bool stormNight = room.State.stage == "night";
             if (!stormNight) stormFor = null;
