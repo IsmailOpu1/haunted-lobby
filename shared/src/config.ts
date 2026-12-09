@@ -460,7 +460,7 @@ export const config = {
     // away on your floor, in plain line of sight but not in view. It goes when your torch is on it,
     // when you come within goneM, when you look away once you have seen it, or after seenSec in view
     // (it melts into the dark); never seen for unseenSec, it goes too.
-    shadow: { checkSec: 30, chance: 0.25, minM: 9, maxM: 22, goneM: 7, seenSec: 5, unseenSec: 45 },
+    shadow: { checkSec: 30, chance: 0.25, minM: 9, maxM: 16, goneM: 7, seenSec: 5, unseenSec: 45 },
   },
   // Possessed draw weight is 1 / (1 + timesPossessedThisSession) (GDD Section 19).
   rotation: { baseWeight: 1 },
