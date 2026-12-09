@@ -319,6 +319,15 @@ A setting for fewer or none. The real ghost stays the thing to fear.
 always played, but at about a fifth of what is heard across a room; the code was right, the loudness
 was not. "Fewer" and "none" are in the options under "Small scares". Rows 1, 2, 3 and 6 are step 6. Try it: `E:/HauntedLobby/try/Meet the doll.cmd` and `Hear a friend.cmd`.
 
+**Rows 1, 2, 3 and 6 built 2026-12-09 (step 6).** Numbers in config (`storm`, `scares.bed`, `scares.pictures`,
+`scares.shadow`); the rules in `engine/Assets/Scripts/Sim/ScareLogic.cs`, checked by `engine/Tools/ScaresCheck.cs`;
+the decisions in GDD 26.18. The storm is the same for everyone (from the room's code and the night clock), so
+nothing is sent; its flash on the baked courtyard is URP patch 11. Made by script: the sheet over the sleeper
+(`build_bed_shape.py`, cloth simulation), the portraits (`build_portraits.py`, from the players' models in period
+clothes, painted over), the watcher (`build_watcher.py`); every sound is synthesised. Try it in `E:/HauntedLobby/try`:
+`See the storm.cmd`, `Meet the breathing bed.cmd`, `Meet the watching portrait.cmd`, `Meet the face in the
+portrait.cmd`, `Meet the shadow.cmd` (each forces its fright to come at once).
+
 ## 7. Practice, and only approved tasks in real nights
 
 - **Practice Tasks** in the menu: choose one task, alone, ghost on or off. A card at the end asks fun
@@ -342,7 +351,7 @@ Each step ends with tests passing, a commit, and a build for the owner to play.
 | **3** | **One task to full quality: T3, the letter with the lighter** | **the owner rates it 4 or 5 before any other task is built.** Rated 4, 2026-12-01 |
 | **4** | Creaks, friends' steps, the doll (small, quick wins) | the owner plays it. **Done 2026-12-01: the owner on the doll and the friend's steps: "Yes, both good"** |
 | **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated. T10 rated "4 or better", 2026-12-01; T4 rated "4 or better", 2026-12-04; T1 passed ("clock is good"), 2026-12-04; T2 rated 3, 2026-12-05; fixed the same day from the owner's notes (the plug stays in the hand, yours and a friend's; slower), rechecked with the next batch. **From here in batches (section 10): T5, T13, T14 together.** Batch 1 built 2026-12-05 (the roses watered from the pump, the trunk nailed shut, the furnace fed with two scuttles and the valve turned; each alone and seen by a friend, robot runs and key frames checked, check-sim and vitest green; in `E:/HauntedLobby/try`). Owner, 2026-12-06: T13 trunk "good"; T5 could not be finished (the pour was too fiddly), so it now pours with the right mouse button; T14 now needs one scuttle or two at random. Owner, 2026-12-09: batch 1 passed ("we can pass them"), no numbers; T2's recheck taken as passed with it. **Step 5 done** |
-| **6** | Rain and storm; then pictures, bed, shadow | the owner plays each; smooth on Low |
+| **6** | Rain and storm; then pictures, bed, shadow | the owner plays each; smooth on Low. **Built 2026-12-09** (section 6); awaiting the owner's rating of the four together |
 | **7** | The new, one at a time: E1, E4, N7, W6, N3, W2, W5, W7 | each rated |
 | **8** | Full nights with bots, then friends: times, balance; old tasks removed | a whole night with only approved tasks |
 | **9** | Merge to main and release together | the owner says so |

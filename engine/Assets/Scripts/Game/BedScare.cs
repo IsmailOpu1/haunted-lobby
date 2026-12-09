@@ -30,7 +30,7 @@ namespace Haunted.Game
 
         readonly object c;
         readonly List<Bed> beds = new List<Bed>();
-        readonly System.Random dice = new System.Random();
+        readonly Loaded dice = new Loaded();
         readonly Transform shape;
         readonly MeshFilter lying, sitting;
         readonly Mesh breathing;
@@ -41,7 +41,15 @@ namespace Haunted.Game
         Bed active;
 
         /// <summary>A try-it run: the next bed you come to always has it, and it always sits up.</summary>
-        public bool Always;
+        public bool Always { get { return dice.Low; } set { dice.Low = value; } }
+
+        /// <summary>The beds' dice; in a try-it run every roll comes out low (it comes, and it sits up).</summary>
+        class Loaded : System.Random
+        {
+            public bool Low;
+            protected override double Sample() { return Low ? 0 : base.Sample(); }
+            public override double NextDouble() { return Sample(); }
+        }
 
         public BedScare(object scares, string mapJson, WorldData world, DressedRooms dressed)
         {

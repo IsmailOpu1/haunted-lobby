@@ -177,7 +177,9 @@ namespace Haunted.Game
         {
             Flash = light;
             Shader.SetGlobalFloat(FlashId, light);
-            flash.enabled = light > 0.002f && drawn;
+            // The light itself is only for what isn't baked (the bulbs' glass, the rain lights itself), and it costs a
+            // second pass over the open rooms while it shines: on High only. The baked rooms take the flash on Low too.
+            flash.enabled = light > 0.002f && drawn && HauntedQuality.Current == HauntedQuality.Level.High;
             flash.intensity = light * FlashLux;
         }
 
