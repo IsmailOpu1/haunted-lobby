@@ -3686,6 +3686,15 @@
     },
     {
       "kind": "furniture",
+      "id": "guest1-safe",
+      "x": 85.6,
+      "z": 11.2,
+      "sizeX": 0.46,
+      "sizeZ": 0.4,
+      "heightM": 0.52
+    },
+    {
+      "kind": "furniture",
       "id": "guest2-bed",
       "x": 83.55,
       "z": -3.875,

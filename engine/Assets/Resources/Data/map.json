@@ -4835,6 +4835,17 @@
       "heightM": 0.6
     },
     {
+      "id": "guest1-safe",
+      "kind": "counter",
+      "room": "Guest Room 1",
+      "x": 85.6,
+      "z": 11.2,
+      "sizeX": 0.46,
+      "sizeZ": 0.4,
+      "heightM": 0.52,
+      "of": "task-safe"
+    },
+    {
       "id": "guest2-bed",
       "kind": "bed",
       "room": "Guest Room 2",
