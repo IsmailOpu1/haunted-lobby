@@ -849,7 +849,7 @@
       "checkSec": 30,
       "chance": 0.25,
       "minM": 9,
-      "maxM": 22,
+      "maxM": 16,
       "goneM": 7,
       "seenSec": 5,
       "unseenSec": 45
