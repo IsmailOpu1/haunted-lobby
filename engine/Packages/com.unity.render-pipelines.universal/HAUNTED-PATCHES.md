@@ -39,3 +39,6 @@ package here the same way and make these changes again.
    - three (0.186) takes off the direct diffuse what the shine reflects: `(1 - F)`, Schlick from the dielectric 0.04 to 1 at the half vector. With the torch beside the eye that is 4%, which before bloom made torch-lit surfaces 2 to 4% brighter in Unity and the glow round a close spot wider.
    - `ShaderLibrary/BRDF.hlsl` `HauntedDirectDiffuse`, used by `DirectBRDF` and `Lighting.hlsl` `LightingPhysicallyBased` when shine is on. Without shine (three's Lambert: GreyBox, Glow) the diffuse is whole, as three's Lambert.
    - three's like term on indirect light (the lightmaps) is left out: with the torch off the rooms already match.
+11. **Lightning on the open rooms** (tasks-v2 step 6, `Game/Storm.cs`).
+   - A realtime light can't add to what the lightmaps hold the way a sky's flash does, and a directional light with shadows doubled the draws.
+   - `ShaderLibrary/GlobalIllumination.hlsl` `SampleLightmap` adds `_HauntedFlashSky * _HauntedFlash` (more on what faces up) to lightmapped surfaces on rendering layer 5, the open rooms' (`Storm.Wet`). Storm sets both globals; `_HauntedFlash` is 0 between strikes.

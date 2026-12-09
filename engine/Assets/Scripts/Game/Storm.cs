@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Haunted.Sim;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace Haunted.Game
 {
@@ -18,11 +19,13 @@ namespace Haunted.Game
     {
         /// <summary>The rendering layer the lightning lights: the open rooms' builds only.</summary>
         const uint OutdoorLayer = 1u << 5;
-        static readonly int FlashId = Shader.PropertyToID("_HauntedFlash");
+        static readonly int FlashId = Shader.PropertyToID("_HauntedFlash"), FlashSkyId = Shader.PropertyToID("_HauntedFlashSky");
         // Looks only (not game numbers): the rain's drops and the lightning's light.
         const float RainTopOverM = 2, RainFallMps = 11, RainSlantMps = 0.7f;
         const int RainHigh = 7500, RainLow = 3000, SplashHigh = 700, SplashLow = 260, RingsHigh = 320;
-        const float FlashLux = 2.2f;
+        /// <summary>The flash: the light from the sky on the baked open rooms (URP patch 11), and on what isn't baked there.</summary>
+        const float FlashSkyLux = 0.9f, FlashLux = 1.2f;
+        static readonly Color FlashColour = new Color(0.72f, 0.8f, 1f);
         /// <summary>How far from the open air the rain and splashes are still drawn (on the same floor or the one above).</summary>
         const float RainDrawnM = 40;
         /// <summary>The upper floor's windows on the courtyard: the facade's (tools/art/blender/build_room.py facade_windows).</summary>
@@ -82,8 +85,11 @@ namespace Haunted.Game
             flash = new GameObject("Lightning").AddComponent<Light>();
             flash.transform.SetParent(root, false);
             flash.type = LightType.Directional;
-            flash.color = new Color(0.78f, 0.84f, 1f);
-            flash.renderingLayerMask = (int)OutdoorLayer;
+            flash.color = FlashColour;
+            flash.shadows = LightShadows.None;
+            // URP takes a light's layers from its own data (as the torch's): the open rooms' only.
+            flash.gameObject.AddComponent<UniversalAdditionalLightData>().renderingLayers = OutdoorLayer;
+            Shader.SetGlobalVector(FlashSkyId, (Vector4)(FlashColour.linear * FlashSkyLux));
             flash.enabled = false;
 
             if (dressed != null)
@@ -99,6 +105,7 @@ namespace Haunted.Game
             rainSound.Play();
             thunderSound = Source(root, "Thunder", false, out thunderCut);
             for (int i = 0; i < thunder.Length; i++) thunder[i] = StormSounds.Thunder(i, 11 + i);
+            thunderSound.clip = thunder[0];
             HauntedQuality.Changed += _ => SetUpRain();
             Debug.Log("Storm: " + open.Count + " open rooms, " + openings.Count + " openings to them");
         }
@@ -169,7 +176,6 @@ namespace Haunted.Game
             Shader.SetGlobalFloat(FlashId, light);
             flash.enabled = light > 0.002f && drawn;
             flash.intensity = light * FlashLux;
-            flash.shadows = HauntedQuality.Current == HauntedQuality.Level.High ? LightShadows.Soft : LightShadows.None;
         }
 
         bool Outdoors(Vector3 at)

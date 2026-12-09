@@ -59,6 +59,9 @@ namespace Haunted.Game
         Storm storm;
         string stormFor;
         bool stormTest;
+        BedScare beds;
+        /// <summary>Test aid (-scareNow storm,bed,picture,shadow): those frights come at once in a try-it run.</summary>
+        string[] scareNow = new string[0];
         Doors doors;
         Haunting haunting;
         HouseSounds house;
@@ -314,7 +317,8 @@ namespace Haunted.Game
             house = new HouseSounds(config, Time.realtimeSinceStartupAsDouble);
             scares = new Scares(Json.Obj(config, "scares"));
             ReadCommandLine();
-            storm = new Storm(config, map, world, dressed, stormTest);
+            storm = new Storm(config, map, world, dressed, stormTest || Array.IndexOf(scareNow, "storm") >= 0);
+            beds = new BedScare(Json.Obj(config, "scares"), Resources.Load<TextAsset>("Data/map").text, world, dressed) { Always = Array.IndexOf(scareNow, "bed") >= 0 };
         }
 
         // game.ts DARK_AMBIENT and BLACKOUT_AMBIENT: the dressed hotel's faint fill, and in a blackout.
@@ -408,6 +412,7 @@ namespace Haunted.Game
             Options.TestScares = arg("-scares");
             // A try-it run of the storm: a strike every few seconds from the night's start.
             stormTest = Array.IndexOf(args, "-stormTest") >= 0;
+            if (arg("-scareNow") != null) scareNow = arg("-scareNow").Split(',');
             serverUrl = arg("-server") ?? Release.Server;
             playerName = arg("-name") ?? playerName;
             codeFile = arg("-codeFile");
@@ -2630,8 +2635,14 @@ namespace Haunted.Game
             others.ForEachWalker((id, feet, crouching, health, hidden) => house.TheirSteps(id, dt, feet, crouching, health, hidden));
             house.KeepOnly(others.Ids);
             if (doll == null) doll = (stations.Hands("task-cradle") as CradleModel)?.Doll;
+            bool mayScare = mine != null && string.IsNullOrEmpty(room.State.meeting) && !haunting.Warned(now) && !haunting.Hunting;
             if (doll != null)
-                doll.Update(now, me.Camera, mine != null && string.IsNullOrEmpty(room.State.meeting) && !haunting.Warned(now) && !haunting.Hunting, openStation == "task-cradle", house, scares);
+                doll.Update(now, me.Camera, mayScare, openStation == "task-cradle", house, scares);
+            // The small frights of step 6: each asks the same gap between frights (scares.Take) as the doll and the mirror.
+            double eye = Json.Num(Json.Obj(config, "movement"), "eyeHeightM");
+            Func<double, double, bool> clear = (x, z) => hotel.Collision.LineOfSight(me.State.X, me.State.Z, x, z, eye);
+            Func<bool> take = () => tryTask != null ? Scares.On : scares.Take(now);
+            beds.Update(now, dt, me.Camera, clear, mayScare && room.State.stage == "night", take);
             // The rain and the storm (Storm): the night's strikes are worked out once its room and length are known.
             bool stormNight = room.State.stage == "night";
             if (!stormNight) stormFor = null;

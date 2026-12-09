@@ -176,6 +176,9 @@ half _HauntedLamps;
 // sets them). three adds it to lightmapped surfaces as well; URP gives those no ambient.
 float4 _HauntedFillSky;
 float4 _HauntedFillGround;
+// Haunted Lobby: the storm's lightning (Storm.cs): 0 to 1 now, and its sky light (colour times strength, linear).
+half _HauntedFlash;
+float4 _HauntedFlashSky;
 
 // Sample baked and/or realtime lightmap. Non-Direction and Directional if available.
 half3 SampleLightmap(float2 staticLightmapUV, float2 dynamicLightmapUV, half3 normalWS)
@@ -199,6 +202,9 @@ half3 SampleLightmap(float2 staticLightmapUV, float2 dynamicLightmapUV, half3 no
     diffuseLighting *= _HauntedLamps;
     // three's getHemisphereLightIrradiance: ground to sky by how far the surface faces up.
     diffuseLighting += lerp(_HauntedFillGround.rgb, _HauntedFillSky.rgb, 0.5 * float(normalWS.y) + 0.5);
+    // The lightning's sky light on the open rooms' baked surfaces (rendering layer 5), most on what faces up.
+    if ((GetMeshRenderingLayer() & (1u << 5)) != 0)
+        diffuseLighting += _HauntedFlashSky.rgb * (_HauntedFlash * (0.3 + 0.7 * saturate(0.5 * float(normalWS.y) + 0.5)));
 #endif
 
 #if defined(DYNAMICLIGHTMAP_ON) && defined(DIRLIGHTMAP_COMBINED)
