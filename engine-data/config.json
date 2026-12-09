@@ -142,6 +142,9 @@
       "name": "Coal scuttle",
       "hand": true,
       "heavy": true
+    },
+    "fuse": {
+      "name": "Fuse"
     }
   },
   "tasks": {
@@ -286,6 +289,60 @@
         "safeMax": 0.7,
         "holdSec": 4,
         "dangerAt": 0.92,
+        "lookHz": 10
+      },
+      "fusePanel": {
+        "fuses": 4,
+        "stowSec": 1.2,
+        "leverPerPx": 0.005,
+        "leverMaxPerSec": 2.2,
+        "snapSec": 0.18,
+        "pullPerPx": 0.0045,
+        "pullMaxPerSec": 1.1,
+        "arcAt": 0.45,
+        "arcSec": 0.7,
+        "inspectSec": 1.5,
+        "bagSec": 1,
+        "backSec": 1,
+        "takeSec": 1.1,
+        "pushPerPx": 0.0045,
+        "pushMaxPerSec": 1,
+        "onSec": 2,
+        "lookHz": 10
+      },
+      "safe": {
+        "numbers": 40,
+        "wheels": 3,
+        "decoys": 2,
+        "apart": 5,
+        "degPerPx": 0.22,
+        "maxDegPerSec": 160,
+        "reverseDeg": 5,
+        "gateDeg": 4,
+        "handlePerPx": 0.006,
+        "handleMaxPerSec": 1.6,
+        "jamAt": 0.18,
+        "jamSec": 0.6,
+        "doorPerPx": 0.004,
+        "doorMaxPerSec": 0.8,
+        "doorFreeAt": 0.3,
+        "doorSwingPerSec": 0.7,
+        "lookHz": 10
+      },
+      "guest": {
+        "shots": 3,
+        "raiseSec": 1.1,
+        "lowerSec": 0.9,
+        "frameDeg": 7,
+        "nearM": 5.5,
+        "steadyRadPerSec": 0.45,
+        "focusSec": 0.9,
+        "unfocusSec": 0.5,
+        "flashSec": 0.3,
+        "goneSec": 1.6,
+        "lastM": 1.4,
+        "lungeChance": 0.5,
+        "lungeSec": 0.7,
         "lookHz": 10
       },
       "windClock": {

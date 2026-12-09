@@ -171,8 +171,8 @@ export const config = {
       // less ventShare of it times the valve's opening (openDeg is fully open), from startPressure, followed by the needle
       // in needleSec. Held between safeMin and safeMax for holdSec, it is done; past dangerAt the boiler bangs.
       furnace: { scuttles: 2, doorPerPx: 0.005, doorMaxPerSec: 0.8, doorFreeAt: 0.6, doorSwingPerSec: 0.45, blowbackChance: 0.4, takeSec: 1.6, tiltPerPx: 0.005, tiltMaxPerSec: 0.8, rightSec: 0.6, tiltStart: 0.35, coalPerSec: 0.28, chokeAt: 0.24, chokeSec: 0.5, chokeLoss: 0.15, fireSec: 4, setSec: 1.1, wheelDegPerPx: 0.4, wheelMaxDegPerSec: 110, regripDeg: 80, regripSec: 0.45, openDeg: 720, ventShare: 0.9, pressureSec: 3, startPressure: 0.12, startFire: 0.25, needleSec: 0.6, safeMin: 0.52, safeMax: 0.7, holdSec: 4, dangerAt: 0.92, lookHz: 10 },
-      // Restore the power (E1, being tried, GDD 26.18): the lighting panel on the fuse room's north wall, a second panel
-      // beside the Blackout's fuse box. `fuses` porcelain fuses stand in a row; one of them is burnt out (from the night's
+      // Restore the power (E1, being tried, GDD 26.18): the lighting panel on the Service Room's east wall, a second panel
+      // well away from the Blackout's fuse box. `fuses` porcelain fuses stand in a row; one of them is burnt out (from the night's
       // seed). The fuse you fetched is laid in the panel's tray (stowSec) the first time. The main switch's lever is up
       // (live): hold it and move the mouse down to pull it (leverPerPx, at most leverMaxPerSec); let go and it springs to
       // the nearer end in snapSec. Hold a fuse and move the mouse down to draw it out (pullPerPx, at most pullMaxPerSec);

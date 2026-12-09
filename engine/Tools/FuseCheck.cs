@@ -111,12 +111,12 @@ static class FuseCheck
 
             // Coming back to a panel left with the fuse home and the lever up: the lights come up at once.
             var m = new FusePanelLogic((k, p) => { }, fuses, 0, true);
-            for (int i = 0; i < 400 && m.Lever > 0.4; i++) m.Update(dt, "lever", true, 200 * dt);
-            for (int i = 0; i < 100; i++) m.Update(dt, null, false, 0);
-            for (int i = 0; i < 400 && m.Now != FusePanelLogic.Step.Inspect; i++) m.Update(dt, "fuse:0", true, 200 * dt);
-            for (int i = 0; i < 400 && m.Now != FusePanelLogic.Step.Ready; i++) m.Update(dt, null, false, 0);
-            for (int i = 0; i < 400 && m.Now != FusePanelLogic.Step.Fit; i++) m.Update(dt, "clips", true, 0);
-            for (int i = 0; i < 400 && !m.Seated; i++) m.Update(dt, "clips", true, -150 * dt);
+            for (int i = 0; i < (int)(8 / dt) && m.Lever > 0.4; i++) m.Update(dt, "lever", true, 200 * dt);
+            for (int i = 0; i < (int)(1 / dt); i++) m.Update(dt, null, false, 0);
+            for (int i = 0; i < (int)(8 / dt) && m.Now != FusePanelLogic.Step.Inspect; i++) m.Update(dt, "fuse:0", true, 200 * dt);
+            for (int i = 0; i < (int)(8 / dt) && m.Now != FusePanelLogic.Step.Ready; i++) m.Update(dt, null, false, 0);
+            for (int i = 0; i < (int)(8 / dt) && m.Now != FusePanelLogic.Step.Fit; i++) m.Update(dt, "clips", true, 0);
+            for (int i = 0; i < (int)(8 / dt) && !m.Seated; i++) m.Update(dt, "clips", true, -150 * dt);
             m.Left();
             m.Lever = 1;
             m.Begin();

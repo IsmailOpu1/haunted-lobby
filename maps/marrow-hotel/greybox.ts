@@ -536,9 +536,10 @@ export const marrowHotelGreybox = buildMap({
         task("task-candelabra", "Light the candelabra", "Restaurant", "candelabra", 16, 12, true),
         task("task-stove", "Turn off the stove", "Kitchen", "stove", 22.55, -1),
         {
-          // E1 (GDD 26.18): the lighting panel on the fuse room's north wall, beside the battery rack: a second panel,
-          // not the Blackout's fuse box on the west wall.
-          ...task("task-fuses", "Restore the power", "Service Room", "fuses", 16.1, -21.55),
+          // E1 (GDD 26.18): the lighting panel on the Service Room's east wall by the sink, a second panel 11 m from
+          // the Blackout's fuse box. Not in the fuse room itself: no wall there is 3.5 m from its door, the wardrobe
+          // and the Blackout's box at once, so E would have two meanings.
+          ...task("task-fuses", "Restore the power", "Service Room", "fuses", 22.55, -18.6),
           trial: {
             only: true,
             errand: {
@@ -799,8 +800,9 @@ piece("bridal-classic-nightstand-1", "table", "Bridal Suite", -7.75, 18.18, 0.56
           },
         },
         {
-          // E4 (GDD 26.18): a wall safe set low in Guest Room 1's north wall, between the tall chest and the door.
-          ...task("task-safe", "Open the safe", "Guest Room 1", "safe", -12.5, 5.05),
+          // E4 (GDD 26.18): a wall safe set low in Guest Room 1's south wall, beside the bed's left nightstand (by the
+          // north wall it would share E with the corridor door).
+          ...task("task-safe", "Open the safe", "Guest Room 1", "safe", -14.4, 11.05),
           trial: {
             only: true,
             // Cards with its code, one in each of three of these rooms, the rooms and places new each night.
@@ -816,9 +818,9 @@ piece("bridal-classic-nightstand-1", "table", "Bridal Suite", -7.75, 18.18, 0.56
           },
         },
         {
-          // N7 (GDD 26.18): Guest Room 3; you stand in the middle of the room with your camera. Where the guest may stand:
+          // N7 (GDD 26.18): Guest Room 3; you stand in the middle of the room with your camera, 3.9 m from the door. Where the guest may stand:
           // by the window, at the bed's foot, in the bathroom door, by the wardrobe, by the desk, by the corridor door.
-          ...task("task-guest", "The guest who isn't there", "Guest Room 3", "guest", -14.2, -10.3),
+          ...task("task-guest", "The guest who isn't there", "Guest Room 3", "guest", -15.4, -10.2),
           trial: {
             only: true,
             spots: [

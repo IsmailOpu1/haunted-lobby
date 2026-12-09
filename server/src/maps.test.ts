@@ -249,13 +249,15 @@ describe.each([marrowHotelGreybox].map((m) => [m.name, m] as const))("%s follows
   });
 
   it("has 14 tasks, about 12 relic spots, 8 salt jar spots, a bell and a fuse box", () => {
-    expect(map.tasks).toHaveLength(14);
+    // Stations only ever tried (trial.only, GDD 26.18) are never dealt, so they are not among the night's tasks.
+    const dealt = map.tasks.filter((t) => !t.trial?.only);
+    expect(dealt).toHaveLength(14);
     expect(map.relicSpots.length).toBeGreaterThanOrEqual(10);
     expect(map.relicSpots.length).toBeLessThanOrEqual(14);
     expect(map.saltJars).toHaveLength(8);
     expect(map.bell && roomAt(map, map.bell.x, map.bell.z)?.name).toBe("Main Hall");
     expect(map.fuseBox && roomAt(map, map.fuseBox.x, map.fuseBox.z)).toBeDefined();
-    expect(new Set(map.tasks.map((t) => t.room)).size, "one task per room").toBe(14);
+    expect(new Set(dealt.map((t) => t.room)).size, "one task per room").toBe(14);
   });
 
   it("keeps tasks, relic spots and the sleeping ghost out of the basement", () => {

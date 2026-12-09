@@ -28,14 +28,15 @@ static class SafeCheck
         int n = SafeLogic.Numbers, wheels = (int)N("wheels");
         double step = SafeLogic.StepDeg;
         Expect(N("reverseDeg") < step && N("gateDeg") < step / 2, "a turn back of one number ends a turn, and each number has its own gate");
-        SafeLogic.Make("ABCD", "task-safe", out var code, out var gates);
-        SafeLogic.Make("ABCD", "task-safe", out var code2, out var gates2);
+        int[] code, code2, nc; int[][] gates, gates2, ng;
+        SafeLogic.Make("ABCD", "task-safe", out code, out gates);
+        SafeLogic.Make("ABCD", "task-safe", out code2, out gates2);
         Expect(code.SequenceEqual(code2) && gates.Zip(gates2, (a, b) => a.SequenceEqual(b)).All(x => x), "the code is the same on every screen");
         Expect(code.Length == wheels && code.All(c => c >= 0 && c < n), "a number for each wheel");
         var codes = new HashSet<string>();
         for (int i = 0; i < 100; i++)
         {
-            SafeLogic.Make("R" + i, "task-safe", out var c, out var g);
+            SafeLogic.Make("R" + i, "task-safe", out nc, out ng); var c = nc; var g = ng;
             codes.Add(string.Join(",", c));
             Func<int, int, int> gap = (a, b) => Math.Min(((a - b) % n + n) % n, ((b - a) % n + n) % n);
             bool apart = c.All(a => gap(a, 0) >= N("apart")) && c.All(a => c.All(b => a == b || gap(a, b) >= N("apart")));

@@ -321,9 +321,25 @@ await initPhysics();
 const physics = new PhysicsWorld(map);
 const body = physics.addBody();
 const walks: { start: Point; moves: { d: Point; to: Point }[] }[] = [];
+// A walk starts where a body can stand: a start inside a wall would measure how each side pushes a
+// body out of a wall (which the server never lets happen), not how they collide. A station on a
+// wall has its free side tried first south, then north, west and east.
+const standable = (p: Point) =>
+  solids.every(
+    (s) =>
+      Math.max(Math.abs(p.x - s.x) - s.sizeX / 2, 0) ** 2 + Math.max(Math.abs(p.z - s.z) - s.sizeZ / 2, 0) ** 2 >=
+      config.body.radiusM ** 2,
+  );
+const besideStation = (t: Point) =>
+  [
+    { x: t.x, z: t.z - 1 },
+    { x: t.x, z: t.z + 1 },
+    { x: t.x - 1, z: t.z },
+    { x: t.x + 1, z: t.z },
+  ].find(standable) ?? { x: t.x, z: t.z - 1 };
 const starts = [
   ...map.spawns,
-  ...map.tasks.map((t) => ({ x: t.x, z: t.z - 1 })),
+  ...map.tasks.map(besideStation),
   ...map.hidingSpots.slice(0, 20).map((h) => h.exit),
 ];
 for (const start of starts) {
