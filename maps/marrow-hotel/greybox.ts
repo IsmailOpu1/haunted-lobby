@@ -664,6 +664,8 @@ export const marrowHotelGreybox = buildMap({
       furniture: [
         against("bridal-bed", "bed", "Bridal Suite", -6.5, 18.5, "n", 1.95, 2.3, 0.6),
         against("guest1-bed", "bed", "Guest Room 1", -12.5, 11.5, "n", 1.5, 2.05, 0.6),
+        // E4's small iron safe standing against the south wall by the bed's left nightstand (its station draws it).
+        { ...against("guest1-safe", "counter", "Guest Room 1", -14.4, 11.5, "n", 0.46, 0.4, 0.52), of: "task-safe" },
         against("guest2-bed", "bed", "Guest Room 2", -16.45, -5, "s", 0.95, 2.05, 0.6),
         against("guest3-bed", "bed", "Guest Room 3", -16.5, -14, "s", 1.45, 2.05, 0.6),
         against("guest4-bed", "bed", "Guest Room 4", 12, 11.5, "n", 1.65, 2.2, 0.6),
@@ -800,8 +802,8 @@ piece("bridal-classic-nightstand-1", "table", "Bridal Suite", -7.75, 18.18, 0.56
           },
         },
         {
-          // E4 (GDD 26.18): a wall safe set low in Guest Room 1's south wall, beside the bed's left nightstand (by the
-          // north wall it would share E with the corridor door).
+          // E4 (GDD 26.18): a small iron safe standing against Guest Room 1's south wall, beside the bed's left nightstand
+          // (by the north wall it would share E with the corridor door); you kneel at it.
           ...task("task-safe", "Open the safe", "Guest Room 1", "safe", -14.4, 11.05),
           trial: {
             only: true,

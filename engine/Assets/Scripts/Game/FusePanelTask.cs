@@ -18,7 +18,7 @@ namespace Haunted.Game
     {
         /// <summary>Where your eyes are as you work (the station's axes, three's): a little right of the panel's middle, this
         /// far out from its face.</summary>
-        const float EyeRightM = 0.05f, EyeOutM = 0.62f, EyeFollowPerSec = 2.5f;
+        const float EyeRightM = 0.05f, EyeOutM = 0.88f;
         /// <summary>From your eyes (right, up, forward as you face the panel): the bag at your hip, where the hand rests, and
         /// where a fuse is held to be looked at.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.2f, -0.72f, 0.12f), RestAt = new Vector3(-0.12f, -0.42f, 0.32f), LookAt = new Vector3(-0.04f, -0.1f, 0.3f);
@@ -206,7 +206,7 @@ namespace Haunted.Game
             {
                 case FusePanelLogic.Step.Inspect: case FusePanelLogic.Step.ToBag: case FusePanelLogic.Step.Back: events.Face(Vector3.Lerp(board.Row, FromEye(LookAt), 0.7f)); return;
                 case FusePanelLogic.Step.Stow: case FusePanelLogic.Step.Take: events.Face(Vector3.Lerp(board.Tray, board.Row, 0.4f)); return;
-                default: events.Face(Vector3.Lerp(board.Middle, board.Row, 0.35f)); return;
+                default: events.Face(Vector3.Lerp(board.Middle, board.Row, 0.2f)); return;
             }
         }
 

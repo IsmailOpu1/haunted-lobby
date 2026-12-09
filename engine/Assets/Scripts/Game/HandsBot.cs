@@ -898,7 +898,7 @@ namespace Haunted.Game
             Func<string, GameObject> part = name => t.Parts.FirstOrDefault(p => p != null && p.activeInHierarchy && p.GetComponent<HandPart>().Name == name);
             double wobble = 0;
             Debug.Log("Hands test: the power panel at " + l.Now + ", burnt fuse " + (l.Blown + 1) + " from the left");
-            while (l.Now == FusePanelLogic.Step.Stow) { look(); yield return null; }
+            stuck = 0; while (Going("1", l) && l.Now == FusePanelLogic.Step.Stow) { look(); yield return null; }
             yield return Wait(0.6);
 
             // Takes hold of a part (aimed at, the button down); false if the hand did not take it.
@@ -911,15 +911,15 @@ namespace Haunted.Game
                 // A fuse drawn with the power still on: it arcs.
                 int whole = (l.Blown + 1) % l.Drawn.Length;
                 yield return take("fuse:" + whole);
-                while (took && l.Arcs == 0 && l.Now == FusePanelLogic.Step.Ready) { vy = 0.6 / FusePanelLogic.N("pullPerPx"); look(); yield return null; }
+                stuck = 0; while (Going("2", l) && took && l.Arcs == 0 && l.Now == FusePanelLogic.Step.Ready) { vy = 0.6 / FusePanelLogic.N("pullPerPx"); look(); yield return null; }
                 vy = 0;
                 Release();
                 shoot("arced");
-                while (l.Arc >= 0) { look(); yield return null; }
+                stuck = 0; while (Going("3", l) && l.Arc >= 0) { look(); yield return null; }
                 yield return Wait(0.8);
                 // The lever pulled half way and let go: it springs back up.
                 yield return take("lever");
-                while (took && l.Lever > 0.6) { vy = 0.5 / FusePanelLogic.N("leverPerPx"); look(); yield return null; }
+                stuck = 0; while (Going("4", l) && took && l.Lever > 0.6) { vy = 0.5 / FusePanelLogic.N("leverPerPx"); look(); yield return null; }
                 vy = 0;
                 Release();
                 shoot("lever-let-go");
@@ -927,7 +927,7 @@ namespace Haunted.Game
             }
             // The lever pulled right down.
             yield return take("lever");
-            while (took && l.Lever > 0) { vy = 0.7 / FusePanelLogic.N("leverPerPx"); look(); yield return null; }
+            stuck = 0; while (Going("5", l) && took && l.Lever > 0) { vy = 0.7 / FusePanelLogic.N("leverPerPx"); look(); yield return null; }
             vy = 0;
             Release();
             yield return Wait(0.5);
@@ -936,10 +936,10 @@ namespace Haunted.Game
             foreach (int k in order)
             {
                 yield return take("fuse:" + k);
-                while (took && l.Now == FusePanelLogic.Step.Ready) { vy = (clumsy ? 0.45 : 0.6) / FusePanelLogic.N("pullPerPx"); vx = clumsy ? Math.Sin(wobble += Dt * 7) * 60 : 0; look(); yield return null; }
+                stuck = 0; while (Going("6", l) && took && l.Now == FusePanelLogic.Step.Ready) { vy = (clumsy ? 0.45 : 0.6) / FusePanelLogic.N("pullPerPx"); vx = clumsy ? Math.Sin(wobble += Dt * 7) * 60 : 0; look(); yield return null; }
                 vx = vy = 0;
                 Release();
-                while (l.Now != FusePanelLogic.Step.Ready) { look(); yield return null; }
+                stuck = 0; while (Going("7", l) && l.Now != FusePanelLogic.Step.Ready) { look(); yield return null; }
                 yield return Wait(0.5);
             }
             if (!l.Gone[l.Blown]) { Debug.Log("Hands test: the burnt fuse was not bagged"); yield break; }
@@ -950,13 +950,13 @@ namespace Haunted.Game
                 fetching = true;
                 Send("taskCancel", null);
                 double w = 0;
-                while (Hands.Active && w < 3) { w += Dt; yield return null; }
+                stuck = 0; while (Going("8", l) && Hands.Active && w < 3) { w += Dt; yield return null; }
                 yield return Wait(1.2);
                 Send("use", new Dictionary<string, object> { { "down", true } });
                 yield return Wait(0.2);
                 Send("use", new Dictionary<string, object> { { "down", false } });
                 w = 0;
-                while (!Hands.Active && w < 3) { w += Dt; yield return null; }
+                stuck = 0; while (Going("9", l) && !Hands.Active && w < 3) { w += Dt; yield return null; }
                 fetching = false;
                 if (!Hands.Active || !(Hands.Task is FusePanelTask)) { Debug.Log("Hands test: the panel did not open again"); yield break; }
                 followTask = Hands.Task;
@@ -968,7 +968,7 @@ namespace Haunted.Game
             }
             // The spare from the tray, held at the empty clips and pushed home.
             yield return take("clips");
-            while (took && (l.Now == FusePanelLogic.Step.Take || l.Now == FusePanelLogic.Step.Fit) && !l.Seated)
+            stuck = 0; while (Going("10", l) && took && (l.Now == FusePanelLogic.Step.Take || l.Now == FusePanelLogic.Step.Fit) && !l.Seated)
             {
                 // Clumsy, the hand waits a moment late and drifts as it pushes.
                 vy = l.Now == FusePanelLogic.Step.Fit ? -(clumsy ? 0.35 : 0.5) / FusePanelLogic.N("pushPerPx") : 0;
@@ -981,11 +981,21 @@ namespace Haunted.Game
             yield return Wait(0.6);
             // The lever put up: the lights come on.
             yield return take("lever");
-            while (took && l.Lever < 1) { vy = -0.7 / FusePanelLogic.N("leverPerPx"); look(); yield return null; }
+            stuck = 0; while (Going("11", l) && took && l.Lever < 1) { vy = -0.7 / FusePanelLogic.N("leverPerPx"); look(); yield return null; }
             vy = 0;
             Release();
-            while (!t.Done) { look(); yield return null; }
+            stuck = 0; while (Going("12", l) && !t.Done) { look(); yield return null; }
             shoot("lit");
+        }
+
+        double stuck;
+        /// <summary>A wait at the power panel that has gone on too long: says where and how the panel is, and gives up.</summary>
+        bool Going(string where, FusePanelLogic l)
+        {
+            stuck += Dt;
+            if (stuck < 12) return true;
+            Debug.Log("Hands test: fuses stuck at wait " + where + ": " + l.Now + " held " + (Me.HandDown ? "down" : "up") + " lever " + l.Lever.ToString("0.00") + " at " + l.At + " arc " + l.Arc.ToString("0.00"));
+            return false;
         }
 
         /// <summary>Aims at a part (its collider's middle) and takes hold; says whether the hand has it.</summary>

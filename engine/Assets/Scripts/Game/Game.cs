@@ -2573,7 +2573,7 @@ namespace Haunted.Game
 
         /// <summary>Where a friend stands at the power panel (the station's axes, three's): a little right of its middle, this far
         /// out from the station's point; their eyes this high.</summary>
-        const float FuseStandRightM = 0.05f, FuseStandOutM = 0.22f, FuseEyeM = 1.55f;
+        const float FuseStandRightM = 0.05f, FuseStandOutM = 0.5f, FuseEyeM = 1.55f;
 
         /// <summary>A friend at the power panel (E1): the lever pulled down and put up, a fuse drawn and turned before their eyes,
         /// the burnt one to their bag, the spare from the tray pushed home, an arc's flash, the pilot lamp coming up; the

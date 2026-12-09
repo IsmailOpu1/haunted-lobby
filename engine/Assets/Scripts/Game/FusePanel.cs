@@ -261,6 +261,9 @@ namespace Haunted.Game
             else if (seated) { spare.localRotation = Quaternion.identity; spare.localPosition = Slot(blown < 0 ? 0 : blown, 0); }
             else if (inTray) { spare.localRotation = TrayTurn; spare.localPosition = TrayAt; }
             if (trayGrab.activeSelf != (inTray && !spareHeld)) trayGrab.SetActive(inTray && !spareHeld);
+            // The empty clips are there to take hold of only once the burnt fuse is out (else they would be over it).
+            bool empty = blown >= 0 && gone != null && gone[blown] && !seated;
+            if (clips.gameObject.activeSelf != empty) clips.gameObject.SetActive(empty);
             float p = Mathf.Clamp01((float)power);
             if (lamp != null) SetGlow(lamp.gameObject, Hex(0xff9a40) * (p * 1.6f));
             lampLight.enabled = p > 0;

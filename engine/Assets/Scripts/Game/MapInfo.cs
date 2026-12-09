@@ -14,7 +14,9 @@ namespace Haunted.Game
     {
         public struct Point { public double X, Z; public Point(double x, double z) { X = x; Z = z; } }
 
-        public class Task { public string Id, Name, Room, Minigame; public Point At; public bool Visible; public Clue Clue; }
+        public class Task { public string Id, Name, Room, Minigame; public Point At; public bool Visible; public Clue Clue; public List<Card> Cards = new List<Card>(); public List<Point> Spots = new List<Point>(); }
+        /// <summary>A place a card of a task's may lie tonight (the safe's code, E4): where, how high, in which room.</summary>
+        public class Card { public Point At; public double HeightM; public string Room; }
         /// <summary>Where a task's clue lies (the clock's guest book): on a stand, or on furniture heightM up.</summary>
         public class Clue { public Point At; public double HeightM; public bool Stand; }
         public class RelicSpot { public string Id, Label, Room, Minigame; public Point At; public List<Place> Places; }
@@ -50,6 +52,13 @@ namespace Haunted.Game
                 {
                     var c = Json.Obj(t, "clue");
                     task.Clue = new Clue { At = Pt(c), HeightM = Json.Num(c, "heightM"), Stand = Has(c, "stand") && (bool)c["stand"] };
+                }
+                // A station in the house only for trying (GDD 26.18): the safe's card places, the guest's spots.
+                if (Has(t, "trial"))
+                {
+                    var trial = Json.Obj(t, "trial");
+                    if (Has(trial, "cards")) foreach (var c in List(trial, "cards")) task.Cards.Add(new Card { At = Pt(c), HeightM = Json.Num(c, "heightM"), Room = Str(c, "room") });
+                    if (Has(trial, "spots")) foreach (var c in List(trial, "spots")) task.Spots.Add(Pt(c));
                 }
                 Tasks.Add(task);
             }
