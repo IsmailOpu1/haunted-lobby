@@ -466,8 +466,10 @@ namespace Haunted.Game
                 if (outward == Vector3.zero) continue;
                 var inside = b.center - outward * (thick + 0.002f);
                 if (!Inside(map, world, inside - outward * 0.3f) || Blocked(all, inside, outward)) { skipped++; continue; }
+                // The room's own dressed wall can stand a little proud of the map's: the window goes on its face.
+                inside += -outward * (Surface(all, inside, -outward) + 0.004f);
                 Window(root, inside, -outward, b.min.y, paint, stone, dressed);
-                if (test) Debug.Log("Storm window inside at " + inside.ToString("0.0") + " (Unity)");
+                if (test) Debug.Log("Storm window inside at " + inside.ToString("0.00") + " (Unity)");
                 made++;
             }
             Debug.Log("Storm: " + made + " windows inside, " + skipped + " left out (something stands there, or no room behind)");
@@ -505,6 +507,27 @@ namespace Haunted.Game
         }
 
         /// <summary>One window inside, its glass on the wall at `at` (its middle), facing `into` the room: frame, bars and stool in the facade's paint.</summary>
+        /// <summary>How far into the room (0 to 15 cm) the dressed wall's face stands in front of a point on the map's
+        /// wall: a ray from the room onto every drawn piece about it (each given a mesh to hit for the moment).</summary>
+        static float Surface(MeshRenderer[] all, Vector3 at, Vector3 into)
+        {
+            const float Reach = 0.15f;
+            var near = new Bounds(at, Vector3.one * 0.5f);
+            var ray = new Ray(at + into * Reach, -into);
+            float found = 0;
+            foreach (var r in all)
+            {
+                if (r == null || !r.enabled || !r.bounds.Intersects(near)) continue;
+                var f = r.GetComponent<MeshFilter>();
+                if (f == null || f.sharedMesh == null || !f.sharedMesh.isReadable) continue;
+                var mc = r.gameObject.AddComponent<MeshCollider>();
+                mc.sharedMesh = f.sharedMesh;
+                if (mc.Raycast(ray, out var hit, Reach + 0.01f)) found = Mathf.Max(found, Reach - hit.distance);
+                UnityEngine.Object.DestroyImmediate(mc);
+            }
+            return found;
+        }
+
         void Window(Transform root, Vector3 at, Vector3 into, float sill, Material paint, Material stone, DressedRooms dressed)
         {
             var go = new GameObject("Storm window");
