@@ -23,7 +23,7 @@ namespace Haunted.Game
         /// <summary>A doorway: its middle, width, and which way the closed door spans ("x" or "z").</summary>
         public class Door { public string Id, Axis; public Point At; public double Width; }
         public class Suspect { public string Id, Name, Belonging, Icon; public Dictionary<string, string> Clues = new Dictionary<string, string>(); }
-        public class Room { public string Name; public double MinX, MaxX, MinZ, MaxZ; }
+        public class Room { public string Name; public double MinX, MaxX, MinZ, MaxZ; public bool Outdoor; }
 
         public readonly List<Task> Tasks = new List<Task>();
         public readonly List<RelicSpot> RelicSpots = new List<RelicSpot>();
@@ -77,7 +77,7 @@ namespace Haunted.Game
                 }
             }
             foreach (var r in List(map, "rooms"))
-                Rooms.Add(new Room { Name = Str(r, "name"), MinX = Json.Num(r, "minX"), MaxX = Json.Num(r, "maxX"), MinZ = Json.Num(r, "minZ"), MaxZ = Json.Num(r, "maxZ") });
+                Rooms.Add(new Room { Name = Str(r, "name"), MinX = Json.Num(r, "minX"), MaxX = Json.Num(r, "maxX"), MinZ = Json.Num(r, "minZ"), MaxZ = Json.Num(r, "maxZ"), Outdoor = ((Dictionary<string, object>)r).TryGetValue("outdoor", out var open) && open is bool o && o });
             foreach (var w in List(map, "walls"))
             {
                 var a = (List<object>)w;

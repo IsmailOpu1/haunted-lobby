@@ -56,6 +56,9 @@ namespace Haunted.Game
         Stations stations;
         Scares scares;
         Doll doll;
+        Storm storm;
+        string stormFor;
+        bool stormTest;
         Doors doors;
         Haunting haunting;
         HouseSounds house;
@@ -311,6 +314,7 @@ namespace Haunted.Game
             house = new HouseSounds(config, Time.realtimeSinceStartupAsDouble);
             scares = new Scares(Json.Obj(config, "scares"));
             ReadCommandLine();
+            storm = new Storm(config, map, world, dressed, stormTest);
         }
 
         // game.ts DARK_AMBIENT and BLACKOUT_AMBIENT: the dressed hotel's faint fill, and in a blackout.
@@ -402,6 +406,8 @@ namespace Haunted.Game
                 return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
             };
             Options.TestScares = arg("-scares");
+            // A try-it run of the storm: a strike every few seconds from the night's start.
+            stormTest = Array.IndexOf(args, "-stormTest") >= 0;
             serverUrl = arg("-server") ?? Release.Server;
             playerName = arg("-name") ?? playerName;
             codeFile = arg("-codeFile");
@@ -2626,6 +2632,11 @@ namespace Haunted.Game
             if (doll == null) doll = (stations.Hands("task-cradle") as CradleModel)?.Doll;
             if (doll != null)
                 doll.Update(now, me.Camera, mine != null && string.IsNullOrEmpty(room.State.meeting) && !haunting.Warned(now) && !haunting.Hunting, openStation == "task-cradle", house, scares);
+            // The rain and the storm (Storm): the night's strikes are worked out once its room and length are known.
+            bool stormNight = room.State.stage == "night";
+            if (!stormNight) stormFor = null;
+            else if (stormFor != room.RoomId) { stormFor = room.RoomId; storm.Begin(room.RoomId, room.State.nightLength, room.State.nightTime); }
+            storm.Update(now, dt, room.State.nightTime, stormNight, me.Camera);
             if (soundTest != null && (now > 10 || soundTest.RecordOnly)) soundTest.Frame(now, ears, house);
         }
 

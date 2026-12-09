@@ -26,6 +26,9 @@ namespace Haunted.Game
         /// <summary>Jump-scare loudness, 0 to 100 (the hunt sting and slammed doors, GDD 23).</summary>
         public static int ScareVolume { get { return Int("scareVolume", 100, 0, 100); } set { Save("scareVolume", value); } }
 
+        /// <summary>Rain and thunder loudness, 0 to 100 (tasks-v2 step 6; GDD 26: the old drone gave headaches, so it has its own slider).</summary>
+        public static int RainVolume { get { return Int("rainVolume", 70, 0, 100); } set { Save("rainVolume", value); } }
+
         /// <summary>The small frights only you see (tasks-v2 section 6): "all", "fewer" or "none".</summary>
         public static string Scares
         {

@@ -30,6 +30,13 @@ namespace Haunted.Game
         const float ProbeBoxM = 0.1f;
 
         public readonly HashSet<string> Rooms = new HashSet<string>();
+        readonly Dictionary<string, List<MeshRenderer>> byRoom = new Dictionary<string, List<MeshRenderer>>();
+
+        /// <summary>The drawn pieces of the builds that dress this map room (the storm wets and lights the open ones).</summary>
+        public IReadOnlyList<MeshRenderer> RenderersOf(string room)
+        {
+            return byRoom.TryGetValue(room, out var list) ? list : (IReadOnlyList<MeshRenderer>)new MeshRenderer[0];
+        }
         public readonly HashSet<string> Drawn = new HashSet<string>();
         public readonly GameObject Root;
         readonly List<ReflectionProbe> probes = new List<ReflectionProbe>();
@@ -156,7 +163,12 @@ namespace Haunted.Game
                     r.probeAnchor = Nearest(mine, r.bounds.center).transform;
                     lit.Add(r);
                 }
-                foreach (var name in room.rooms ?? new string[0]) Rooms.Add(name);
+                foreach (var name in room.rooms ?? new string[0])
+                {
+                    Rooms.Add(name);
+                    if (!byRoom.TryGetValue(name, out var list)) byRoom[name] = list = new List<MeshRenderer>();
+                    list.AddRange(renderers);
+                }
                 foreach (var id in room.drawn ?? new string[0]) Drawn.Add(id);
             }
             LightmapSettings.lightmapsMode = LightmapsMode.NonDirectional;
