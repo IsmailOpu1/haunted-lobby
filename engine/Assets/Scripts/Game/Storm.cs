@@ -563,7 +563,7 @@ namespace Haunted.Game
             quad.transform.localPosition = new Vector3(0, 0, 0.003f);
             quad.transform.localRotation = Quaternion.Euler(0, 180, 0);
             quad.transform.localScale = new Vector3(WindowW, WindowH, 1);
-            Glass(quad.GetComponent<MeshRenderer>(), Vector3.Cross(Vector3.up, into).normalized, at.y - top, WindowH);
+            Glass(quad.GetComponent<MeshRenderer>(), Vector3.Cross(Vector3.up, into).normalized, at.y - top, WindowH, true);
             openings.Add(at);
         }
 
@@ -585,9 +585,11 @@ namespace Haunted.Game
             openings.Add(b.center);
         }
 
-        static void Glass(MeshRenderer r, Vector3 across, float bottom, float height)
+        static void Glass(MeshRenderer r, Vector3 across, float bottom, float height, bool solid = false)
         {
             var m = new Material(Shader.Find("Haunted/RainGlass"));
+            // A window made here has the wall behind it: its sky is painted whole, or a torch shows the wallpaper through.
+            m.SetFloat("_Solid", solid ? 1 : 0);
             m.SetVector("_Right", across);
             m.SetFloat("_Bottom", bottom);
             m.SetFloat("_Height", height);

@@ -14,6 +14,7 @@ Shader "Haunted/RainGlass"
         _Sky ("Night sky (linear)", Color) = (0.010, 0.013, 0.022, 1)
         _FlashSky ("Flash (linear)", Color) = (0.55, 0.62, 0.8, 1)
         _Seed ("Seed", Float) = 0
+        _Solid ("Solid (a wall behind: the sky painted, nothing through)", Float) = 0
     }
     SubShader
     {
@@ -33,7 +34,7 @@ Shader "Haunted/RainGlass"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             float4 _Right, _Sky, _FlashSky;
-            float _Bottom, _Height, _Seed;
+            float _Bottom, _Height, _Seed, _Solid;
             float _HauntedFlash;
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -90,7 +91,7 @@ Shader "Haunted/RainGlass"
                 // in a flash it shows the dark ground below, upside down, so the rain stands out dark on the lit sky.
                 float lit = saturate(flash * 2.5);
                 float3 rgb = sky * lerp(1 + wet * 3.0, 1 - wet * 0.75, lit) + wet * float3(0.02, 0.024, 0.034) * (1 - lit);
-                float alpha = saturate(0.82 + wet * 0.18);
+                float alpha = max(saturate(0.82 + wet * 0.18), _Solid);
                 return float4(MixFog(rgb, input.fog), alpha);
             }
             ENDHLSL
