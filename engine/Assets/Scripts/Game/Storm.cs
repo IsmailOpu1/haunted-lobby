@@ -47,6 +47,9 @@ namespace Haunted.Game
         float gain, cut = 22000;
         bool drawn = true;
 
+        /// <summary>Test aid (-photoTest): the flash as in Photosensitive mode, without saving the option.</summary>
+        public bool PhotoTest;
+
         /// <summary>Test aid (-flashHold 0.8): the flash held at this all night, to look at what it lights.</summary>
         public float Hold = -1;
 
@@ -160,7 +163,7 @@ namespace Haunted.Game
                 Debug.Log("Lightning " + (last + 1) + ": " + s.Km.ToString("0.0") + " km away, thunder in " + logic.ThunderDelay(s).ToString("0.0") + " s");
             }
             float light = 0;
-            if (fired >= 0) light = (float)logic.Flash(logic.Strikes[fired], clock - logic.Strikes[fired].At, Options.Photosensitive);
+            if (fired >= 0) light = (float)logic.Flash(logic.Strikes[fired], clock - logic.Strikes[fired].At, PhotoTest || Options.Photosensitive);
             SetFlash(Hold >= 0 ? Hold : light);
             if (heard < fired)
             {

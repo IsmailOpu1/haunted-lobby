@@ -322,6 +322,7 @@ namespace Haunted.Game
             ReadCommandLine();
             storm = new Storm(config, map, world, dressed, stormTest || Array.IndexOf(scareNow, "storm") >= 0);
             if (flashHold >= 0) storm.Hold = flashHold;
+            storm.PhotoTest = Array.IndexOf(Environment.GetCommandLineArgs(), "-photoTest") >= 0;
             beds = new BedScare(Json.Obj(config, "scares"), Resources.Load<TextAsset>("Data/map").text, world, dressed) { Always = Array.IndexOf(scareNow, "bed") >= 0 };
             shadow = new ShadowScare(config, map, world) { Always = Array.IndexOf(scareNow, "shadow") >= 0 };
             pictures = new PictureScare(Json.Obj(config, "scares"), map, world, dressed) { Always = Array.IndexOf(scareNow, "picture") >= 0 || Array.IndexOf(scareNow, "lunge") >= 0, Lunge = Array.IndexOf(scareNow, "lunge") >= 0 ? true : Array.IndexOf(scareNow, "picture") >= 0 ? false : (bool?)null };
@@ -2631,6 +2632,8 @@ namespace Haunted.Game
         /// The house's sounds each frame (HouseSounds): the ambience and creaks round your ears, and
         /// the footsteps, yours and others' (game.ts playFootsteps).
         /// </summary>
+        void NewNightFrights() { beds.NewNight(); pictures.NewNight(); shadow.NewNight(); }
+
         void PlaySounds(double now, float dt)
         {
             var ears = me.Camera.transform;
@@ -2654,8 +2657,9 @@ namespace Haunted.Game
             shadow.Update(now, dt, me.Camera, me.State.X, me.State.Z, clear, beamNow, mayScare && room.State.stage == "night", take);
             // The rain and the storm (Storm): the night's strikes are worked out once its room and length are known.
             bool stormNight = room.State.stage == "night";
-            if (!stormNight) stormFor = null;
-            else if (stormFor != room.RoomId) { stormFor = room.RoomId; storm.Begin(room.RoomId, room.State.nightLength, room.State.nightTime); }
+            // A night's start and its end clear the frights: none left standing, and each may come again next night.
+            if (!stormNight) { if (stormFor != null) NewNightFrights(); stormFor = null; }
+            else if (stormFor != room.RoomId) { stormFor = room.RoomId; NewNightFrights(); storm.Begin(room.RoomId, room.State.nightLength, room.State.nightTime); }
             storm.Update(now, dt, room.State.nightTime, stormNight, me.Camera);
             if (soundTest != null && (now > 10 || soundTest.RecordOnly)) soundTest.Frame(now, ears, house);
         }

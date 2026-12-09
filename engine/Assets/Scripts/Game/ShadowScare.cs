@@ -22,9 +22,12 @@ namespace Haunted.Game
         // Bright (they hold out at the far end of a dark corridor) but under the bloom's 2.5: no ghostly glow.
         static readonly Color EyeColour = new Color(1.9f, 1.85f, 1.65f);
         const float EyeHeightM = 1.75f, EyeForwardM = 0.13f, EyeApartM = 0.075f, EyeM = 0.03f;
+        /// <summary>Looks only: the eyes are never smaller than this angle (radians, about 2 px at 1080p), far or near.</summary>
+        const float EyeMinRad = 0.0022f;
+        readonly List<Transform> eyes = new List<Transform>();
 
         readonly object c, torch;
-        readonly ShadowLogic logic;
+        ShadowLogic logic;
         readonly List<Vector3> doors = new List<Vector3>();
         /// <summary>Each doorway's normal (across its wall), in Unity's frame.</summary>
         readonly List<Vector3> across = new List<Vector3>();
@@ -72,6 +75,7 @@ namespace Haunted.Game
                 eye.transform.SetParent(made.transform, false);
                 eye.transform.localPosition = new Vector3(side * EyeApartM / 2, EyeHeightM, EyeForwardM);
                 eye.transform.localScale = Vector3.one * EyeM;
+                eyes.Add(eye.transform);
                 var er = eye.GetComponent<MeshRenderer>();
                 er.sharedMaterial = glint;
                 er.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -114,6 +118,7 @@ namespace Haunted.Game
             }
             var chest = at + Vector3.up * 1.4f;
             float dist = new Vector2(eye.x - at.x, eye.z - at.z).magnitude;
+            foreach (var e in eyes) e.localScale = Vector3.one * Mathf.Max(EyeM, dist * EyeMinRad);
             bool seen = InView(eyes, chest) && clear(MapX(at, eye, myX), MapZ(at, eye, myZ));
             var to = chest - eye;
             bool lit = beam > 0 && to.magnitude < Json.Num(torch, "coneM") && Vector3.Angle(eyes.transform.forward, to) < Json.Num(torch, "coneHalfAngleDeg");
@@ -124,6 +129,13 @@ namespace Haunted.Game
                 Debug.Log("Shadow gone (" + why + ") after seen " + logic.SeenFor.ToString("0.0") + " s");
                 if (Always) Always = false;
             }
+        }
+
+        /// <summary>A night begins or ends: no one in any doorway, and the clock between his visits starts afresh.</summary>
+        public void NewNight()
+        {
+            logic = new ShadowLogic(c);
+            if (figure != null) figure.gameObject.SetActive(false);
         }
 
         /// <summary>A doorway on your floor, minM to maxM away, in plain sight down the map, but out of your view now.</summary>

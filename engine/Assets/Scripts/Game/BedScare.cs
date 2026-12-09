@@ -197,6 +197,15 @@ namespace Haunted.Game
             if (active != null) sound.volume = (active.Logic.Breathing ? BreathGain : 0) * TaskSounds.Out;
         }
 
+        /// <summary>A night begins or ends: nothing under a sheet, and every bed may have it again (once) this night.</summary>
+        public void NewNight()
+        {
+            foreach (var bed in beds) bed.Logic = new BedScareLogic(c, dice);
+            if (shape != null) shape.gameObject.SetActive(false);
+            sound?.Stop();
+            active = null;
+        }
+
         void Shown(Bed bed, ScareShow was, string what)
         {
             var show = bed.Logic.Show;

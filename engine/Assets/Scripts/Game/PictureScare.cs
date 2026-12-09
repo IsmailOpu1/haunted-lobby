@@ -133,6 +133,18 @@ namespace Haunted.Game
             }
         }
 
+        /// <summary>A night begins or ends: every painting as it was, and each may watch again (once) this night.</summary>
+        public void NewNight()
+        {
+            foreach (var p in pictures)
+            {
+                p.Logic = new PictureScareLogic(c, dice);
+                if (p.Canvas != null && p.Canvas.sharedMaterial != p.Own) p.Canvas.sharedMaterial = p.Own;
+            }
+            if (face != null) face.gameObject.SetActive(false);
+            active = null;
+        }
+
         void Draw(Picture p, Vector3 at)
         {
             var show = p.Logic.Show;
