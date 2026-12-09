@@ -410,6 +410,34 @@ export const config = {
     farSteps: { minGapSec: 50, maxGapSec: 110, afterStepSec: 1, minM: 10, maxM: 16 },
     friendSteps: { gain: 3.6, crouchGain: 2.2, refM: 2, rolloff: 0.9 },
   },
+  // The rain and the storm (tasks-v2 section 6, row 1). Lightning strikes come at random gaps that
+  // every player shares: they are worked out from the night clock and the room's code, so the server
+  // decides them without a message. A strike is nearKm to farKm away; its thunder comes after the
+  // flash by the distance over soundMps, louder and sharper the nearer. A flash lasts flashSec, a few
+  // flickers; Photosensitive mode keeps it to photoPeak of its light, rising over photoRiseSec, one
+  // soft swell. The rain's loudness before the player's own rain slider: out in the courtyard; deep
+  // indoors, muffled under inCutHz (the old drone gave headaches, GDD 26.5: it stays far under your
+  // steps); and at an opening to the courtyard (a door or a window) within openingM, muffled under
+  // openingCutHz. Thunder indoors is thunderInShare of its loudness outside.
+  storm: {
+    firstSec: 20,
+    minGapSec: 45,
+    maxGapSec: 110,
+    nearKm: 0.7,
+    farKm: 5,
+    soundMps: 343,
+    flashSec: 0.55,
+    photoPeak: 0.3,
+    photoRiseSec: 0.4,
+    rainOutGain: 0.26,
+    rainInGain: 0.028,
+    rainOpeningGain: 0.1,
+    openingM: 7,
+    inCutHz: 550,
+    openingCutHz: 2400,
+    thunderGain: 0.6,
+    thunderInShare: 0.45,
+  },
   // Small frights only one player sees, and the server is not told (tasks-v2 section 6). None in a
   // hunt, the silence before one or a meeting. At least minGapSec apart; "Fewer" in the options
   // stretches every gap. The Nursery's doll turns to you only while you do not see it.
@@ -417,6 +445,22 @@ export const config = {
     minGapSec: 25,
     fewerFactor: 3,
     doll: { seenM: 14, turnAfterSec: 1.5, headTurnDeg: 165, headUpDeg: 28, rockNearM: 8, rockMinGapSec: 35, rockMaxGapSec: 90, rockSec: 9, rockRad: 0.13, rockPeriodSec: 1.7 },
+    // S1, the bed that breathes: walking into a guest bed's room (within roomM, the bed not in view)
+    // gives it this chance of a shape under the sheet. Within nearM it breathes (one breath each
+    // breathSec). Look away for awaySec and back: it has sat up (sitChance) or is gone. Sitting, it
+    // goes the next time you look away, or after sitSeenSec in view. Once a night per bed.
+    bed: { roomM: 6, chance: 0.3, nearM: 2, breathSec: 4.6, awaySec: 0.7, sitChance: 0.5, sitSeenSec: 4 },
+    // Pictures that watch: coming within nearM of a portrait not in view gives it this chance. While
+    // seen its eyes follow you; look away for awaySec and its head has turned to you; look away again
+    // and it is as it was. Rarely (lungeChance) the face lunges at you instead, once you are within
+    // lungeM and looking at it: for lungeSec, and the canvas stays empty until you look away. Once a
+    // night per picture.
+    pictures: { nearM: 7, chance: 0.3, awaySec: 0.7, lungeChance: 0.2, lungeM: 3.2, lungeSec: 0.45 },
+    // A shadow that watches: every checkSec a chance of a still dark figure at a doorway minM to maxM
+    // away on your floor, in plain line of sight but not in view. It goes when your torch is on it,
+    // when you come within goneM, when you look away once you have seen it, or after seenSec in view
+    // (it melts into the dark); never seen for unseenSec, it goes too.
+    shadow: { checkSec: 30, chance: 0.25, minM: 9, maxM: 22, goneM: 7, seenSec: 5, unseenSec: 45 },
   },
   // Possessed draw weight is 1 / (1 + timesPossessedThisSession) (GDD Section 19).
   rotation: { baseWeight: 1 },
