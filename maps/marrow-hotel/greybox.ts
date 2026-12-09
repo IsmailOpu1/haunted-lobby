@@ -535,6 +535,29 @@ export const marrowHotelGreybox = buildMap({
         },
         task("task-candelabra", "Light the candelabra", "Restaurant", "candelabra", 16, 12, true),
         task("task-stove", "Turn off the stove", "Kitchen", "stove", 22.55, -1),
+        {
+          // E1 (GDD 26.18): the lighting panel on the fuse room's north wall, beside the battery rack: a second panel,
+          // not the Blackout's fuse box on the west wall.
+          ...task("task-fuses", "Restore the power", "Service Room", "fuses", 16.1, -21.55),
+          trial: {
+            only: true,
+            errand: {
+              item: "fuse",
+              missing: "The panel needs a new fuse.",
+              usedUp: true,
+              // Downstairs, where the hotel's handyman might have put a spare down, none of them another errand's: the
+              // servants' table, the kitchen island's far end, the North Corridor's console, the East Corridor's commode
+              // and the Restaurant's console.
+              places: [
+                { x: 13.85, z: -11.7, heightM: 0.76 },
+                { x: 18.25, z: -1.45, heightM: 0.9 },
+                { x: 4.8, z: -16.2, heightM: 0.95 },
+                { x: 11.1, z: -6.52, heightM: 1.21 },
+                { x: 9.35, z: 10.15, heightM: 0.95 },
+              ],
+            },
+          },
+        },
       ],
       relicSpots: [
         // On its cabinet against the west wall (22.9 is the wall's face; the cabinet is 0.55 deep).
@@ -773,6 +796,39 @@ piece("bridal-classic-nightstand-1", "table", "Bridal Suite", -7.75, 18.18, 0.56
                 { x: 12.3, z: -5.3, heightM: 0 },
               ],
             },
+          },
+        },
+        {
+          // E4 (GDD 26.18): a wall safe set low in Guest Room 1's north wall, between the tall chest and the door.
+          ...task("task-safe", "Open the safe", "Guest Room 1", "safe", -12.5, 5.05),
+          trial: {
+            only: true,
+            // Cards with its code, one in each of three of these rooms, the rooms and places new each night.
+            cards: [
+              { x: -11.94, z: -4.15, heightM: 1.182, room: "Guest Room 2" },
+              { x: 9.45, z: 8.45, heightM: 0.949, room: "Guest Room 4" },
+              { x: 2.15, z: 18.1, heightM: 0.619, room: "Nursery" },
+              { x: -7.25, z: 9.2, heightM: 0.559, room: "Bridal Suite" },
+              { x: 4.02, z: 2.18, heightM: 0.55, room: "Upper Corridor" },
+              { x: 6.5, z: -16.15, heightM: 0.95, room: "Guest Corridor" },
+              { x: 16.75, z: -0.6, heightM: 0.76, room: "Staff Quarters" },
+            ],
+          },
+        },
+        {
+          // N7 (GDD 26.18): Guest Room 3; you stand in the middle of the room with your camera. Where the guest may stand:
+          // by the window, at the bed's foot, in the bathroom door, by the wardrobe, by the desk, by the corridor door.
+          ...task("task-guest", "The guest who isn't there", "Guest Room 3", "guest", -14.2, -10.3),
+          trial: {
+            only: true,
+            spots: [
+              { x: -13.6, z: -13.35 },
+              { x: -16.5, z: -11.35 },
+              { x: -19.0, z: -12.25 },
+              { x: -18.55, z: -9.6 },
+              { x: -16.6, z: -7.65 },
+              { x: -12.05, z: -11.6 },
+            ],
           },
         },
       ],

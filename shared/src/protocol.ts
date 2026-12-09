@@ -329,7 +329,65 @@ export interface FurnaceLook {
   bangs: number;
 }
 
-export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook | RosesLook | FurnaceLook);
+/**
+ * The power panel's (E1). mains: the main switch's lever (0 down, 1 up and live); step: FusePanelLogic.Step's number;
+ * blown: the burnt-out fuse; gone: the fuses taken out, as bits; f0, f1, ...: how far each is drawn (0 to 1); at: the fuse
+ * in hand (or -1); stow, insp, bag, back, take: the trips (0 to 1); tray: the new fuse lies in the tray (0 or 1); push: how
+ * far it is pushed home; seated: it is home (0 or 1); power: the lights coming up (0 to 1); arcs: a count.
+ */
+export interface FuseLook {
+  mains: number;
+  step: number;
+  blown: number;
+  gone: number;
+  at: number;
+  stow: number;
+  insp: number;
+  bag: number;
+  back: number;
+  take: number;
+  tray: number;
+  push: number;
+  seated: number;
+  power: number;
+  arcs: number;
+  [drawn: `f${number}`]: number;
+}
+
+/**
+ * The safe's (E4). dial: the dial's turn (degrees, 0 to 360, the number at the mark is dial / (360 / numbers)); wheels:
+ * how many wheels are caught; handle: the handle turned (0 to 1); door: the door open (0 to 1); step: SafeLogic.Step's
+ * number; give: the dial giving at a gate (0 to 1); ticks, contacts, clunks, spoils, jams: counts.
+ */
+export interface SafeLook {
+  dial: number;
+  wheels: number;
+  handle: number;
+  door: number;
+  step: number;
+  give: number;
+  ticks: number;
+  contacts: number;
+  clunks: number;
+  spoils: number;
+  jams: number;
+}
+
+/**
+ * The guest's (N7). lens: the camera raised to the eye (0 to 1); step: GuestLogic.Step's number; shots: photographs taken;
+ * flashes: clicks of the shutter (each a flash); focus: the lens focused (0 to 1); start: they started back (a count).
+ * The guest itself is never in it: only the one at the lens sees it.
+ */
+export interface GuestLook {
+  lens: number;
+  step: number;
+  shots: number;
+  flashes: number;
+  focus: number;
+  start: number;
+}
+
+export type TaskLook = { stationId: string; by: string } & (LetterLook | MirrorLook | PianoLook | ClockLook | PlugLook | TrunkLook | RosesLook | FurnaceLook | FuseLook | SafeLook | GuestLook);
 
 /** id: the item's, the jar's or the relic's. x, z, heightM: where it lay or falls. to: who is given it. */
 export interface HandMove {

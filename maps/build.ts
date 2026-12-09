@@ -209,7 +209,21 @@ export function buildMap(plan: Plan): MapData {
     map.hidingSpots.push(...(f.hidingSpots ?? []).map((h) => ({ ...p(h), exit: p(h.exit) })));
     map.furniture.push(...(f.furniture ?? []).map(p));
     map.saltJars.push(...(f.saltJars ?? []).map(p));
-    map.tasks.push(...(f.tasks ?? []).map(p).map((t) => (t.trial?.errand ? { ...t, trial: { errand: { ...t.trial.errand, places: t.trial.errand.places.map(p) } } } : t)));
+    map.tasks.push(
+      ...(f.tasks ?? []).map(p).map((t) =>
+        t.trial
+          ? {
+              ...t,
+              trial: {
+                ...t.trial,
+                ...(t.trial.errand ? { errand: { ...t.trial.errand, places: t.trial.errand.places.map(p) } } : {}),
+                ...(t.trial.cards ? { cards: t.trial.cards.map(p) } : {}),
+                ...(t.trial.spots ? { spots: t.trial.spots.map(p) } : {}),
+              },
+            }
+          : t,
+      ),
+    );
     map.relicSpots.push(...(f.relicSpots ?? []).map((r) => ({ ...p(r), ...(r.places ? { places: r.places.map(p) } : {}) })));
     map.spawns.push(...(f.spawns ?? []).map(p));
     if (f.bell) map.bell = p(f.bell);

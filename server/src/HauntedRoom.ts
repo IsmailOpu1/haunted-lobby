@@ -82,6 +82,9 @@ import {
   type ClockLook,
   type PlugLook,
   type TrunkLook,
+  type FuseLook,
+  type SafeLook,
+  type GuestLook,
   type RosesLook,
   type FurnaceLook,
   type TaskLook,
@@ -877,7 +880,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
 
   /** A task list for one more player, avoiding tasks others hold (GDD 26.5). */
   private dealTasks(): PlayerSim["tasks"] {
-    return assignTasks(this.map.tasks, this.settings.tasksPerPlayer, Math.random, takenTasks([...this.sims.values()].map((s) => s.tasks))).map((t) => ({
+    return assignTasks(this.map.tasks.filter((t) => !t.trial?.only), this.settings.tasksPerPlayer, Math.random, takenTasks([...this.sims.values()].map((s) => s.tasks))).map((t) => ({
       stationId: t.id,
       done: false,
     }));
@@ -2452,7 +2455,8 @@ export class HauntedRoom extends Room<{ state: GameState }> {
 
   /** The task may need several of its errand's item (the furnace's coal), so they are set down at it one at a time. */
   private severalOf(def: TaskStationDef): boolean {
-    return (this.trialOf(def)?.errand?.count ?? 1) > 1;
+    const errand = this.trialOf(def)?.errand;
+    return (errand?.count ?? 1) > 1 || errand?.usedUp === true;
   }
 
   /** How many of its errand's item this task needs: rolled once (GDD 26.18: the furnace wants one scuttle or two). */
@@ -2723,6 +2727,12 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     } else if (def.minigame === "boiler") {
       const brought = this.sims.get(sessionId)?.tasks.find((t) => t.stationId === id)?.brought ?? 0;
       this.taskLooks.set(id, { by: sessionId, ...this.furnaceLook(m as Record<string, unknown>, within, brought) });
+    } else if (def.minigame === "fuses") {
+      this.taskLooks.set(id, { by: sessionId, ...this.fuseLook(m as Record<string, unknown>, within) });
+    } else if (def.minigame === "safe") {
+      this.taskLooks.set(id, { by: sessionId, ...this.safeLook(m as Record<string, unknown>, within) });
+    } else if (def.minigame === "guest") {
+      this.taskLooks.set(id, { by: sessionId, ...this.guestLook(m as Record<string, unknown>, within) });
     } else if (def.minigame === "letter") {
       this.taskLooks.set(id, { by: sessionId, lit: lit === true, open: open === true, strikes: Math.floor(within(strikes, 0, lighter.strikesMax)), heat: within(heat, 0, 1), burned: within(burned, 0, 1), sway: within(sway, -lighter.swayM, lighter.swayM) });
     }
@@ -2847,6 +2857,85 @@ export class HauntedRoom extends Room<{ state: GameState }> {
 
   /** Stepping away from the furnace (FurnaceLogic.Left): what is burnt stays and the fire burns on; the door and the valve stay
    * as they are; a scuttle in hand is set down with what is left in it (emptied, it counts as burnt). */
+  /** The power panel's look (E1), every number held to what the panel can show. */
+  private fuseLook(r: Record<string, unknown>, within: (n: unknown, least: number, most: number) => number): FuseLook {
+    const { fuses } = config.tasks.hands.fusePanel;
+    const flag = (n: unknown) => (within(n, 0, 1) >= 0.5 ? 1 : 0);
+    const look: FuseLook = {
+      mains: within(r.mains, 0, 1),
+      step: Math.floor(within(r.step, 0, 8)),
+      blown: Math.floor(within(r.blown, 0, fuses - 1)),
+      gone: Math.floor(within(r.gone, 0, 2 ** fuses - 1)),
+      at: Math.floor(within(r.at, -1, fuses - 1)),
+      stow: within(r.stow, 0, 1),
+      insp: within(r.insp, 0, 1),
+      bag: within(r.bag, 0, 1),
+      back: within(r.back, 0, 1),
+      take: within(r.take, 0, 1),
+      tray: flag(r.tray),
+      push: within(r.push, 0, 1),
+      seated: flag(r.seated),
+      power: within(r.power, 0, 1),
+      arcs: Math.floor(within(r.arcs, 0, config.tasks.hands.piano.countMax)),
+    };
+    for (let i = 0; i < fuses; i++) look[`f${i}`] = within(r[`f${i}`], 0, 1);
+    return look;
+  }
+
+  /** Stepping away from the power panel (FusePanelLogic.Left): a burnt fuse in hand goes to the bag, a whole one back in
+   * its clips, the new one back to the tray; the lever springs to the nearer end. */
+  private fuseLeft(look: FuseLook): Partial<FuseLook> {
+    // FusePanelLogic.Step: Stow 0, Ready 1, Inspect 2, ToBag 3, Back 4, Take 5, Fit 6, Power 7, Done 8.
+    const { fuses } = config.tasks.hands.fusePanel;
+    const left: Partial<FuseLook> = { step: 1, at: -1, stow: 0, insp: 0, bag: 0, back: 0, take: 0, power: 0, mains: look.mains >= 0.5 ? 1 : 0 };
+    let gone = look.gone;
+    if ((look.step === 2 || look.step === 3) && look.at === look.blown) gone |= 1 << look.blown;
+    left.gone = gone;
+    if (look.step === 0) left.tray = 1;
+    if (look.step === 5 || look.step === 6) left.tray = 1;
+    if (!look.seated) left.push = 0;
+    for (let i = 0; i < fuses; i++) left[`f${i}`] = gone & (1 << i) ? 1 : 0;
+    return left;
+  }
+
+  /** The safe's look (E4), every number held to what the safe can show. */
+  private safeLook(r: Record<string, unknown>, within: (n: unknown, least: number, most: number) => number): SafeLook {
+    const count = (n: unknown) => Math.floor(within(n, 0, config.tasks.hands.piano.countMax));
+    return {
+      dial: ((within(r.dial, -1e6, 1e6) % 360) + 360) % 360,
+      wheels: Math.floor(within(r.wheels, 0, config.tasks.hands.safe.wheels)),
+      handle: within(r.handle, 0, 1),
+      door: within(r.door, 0, 1),
+      step: Math.floor(within(r.step, 0, 2)),
+      give: within(r.give, 0, 1),
+      ticks: count(r.ticks),
+      contacts: count(r.contacts),
+      clunks: count(r.clunks),
+      spoils: count(r.spoils),
+      jams: count(r.jams),
+    };
+  }
+
+  /** Stepping away from the safe (SafeLogic.Left): the dial and the wheels caught stay; the handle springs back unless
+   * the bolts are drawn; the door stays as it is. */
+  private safeLeft(look: SafeLook): Partial<SafeLook> {
+    // SafeLogic.Step: Dial 0, Door 1, Done 2.
+    return { give: 0, handle: look.step >= 1 ? 1 : 0 };
+  }
+
+  /** The guest's look (N7), every number held to what a camera can show. */
+  private guestLook(r: Record<string, unknown>, within: (n: unknown, least: number, most: number) => number): GuestLook {
+    const count = (n: unknown) => Math.floor(within(n, 0, config.tasks.hands.piano.countMax));
+    return {
+      lens: within(r.lens, 0, 1),
+      step: Math.floor(within(r.step, 0, 4)),
+      shots: Math.floor(within(r.shots, 0, config.tasks.hands.guest.shots)),
+      flashes: count(r.flashes),
+      focus: within(r.focus, 0, 1),
+      start: count(r.start),
+    };
+  }
+
   private furnaceLeft(look: FurnaceLook, scuttles: number): Partial<FurnaceLook> {
     // FurnaceLogic.Step: Open 0, Take 1, Feed 2, Down 3, More 4, Shut 5, Valve 6, Done 7.
     let { fed, coal } = look;
@@ -2893,7 +2982,7 @@ export class HauntedRoom extends Room<{ state: GameState }> {
     if (mine) mine.workedSec = sim.task.elapsed;
     const look = this.taskLooks.get(id);
     // Stepping away keeps what is done: a switchboard being cleared at the end stays with every cable home (PlugBoardLogic.Left).
-    if (look?.by === sessionId) Object.assign(look, { by: "" }, "hatch" in look ? this.furnaceLeft(look, mine?.need ?? config.tasks.hands.furnace.scuttles) : "pump" in look ? this.rosesLeft(look) : "nails" in look ? this.trunkLeft(look) : "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
+    if (look?.by === sessionId) Object.assign(look, { by: "" }, "mains" in look ? this.fuseLeft(look) : "dial" in look ? this.safeLeft(look) : "lens" in look ? { lens: 0, focus: 0, step: 0 } : "hatch" in look ? this.furnaceLeft(look, mine?.need ?? config.tasks.hands.furnace.scuttles) : "pump" in look ? this.rosesLeft(look) : "nails" in look ? this.trunkLeft(look) : "fog" in look ? { wiping: false } : "presses" in look ? {} : "minutes" in look ? { fitted: false, grip: false, setting: false } : "plugs" in look ? { held: -1, lift: 0, jack: -1, push: 0, notes: 0, pulling: -1, pull: 0, calls: false, ...(look.pulling >= 0 || look.notes >= 3 ? { plugs: 2 ** config.tasks.hands.plugBoard.cables - 1 } : {}) } : { lit: false, open: false, sway: 0 });
     if (reason === "done") this.taskLooks.delete(id);
     sim.task = null;
     if (player && player.action === "task") {

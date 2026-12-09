@@ -81,7 +81,11 @@ export type TaskMinigame =
   | "sheets"
   | "roses"
   | "shutters"
-  | "portraits";
+  | "portraits"
+  // The new tasks (GDD 26.18, step 7): E1 restore the power, E4 open the safe, N7 the guest who isn't there.
+  | "fuses"
+  | "safe"
+  | "guest";
 
 /** The minigames for taking a relic, one per kind of hiding place (GDD Section 10). */
 export type RelicMinigame = "lockbox" | "dig" | "drain";
@@ -118,7 +122,16 @@ export interface TaskStationDef {
    */
   /** count: how many of the item the task needs at most (default 1), brought one at a time; each is set down at the task
    * when it is opened. countMin: the fewest it needs (default count); each player's task rolls how many, from countMin to count. */
-  trial?: { errand?: { item: import("./protocol.ts").ItemKind; missing: string; places: ItemPlace[]; count?: number; countMin?: number } };
+  trial?: {
+    /** usedUp: the item stays at the task, set down there when it is first opened (the fuse goes into its panel). */
+    errand?: { item: import("./protocol.ts").ItemKind; missing: string; places: ItemPlace[]; count?: number; countMin?: number; usedUp?: boolean };
+    /** A new task that no night deals yet, not even a test night's: it is only given to try it (GDD 26.18). */
+    only?: boolean;
+    /** The safe (E4): where the cards with its code may lie, each in its room; each night picks one in each of a few rooms. */
+    cards?: (ItemPlace & { room: string })[];
+    /** The guest who isn't there (N7): where the guest may stand in the room. */
+    spots?: { x: number; z: number }[];
+  };
 }
 
 /**

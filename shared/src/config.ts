@@ -93,6 +93,8 @@ export const config = {
     bucket: { name: "Zinc bucket", hand: true },
     hammerNails: { name: "Hammer and nails" },
     coalScuttle: { name: "Coal scuttle", hand: true, heavy: true },
+    // Restore the power (E1): a porcelain fuse, set down in the panel's tray the first time the panel is opened.
+    fuse: { name: "Fuse" },
   },
   tasks: {
     perPlayer: 3,
@@ -169,6 +171,37 @@ export const config = {
       // less ventShare of it times the valve's opening (openDeg is fully open), from startPressure, followed by the needle
       // in needleSec. Held between safeMin and safeMax for holdSec, it is done; past dangerAt the boiler bangs.
       furnace: { scuttles: 2, doorPerPx: 0.005, doorMaxPerSec: 0.8, doorFreeAt: 0.6, doorSwingPerSec: 0.45, blowbackChance: 0.4, takeSec: 1.6, tiltPerPx: 0.005, tiltMaxPerSec: 0.8, rightSec: 0.6, tiltStart: 0.35, coalPerSec: 0.28, chokeAt: 0.24, chokeSec: 0.5, chokeLoss: 0.15, fireSec: 4, setSec: 1.1, wheelDegPerPx: 0.4, wheelMaxDegPerSec: 110, regripDeg: 80, regripSec: 0.45, openDeg: 720, ventShare: 0.9, pressureSec: 3, startPressure: 0.12, startFire: 0.25, needleSec: 0.6, safeMin: 0.52, safeMax: 0.7, holdSec: 4, dangerAt: 0.92, lookHz: 10 },
+      // Restore the power (E1, being tried, GDD 26.18): the lighting panel on the fuse room's north wall, a second panel
+      // beside the Blackout's fuse box. `fuses` porcelain fuses stand in a row; one of them is burnt out (from the night's
+      // seed). The fuse you fetched is laid in the panel's tray (stowSec) the first time. The main switch's lever is up
+      // (live): hold it and move the mouse down to pull it (leverPerPx, at most leverMaxPerSec); let go and it springs to
+      // the nearer end in snapSec. Hold a fuse and move the mouse down to draw it out (pullPerPx, at most pullMaxPerSec);
+      // let go and it slides home again. Drawn past arcAt with the lever up, it arcs: a flash and a crack the ghost hears,
+      // the hand starts back for arcSec, and the fuse is home again. Out, the hand turns it in the light (inspectSec): a
+      // burnt one goes to the bag (bagSec), a whole one back in its clips (backSec). Click the empty clips and the hand
+      // takes the new fuse from the tray (takeSec); move the mouse up to push it home (pushPerPx, at most pushMaxPerSec),
+      // past arcAt with the lever up it arcs too. Its clips full and the lever up, the lights come up in onSec.
+      fusePanel: { fuses: 4, stowSec: 1.2, leverPerPx: 0.005, leverMaxPerSec: 2.2, snapSec: 0.18, pullPerPx: 0.0045, pullMaxPerSec: 1.1, arcAt: 0.45, arcSec: 0.7, inspectSec: 1.5, bagSec: 1.0, backSec: 1.0, takeSec: 1.1, pushPerPx: 0.0045, pushMaxPerSec: 1.0, onSec: 2.0, lookHz: 10 },
+      // Open the safe (E4, being tried, GDD 26.18): a wall safe low in Guest Room 1. Its dial has `numbers` numbers; the
+      // code is `wheels` of them (from the night's seed, at least apart from each other), each written on a card in a
+      // different upstairs room, with which of them it is. Hold the dial and move the mouse right to turn it right
+      // (degPerPx, at most maxDegPerSec). Every number passes with a tick; at the wheel's number, and at `decoys` others
+      // (at least apart from it), the fence touches a gate: a double click and the dial gives a little. The first number
+      // is set turning right, the second left, the third right: turn back more than reverseDeg past a number and the
+      // turn ends there; ended within gateDeg of the wheel's number, the wheel is caught (a clunk), anywhere else the
+      // wheels fall loose (a rattle) and it starts again from the first. On the third, hold the handle and move the mouse
+      // down to turn it (handlePerPx, at most handleMaxPerSec): on the code the bolts draw; else it jams at jamAt (a clank
+      // the ghost hears) and the wheels fall loose. Then pull the door (doorPerPx): past doorFreeAt it swings open by its
+      // own weight (doorSwingPerSec), and the task is done once it is open.
+      safe: { numbers: 40, wheels: 3, decoys: 2, apart: 5, degPerPx: 0.22, maxDegPerSec: 160, reverseDeg: 5, gateDeg: 4, handlePerPx: 0.006, handleMaxPerSec: 1.6, jamAt: 0.18, jamSec: 0.6, doorPerPx: 0.004, doorMaxPerSec: 0.8, doorFreeAt: 0.3, doorSwingPerSec: 0.7, lookHz: 10 },
+      // The guest who isn't there (N7, being tried, GDD 26.18): in Guest Room 3, your camera from the bag (raiseSec to the
+      // eye, lowerSec back; the task's plates are its own, so it spends none of your shots). Only through the lens a guest
+      // stands at one of the room's spots, a different one for each of `shots` photographs. Framed within frameDeg of the
+      // middle, no farther than nearM, and turned slower than steadyRadPerSec, the lens focuses on it in focusSec (it
+      // drifts out in unfocusSec otherwise). A click takes a photograph (flashSec of light): focused, it is taken and the
+      // guest is gone, to stand somewhere else after goneSec; not, it is wasted, and the flash is a noise the ghost hears.
+      // Before the last it stands behind you, lastM away; framed, it may come at you (lungeChance) over lungeSec.
+      guest: { shots: 3, raiseSec: 1.1, lowerSec: 0.9, frameDeg: 7, nearM: 5.5, steadyRadPerSec: 0.45, focusSec: 0.9, unfocusSec: 0.5, flashSec: 0.3, goneSec: 1.6, lastM: 1.4, lungeChance: 0.5, lungeSec: 0.7, lookHz: 10 },
       windClock: { turns: 1.5, keyDegPerPx: 0.5, maxKeyDegPerSec: 240, twistDeg: 180, regripSec: 0.45, doorSec: 1.4, shutSec: 1.8, fitSec: 0.5, bagSec: 0.6, keyClearDeg: 14, stopShiftMin: 30, lookHz: 10 },
       // Turn the heavy valve wheel (at most maxDegPerSec) to bring the gauge's needle into the safe
       // band and keep it there holdSec. Each wheel position gives a steady pressure (fully open lowers
