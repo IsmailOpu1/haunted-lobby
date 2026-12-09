@@ -81,14 +81,15 @@ Shader "Haunted/RainGlass"
                 float2 m = float2(dot(input.world, _Right.xyz), input.world.y);
                 float up = saturate((input.world.y - _Bottom) / _Height);
                 float t = _Time.y;
-                float wet = saturate(Drops(m * 28, t) + Drops(m * 17 + 3.1, t * 0.7) * 0.8 + Runnels(m * float2(9, 2.2), t));
+                // Beads of 1 to 3 cm and runnels a hand apart: seen from across a corridor, not only nose to the glass.
+                float wet = saturate(Drops(m * 13, t) + Drops(m * 8 + 3.1, t * 0.7) * 0.8 + Runnels(m * float2(4.5, 1.1), t));
                 float flash = _HauntedFlash;
                 // The sky darker at the top of the pane, as a cloud deck; the flash fills it.
                 float3 sky = _Sky.rgb * (0.7 + 0.3 * (1 - up)) + _FlashSky.rgb * flash * (0.65 + 0.35 * up);
                 // Each bead of water is a lens. In the dark it gathers what light there is and shows a little brighter;
                 // in a flash it shows the dark ground below, upside down, so the rain stands out dark on the lit sky.
                 float lit = saturate(flash * 2.5);
-                float3 rgb = sky * lerp(1 + wet * 1.6, 1 - wet * 0.6, lit) + wet * float3(0.012, 0.014, 0.02) * (1 - lit);
+                float3 rgb = sky * lerp(1 + wet * 3.0, 1 - wet * 0.75, lit) + wet * float3(0.02, 0.024, 0.034) * (1 - lit);
                 float alpha = saturate(0.82 + wet * 0.18);
                 return float4(MixFog(rgb, input.fog), alpha);
             }
