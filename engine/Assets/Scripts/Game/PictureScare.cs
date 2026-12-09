@@ -147,6 +147,10 @@ namespace Haunted.Game
                 p.Painted = new Material(p.Own) { name = p.Own.name + " (portrait)" };
                 // The old painting's own brushwork (its normal map) would show through: a flat canvas instead.
                 if (p.Painted.HasProperty("normalTexture")) p.Painted.SetTexture("normalTexture", Texture2D.normalTexture);
+                // An old matte varnish: a torch held straight at it must not wash the face out in glare.
+                if (p.Painted.HasProperty("roughnessFactor")) p.Painted.SetFloat("roughnessFactor", 0.92f);
+                if (p.Painted.HasProperty("metallicFactor")) p.Painted.SetFloat("metallicFactor", 0f);
+                if (p.Painted.HasProperty("metallicRoughnessTexture")) p.Painted.SetTexture("metallicRoughnessTexture", Texture2D.whiteTexture);
             }
             // Which way the sitter looks: where you stand, across the picture (as you face it, + to your right).
             var right = Vector3.Cross(Vector3.up, -p.Out);

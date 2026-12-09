@@ -47,12 +47,21 @@ namespace Haunted.Game
         /// Each frame. myX, myZ: where you stand on the map; clear: the map's line of sight from you; beam: your torch's
         /// light now (0 off); may and take as for the other frights.
         /// </summary>
+        Vector3 lastEye;
+        double jumpedAt = double.NegativeInfinity;
+        const float JumpM = 2f;
+        const double SettleSec = 0.5;
+
         public void Update(double now, float dt, Camera eyes, double myX, double myZ, Func<double, double, bool> clear, float beam, bool may, Func<bool> take)
         {
             if (figure == null) return;
             var eye = eyes.transform.position;
+            // After a jump (a test's teleport, a respawn) the camera and the map can be a frame apart: wait to settle.
+            if ((eye - lastEye).sqrMagnitude > JumpM * JumpM) jumpedAt = now;
+            lastEye = eye;
             if (!logic.Standing)
             {
+                if (now - jumpedAt < SettleSec) return;
                 if (!may || !(Always || logic.Due(now))) return;
                 if (!Always && dice.NextDouble() >= Json.Num(c, "chance")) return;
                 if (!Find(eyes, myX, myZ, clear, out at) || !take()) return;

@@ -33,6 +33,7 @@ namespace Haunted.Game
         readonly Loaded dice = new Loaded();
         readonly Transform shape;
         readonly MeshFilter lying, sitting;
+        readonly Material own;
         readonly Mesh breathing;
         readonly Vector3[] rest, moved;
         readonly float[] lift;
@@ -66,6 +67,7 @@ namespace Haunted.Game
                 else if (f.name == "Sitting") sitting = f;
             }
             if (lying == null || sitting == null) { Debug.LogWarning("The bed shape lacks Lying or Sitting"); shape = null; return; }
+            own = lying.GetComponent<MeshRenderer>().sharedMaterial;
             // The lying mesh breathes: each vertex rises by its own share (the vertex colour's red: chest and belly).
             breathing = UnityEngine.Object.Instantiate(lying.sharedMesh);
             breathing.MarkDynamic();
@@ -211,7 +213,9 @@ namespace Haunted.Game
             shape.localScale = new Vector3(bed.WidthScale, 1, 1);
             if (!shape.gameObject.activeSelf)
             {
-                if (bed.Linen != null) { lying.GetComponent<MeshRenderer>().sharedMaterial = bed.Linen; sitting.GetComponent<MeshRenderer>().sharedMaterial = bed.Linen; }
+                var linen = TwoSided(bed.Linen ?? own);
+                lying.GetComponent<MeshRenderer>().sharedMaterial = linen;
+                sitting.GetComponent<MeshRenderer>().sharedMaterial = linen;
                 shape.gameObject.SetActive(true);
                 DressedRooms.Current?.LightMovable(shape.gameObject, bed.Floor);
                 sound.clip = breath;
@@ -236,6 +240,21 @@ namespace Haunted.Game
             breathing.vertices = moved;
             breathing.RecalculateNormals();
             if (sound.isPlaying && Mathf.Abs(sound.time - t * breath.length) > 0.15f) sound.time = t * breath.length;
+        }
+
+        readonly Dictionary<Material, Material> twoSided = new Dictionary<Material, Material>();
+
+        /// <summary>The sheet is one cloth: seen from inside too (its hood's inside, where it is open), as glTFast makes
+        /// a double-sided glTF material (_Cull off).</summary>
+        Material TwoSided(Material m)
+        {
+            if (!twoSided.TryGetValue(m, out var made))
+            {
+                made = new Material(m) { name = m.name + " (both sides)", doubleSidedGI = true };
+                made.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+                twoSided[m] = made;
+            }
+            return made;
         }
 
         static bool InView(Camera eyes, Vector3 at)
