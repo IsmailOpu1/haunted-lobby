@@ -36,8 +36,9 @@ where they say nothing; the owner can change any of them. All numbers go in `sha
 - **All 16 can be finished by one player.** Only N3 and W5 go faster with a friend (conflict 5).
 - **E4 is solo now:** no friend reads the code. Its digits are hidden in different rooms, new places and
   a new code each night; you find them, then turn the dial by ear (default).
-- **E1 is not the blackout's fuse box.** It is a second panel on another wall of the fuse room, so E
-  never has two meanings. The blackout's box and its rules stay as they are.
+- **E1 is not the blackout's fuse box.** It is a second panel, so E never has two meanings. No wall of
+  the fuse room is 3.5 m from its door, wardrobe and the blackout's box at once, so it hangs on the Service
+  Room's east wall by the sink (2026-12-09). The blackout's box and its rules stay as they are.
 - A finished task fills the bar (the owner's definition). With several steps, only the last counts.
 
 ## 2. Conflicts found, and the default for each
