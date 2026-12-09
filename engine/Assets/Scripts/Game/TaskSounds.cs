@@ -966,10 +966,9 @@ namespace Haunted.Game
                 }
                 case "safeTick":
                 {
-                    // A number of the dial passing the mark: a dry little tick, a hair higher or lower each time.
+                    // A number of the dial passing the mark: a dry little tick.
                     var b = New(0.05);
-                    double f = 5200 + (pitch < 0 ? 0 : (pitch * 37) % 7) * 90;
-                    Noise(b, Filter.BandPass, Fixed(f), 6, Tone(0.14, 0.006, 0), 0, 0.012);
+                    Noise(b, Filter.BandPass, Fixed(5200), 6, Tone(0.14, 0.006, 0), 0, 0.012);
                     return b;
                 }
                 case "safeContact":

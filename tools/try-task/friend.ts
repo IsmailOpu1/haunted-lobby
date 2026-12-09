@@ -693,6 +693,7 @@ const CHORES: Record<string, { id: string; item: string; at: Spot; stand: Spot; 
   roses: { id: "task-roses", item: "bucket", at: { x: -8.65, z: -6 }, stand: { x: -7.7, z: -6 }, back: { x: -6.9, z: -7.3 }, watcher: { x: -6.8, z: -4.8 } },
   furnace: { id: "task-boiler", item: "coalScuttle", at: { x: 112.2, z: -20 }, stand: { x: 113.15, z: -20 }, back: { x: 114.1, z: -21 }, watcher: { x: 114.3, z: -18.7 } },
   fuses: { id: "task-fuses", item: "fuse", at: { x: 22.55, z: -18.6 }, stand: { x: 22.0, z: -18.6 }, back: { x: 21.1, z: -19.8 }, watcher: { x: 21.0, z: -17.2 } },
+  safe: { id: "task-safe", item: "", at: { x: 85.6, z: 11.05 }, stand: { x: 85.65, z: 10.4 }, back: { x: 84.6, z: 9.6 }, watcher: { x: 86.6, z: 10.0 } },
 };
 /** Over sec seconds, step(t) for t from 0 to 1, telling the look (about ten times a second). */
 async function chore(shown: Record<string, number>, sec: number, step: (t: number) => void) {
@@ -708,10 +709,12 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 /** Fetches the chore's thing (laid at their feet), walks to it and opens it. */
 async function toChore(k: string) {
   const ch = CHORES[k]!;
-  room.send("debug", { spawnItem: ch.item });
-  await pause(0.5);
-  use();
-  await pause(0.8);
+  if (ch.item) {
+    room.send("debug", { spawnItem: ch.item });
+    await pause(0.5);
+    use();
+    await pause(0.8);
+  }
   await walk(ch.stand.x, ch.stand.z);
   await look(turn(ch.at.x, ch.at.z), -0.35, 0.6);
   opened = false;
@@ -1064,6 +1067,77 @@ while (env.FRIEND_SHOW === "fuses") {
   await pause(0.8);
   note(done ? "put the power back on" : "the panel was not done");
   await choreBack("fuses");
+}
+
+// ---------------------------------------------------------------- E4: FRIEND_SHOW=safe
+const sf = config.tasks.hands.safe;
+let safeRounds = 0;
+while (env.FRIEND_SHOW === "safe") {
+  // Every other round they turn past a number (the wheels fall loose) and try the handle off the code (it jams).
+  const careless = safeRounds++ % 2 === 1;
+  await choreStart("safe");
+  if (!(await toChore("safe"))) continue;
+  const stepDeg = 360 / sf.numbers;
+  const code = [7 + (safeRounds % 5), 23, 34 - (safeRounds % 3)];
+  const s: Record<string, number> = { dial: 0, wheels: 0, handle: 0, door: 0, step: 0, give: 0, ticks: 0, contacts: 0, clunks: 0, spoils: 0, jams: 0 };
+  let angle = 0;
+  // The dial turned to an angle at a careful pace: a tick each number, a double click at a gate.
+  const dialTo = async (to: number) => {
+    const from = angle;
+    await chore(s, Math.max(0.8, Math.abs(to - from) / 70), (x) => {
+      const was = angle;
+      angle = from + (to - from) * ease(x);
+      s.ticks! += Math.abs(Math.round(angle / stepDeg) - Math.round(was / stepDeg));
+      s.dial = ((angle % 360) + 360) % 360;
+    });
+    s.contacts! += 1;
+    s.give = 1;
+    send("taskLook", { ...s });
+    await chore(s, 0.5, (x) => (s.give = 1 - x));
+  };
+  const right = (n: number) => { let t = n * stepDeg; while (t < angle + 3) t += 360; return t; };
+  const left = (n: number) => { let t = n * stepDeg; while (t > angle - 3) t -= 360; return t; };
+  const caught = async () => { s.wheels! += 1; s.clunks! += 1; await chore(s, 0.5, () => {}); };
+  await chore(s, 0.8, () => {});
+  if (careless) {
+    await dialTo(right(code[0]!));
+    await dialTo(left(code[1]!) - 25);
+    await caught();
+    s.wheels = 0;
+    s.clunks! -= 1;
+    s.spoils! += 1;
+    await chore(s, 1, () => {});
+    await dialTo(right(code[0]!));
+    await dialTo(left(code[1]!));
+    await caught();
+    await dialTo(right(code[2]!) + 20);
+    await caught();
+    // The handle tried off the code: it jams and the wheels fall loose.
+    await chore(s, 0.6, (x) => (s.handle = sf.jamAt * ease(x)));
+    s.jams! += 1;
+    s.wheels = 0;
+    await chore(s, 0.8, (x) => (s.handle = sf.jamAt * (1 - x)));
+    s.handle = 0;
+    await chore(s, 1, () => {});
+  }
+  await dialTo(right(code[0]!));
+  await dialTo(left(code[1]!));
+  await caught();
+  await dialTo(right(code[2]!));
+  await caught();
+  // The handle down: the bolts draw; the door pulled till it swings open by its own weight.
+  await chore(s, 1.2, (x) => (s.handle = ease(x)));
+  s.handle = 1;
+  s.step = 1;
+  await chore(s, 1.4, (x) => (s.door = sf.doorFreeAt * ease(x)));
+  await chore(s, 1.6, (x) => (s.door = sf.doorFreeAt + (1 - sf.doorFreeAt) * ease(x)));
+  s.door = 1;
+  s.step = 2;
+  send("taskLook", { ...s });
+  send("taskDone", { stationId: "task-safe" });
+  await pause(0.8);
+  note(done ? "opened the safe" : "the safe was not done");
+  await choreBack("safe");
 }
 
 for (;;) {
