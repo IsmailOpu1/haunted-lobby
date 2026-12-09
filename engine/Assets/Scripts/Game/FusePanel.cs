@@ -25,10 +25,11 @@ namespace Haunted.Game
         /// <summary>The fuse k (0 at the left as you face it): its middle across the panel.</summary>
         public static float FuseX(int k) { return 0.135f - 0.09f * k; }
         /// <summary>The pilot lamp's light at full power; an arc's flash.</summary>
-        const float LampLight = 0.6f, LampRange = 2.2f, ArcLight = 5, ArcRange = 2.5f;
-        /// <summary>The spare lying in the tray on its side, its knob out toward you (the panel's axes).</summary>
+        const float LampLight = 0.12f, LampRange = 0.9f, ArcLight = 5, ArcRange = 2.5f;
+        /// <summary>The spare lying in the tray on its side, its knob out toward you (the panel's axes), rolled so a hand takes it
+        /// with the forearm from below.</summary>
         static readonly Vector3 TrayAt = new Vector3(0.02f, TrayY + 0.027f, TrayZ0 + 0.022f);
-        static readonly Quaternion TrayTurn = Quaternion.Euler(0, 0, 90);
+        static readonly Quaternion TrayTurn = Quaternion.Euler(0, 0, -90);
 
         public readonly Transform Root, Panel;
         readonly Transform[] fuses;
@@ -67,7 +68,7 @@ namespace Haunted.Game
                 lamp = glass.GetComponentInChildren<Renderer>();
                 if (lamp != null) lamp.material = Mat(Hex(0x5a1c0c), Look.Glow);
             }
-            lampLight = NewLight("Pilot light", Panel, LampOn + new Vector3(0, 0, 0.05f), Hex(0xffa050), LampRange);
+            lampLight = NewLight("Pilot light", Panel, LampOn + new Vector3(0, 0, 0.08f), Hex(0xff8a40), LampRange);
             arcAt = new GameObject("Arc").transform;
             arcAt.SetParent(Panel, false);
             arcLight = NewLight("Arc light", arcAt, Vector3.zero, Hex(0xc8d8ff), ArcRange);
@@ -265,7 +266,7 @@ namespace Haunted.Game
             bool empty = blown >= 0 && gone != null && gone[blown] && !seated;
             if (clips.gameObject.activeSelf != empty) clips.gameObject.SetActive(empty);
             float p = Mathf.Clamp01((float)power);
-            if (lamp != null) SetGlow(lamp.gameObject, Hex(0xff9a40) * (p * 1.6f));
+            if (lamp != null) SetGlow(lamp.gameObject, Hex(0xff7a30) * (p * 0.7f));
             lampLight.enabled = p > 0;
             lampLight.intensity = LampLight * p * (0.92f + 0.08f * Mathf.Sin(Time.time * 50));
             bool arcing = arc >= 0 && arc < 1;

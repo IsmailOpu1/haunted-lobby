@@ -44,7 +44,7 @@ exec(compile(_text[_text.index("import bmesh"):_text.index("from mathutils")], "
 exec(compile(_text[_text.index("def g(x, y, z):"):_text.index("def bail_arc")], "build_chores_parts.py", "exec"), globals())
 
 # The house's own dull finishes.
-MAHOGANY = mat("mahogany", (0.16, 0.06, 0.03), 0.0, 0.5)
+MAHOGANY = mat("mahogany", (0.075, 0.03, 0.016), 0.0, 0.45)
 SLATE = mat("slate", (0.045, 0.048, 0.055), 0.0, 0.6)
 PORCELAIN = mat("porcelain", (0.62, 0.6, 0.55), 0.0, 0.22)
 SCORCHED = mat("scorched_porcelain", (0.1, 0.075, 0.06), 0.0, 0.6)

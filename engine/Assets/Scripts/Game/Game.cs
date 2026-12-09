@@ -2631,8 +2631,8 @@ namespace Haunted.Game
             var root = board.Root;
             var standAt = root.TransformPoint(Shapes.P(FuseStandRightM, 0, FuseStandOutM));
             var eye = standAt + Vector3.up * FuseEyeM;
-            var look = eye + root.forward * 0.3f + Vector3.down * 0.1f - root.right * 0.04f;
-            var lookTurn = Quaternion.LookRotation((root.forward + Vector3.up * 1.2f).normalized, -root.forward);
+            var look = eye + root.forward * 0.38f + Vector3.down * 0.12f - root.right * 0.02f;
+            var lookTurn = Quaternion.LookRotation((root.forward + Vector3.up * 0.8f).normalized, -root.forward);
             var restAt = eye + root.forward * 0.32f + Vector3.down * 0.42f - root.right * 0.12f;
             var bagAt = eye + root.forward * 0.12f + Vector3.down * 0.72f - root.right * 0.2f;
             // Their hand is on the lever while it is between its ends, or put up a moment ago.

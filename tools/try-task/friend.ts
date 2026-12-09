@@ -692,6 +692,7 @@ const CHORES: Record<string, { id: string; item: string; at: Spot; stand: Spot; 
   trunk: { id: "task-trunk", item: "hammerNails", at: { x: 122.53, z: 3.3 }, stand: { x: 121.6, z: 3.3 }, back: { x: 120.8, z: 2.1 }, watcher: { x: 120.6, z: 4.7 } },
   roses: { id: "task-roses", item: "bucket", at: { x: -8.65, z: -6 }, stand: { x: -7.7, z: -6 }, back: { x: -6.9, z: -7.3 }, watcher: { x: -6.8, z: -4.8 } },
   furnace: { id: "task-boiler", item: "coalScuttle", at: { x: 112.2, z: -20 }, stand: { x: 113.15, z: -20 }, back: { x: 114.1, z: -21 }, watcher: { x: 114.3, z: -18.7 } },
+  fuses: { id: "task-fuses", item: "fuse", at: { x: 122.55, z: -18.6 }, stand: { x: 122.05, z: -18.6 }, back: { x: 121.2, z: -19.7 }, watcher: { x: 121.2, z: -17.4 } },
 };
 /** Over sec seconds, step(t) for t from 0 to 1, telling the look (about ten times a second). */
 async function chore(shown: Record<string, number>, sec: number, step: (t: number) => void) {
@@ -975,6 +976,94 @@ while (env.FRIEND_SHOW === "furnace") {
   await pause(0.8);
   note(done ? "fed the furnace and settled the boiler" : "the furnace was not done");
   await choreBack("furnace");
+}
+
+// ---------------------------------------------------------------- the batch-two tasks (E1): FRIEND_SHOW=fuses
+const fp = config.tasks.hands.fusePanel;
+let fuseRounds = 0;
+while (env.FRIEND_SHOW === "fuses") {
+  // Every other round they forget the lever and a fuse arcs in their fingers.
+  const careless = fuseRounds++ % 2 === 1;
+  await choreStart("fuses");
+  if (!(await toChore("fuses"))) continue;
+  const blown = fuseRounds % fp.fuses;
+  const whole = (blown + 1) % fp.fuses;
+  const f: Record<string, number> = { mains: 1, step: 0, blown, gone: 0, at: -1, stow: 0, insp: 0, bag: 0, back: 0, take: 0, tray: 0, push: 0, seated: 0, power: 0, arcs: 0 };
+  for (let i = 0; i < fp.fuses; i++) f[`f${i}`] = 0;
+  // The new fuse from their bag into the tray.
+  await chore(f, fp.stowSec, (x) => (f.stow = x));
+  f.stow = 0;
+  f.tray = 1;
+  f.step = 1;
+  await chore(f, 0.8, () => {});
+  if (careless) {
+    // A fuse drawn with the power on: it arcs at arcAt, the hand starts back and it snaps home.
+    f.at = whole;
+    await chore(f, 0.9, (x) => (f[`f${whole}`] = fp.arcAt * x));
+    f[`f${whole}`] = 0;
+    f.at = -1;
+    f.arcs = f.arcs! + 1;
+    await chore(f, 1.6, () => {});
+  }
+  // The lever pulled down.
+  await chore(f, 1.4, (x) => (f.mains = 1 - ease(x)));
+  f.mains = 0;
+  await chore(f, 0.5, () => {});
+  // A whole one drawn, looked at and put back; then the burnt one drawn, looked at and bagged.
+  const draw = async (k: number) => {
+    f.at = k;
+    await chore(f, 1.6, (x) => (f[`f${k}`] = ease(x)));
+    f.step = 2;
+    await chore(f, fp.inspectSec, (x) => (f.insp = x));
+    f.insp = 0;
+  };
+  await draw(whole);
+  f.step = 4;
+  await chore(f, fp.backSec, (x) => {
+    f.back = x;
+    f[`f${whole}`] = 1 - x;
+  });
+  f.back = 0;
+  f[`f${whole}`] = 0;
+  f.at = -1;
+  f.step = 1;
+  await chore(f, 0.5, () => {});
+  await draw(blown);
+  f.step = 3;
+  await chore(f, fp.bagSec, (x) => (f.bag = x));
+  f.bag = 0;
+  f.gone = 1 << blown;
+  f[`f${blown}`] = 1;
+  f.at = -1;
+  f.step = 1;
+  await chore(f, 0.6, () => {});
+  // The new fuse from the tray to the empty clips, and pushed home.
+  f.step = 5;
+  f.tray = 0;
+  await chore(f, fp.takeSec, (x) => (f.take = x));
+  f.take = 0;
+  f.at = blown;
+  f.step = 6;
+  await chore(f, 2.2, (x) => (f.push = ease(x)));
+  f.push = 0;
+  f.seated = 1;
+  f.gone = 0;
+  f[`f${blown}`] = 0;
+  f.at = -1;
+  f.step = 1;
+  await chore(f, 0.6, () => {});
+  // The lever put up, and the lights come up.
+  await chore(f, 1.3, (x) => (f.mains = ease(x)));
+  f.mains = 1;
+  f.step = 7;
+  await chore(f, fp.onSec, (x) => (f.power = x));
+  f.step = 8;
+  f.power = 1;
+  send("taskLook", { ...f });
+  send("taskDone", { stationId: "task-fuses" });
+  await pause(0.8);
+  note(done ? "put the power back on" : "the panel was not done");
+  await choreBack("fuses");
 }
 
 for (;;) {

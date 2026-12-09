@@ -21,11 +21,11 @@ namespace Haunted.Game
         const float EyeRightM = 0.05f, EyeOutM = 0.88f;
         /// <summary>From your eyes (right, up, forward as you face the panel): the bag at your hip, where the hand rests, and
         /// where a fuse is held to be looked at.</summary>
-        static readonly Vector3 BagAt = new Vector3(-0.2f, -0.72f, 0.12f), RestAt = new Vector3(-0.12f, -0.42f, 0.32f), LookAt = new Vector3(-0.04f, -0.1f, 0.3f);
+        static readonly Vector3 BagAt = new Vector3(-0.2f, -0.72f, 0.12f), RestAt = new Vector3(-0.12f, -0.42f, 0.32f), LookAt = new Vector3(-0.02f, -0.12f, 0.38f);
         /// <summary>The forearm's way from each grip, in the grip's frame (build_thing_grips.py prints it), and from your body
         /// (right, up, toward you as you face the panel): the forearm comes half the grip's way and half this.</summary>
         static readonly Vector3 PlugArm = new Vector3(-0.27f, 0.47f, -0.84f).normalized, HandleArm = new Vector3(-0.2f, -0.11f, -0.97f).normalized;
-        static readonly Vector3 BodyArm = new Vector3(-0.3f, -0.35f, -0.89f).normalized;
+        static readonly Vector3 BodyArm = new Vector3(-0.3f, -0.6f, -0.74f).normalized;
         const float ArmM = 0.3f, ForearmLong = 1f, FollowPerSec = 12;
         /// <summary>An arc: the hand starts back this far and settles in this long; the view shakes so.</summary>
         const float FlinchM = 0.08f, FlinchSec = 0.4f;
@@ -176,13 +176,14 @@ namespace Haunted.Game
             var m = Moment();
             Hand(dt, m, f.Aim);
             Show(dt, m);
-            if (events.Held != null) events.Held.PointAt = m.Busy ? at : board.Middle;
+            // The torch on the fuse turned before your eyes; else on the panel, so it stays lit as the hand goes to the bag.
+            if (events.Held != null) events.Held.PointAt = logic.Now == FusePanelLogic.Step.Inspect ? at : m.Busy ? Vector3.Lerp(board.Middle, at, 0.3f) : board.Middle;
         }
 
         FusePanel.Moment Moment()
         {
             var look = FromEye(LookAt);
-            var lookTurn = Quaternion.LookRotation((board.Root.forward + Vector3.up * 1.2f).normalized, -board.Root.forward);
+            var lookTurn = Quaternion.LookRotation((board.Root.forward + Vector3.up * 0.8f).normalized, -board.Root.forward);
             int k = logic.At;
             double drawn = k >= 0 ? logic.Drawn[k] : 0;
             return board.Pose(logic.Now, logic.Lever, onLever, k, drawn, logic.Stowing, logic.Inspect, logic.Bag, logic.Back, logic.Take, logic.Push, logic.Power,
