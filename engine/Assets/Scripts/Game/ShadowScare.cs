@@ -19,8 +19,9 @@ namespace Haunted.Game
 
         // Looks only (the model: build_watcher.py, 2.13 m to the hat's top, facing +z).
         static readonly Color Coat = new Color(0.012f, 0.013f, 0.016f);
-        static readonly Color EyeColour = new Color(0.62f, 0.6f, 0.52f);
-        const float EyeHeightM = 1.75f, EyeForwardM = 0.1f, EyeApartM = 0.07f, EyeM = 0.026f;
+        // Bright (they hold out at the far end of a dark corridor) but under the bloom's 2.5: no ghostly glow.
+        static readonly Color EyeColour = new Color(1.9f, 1.85f, 1.65f);
+        const float EyeHeightM = 1.75f, EyeForwardM = 0.13f, EyeApartM = 0.075f, EyeM = 0.03f;
 
         readonly object c, torch;
         readonly ShadowLogic logic;
