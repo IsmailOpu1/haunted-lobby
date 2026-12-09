@@ -23,9 +23,9 @@ namespace Haunted.Game
         /// where a fuse is held to be looked at.</summary>
         static readonly Vector3 BagAt = new Vector3(-0.2f, -0.72f, 0.12f), RestAt = new Vector3(-0.12f, -0.42f, 0.32f), LookAt = new Vector3(-0.02f, -0.12f, 0.38f);
         /// <summary>The forearm's way from each grip, in the grip's frame (build_thing_grips.py prints it), and from your body
-        /// (right, up, toward you as you face the panel): the forearm comes half the grip's way and half this.</summary>
+        /// the elbow's spot from your eyes (right, up, forward).</summary>
         static readonly Vector3 PlugArm = new Vector3(-0.27f, 0.47f, -0.84f).normalized, HandleArm = new Vector3(-0.2f, -0.11f, -0.97f).normalized;
-        static readonly Vector3 BodyArm = new Vector3(-0.2f, -0.75f, -0.63f).normalized;
+        static readonly Vector3 ElbowAt = new Vector3(-0.2f, -0.5f, 0.08f);
         const float ArmM = 0.3f, ForearmLong = 1f, FollowPerSec = 12;
         /// <summary>An arc: the hand starts back this far and settles in this long; the view shakes so.</summary>
         const float FlinchM = 0.08f, FlinchSec = 0.4f;
@@ -260,8 +260,9 @@ namespace Haunted.Game
             palm.localRotation = Quaternion.Inverse(eye.rotation) * turn;
             if (hand != null)
             {
-                                // A pinch leans more on the body's way: the plug grip's own way runs level, and to the left fuses it would cross your view.
-                var way = (turn * (fist ? HandleArm : PlugArm) * (fist ? 1 : 0.5f) + board.Root.TransformDirection(BodyArm)).normalized;
+                                // The forearm runs back toward your elbow, low on your left (mostly toward the eye, so the hands' wider drawing
+                // never flattens it), turned a little the way the grip was made for so the wrist stays straight.
+                var way = ((FromEye(ElbowAt) - at).normalized + turn * (fist ? HandleArm : PlugArm) * 0.4f).normalized;
                 hand.Forearm(Tool.TransformPoint(eye.InverseTransformPoint(at + way * ArmM)));
             }
         }
