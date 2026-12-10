@@ -387,14 +387,15 @@ namespace Haunted.Game
         }
 
         /// <summary>A camera flash: your own whitens the screen, anyone else's lights up where they stand.</summary>
-        public void Flash(bool mine, double x, double z)
+        /// <summary>share: how strong (a task's own little flash is less than the Spirit Camera's).</summary>
+        public void Flash(bool mine, double x, double z, float share = 1)
         {
             double now = Time.realtimeSinceStartupAsDouble;
             bool gentle = Options.Photosensitive;
             if (mine) { ScreenFlashAt = now; ScreenFlashGentle = gentle; return; }
             var light = new GameObject("Flash").AddComponent<Light>();
             light.type = LightType.Point;
-            light.intensity = gentle ? 0 : FlashIntensity;
+            light.intensity = gentle ? 0 : FlashIntensity * share;
             light.range = (float)Json.Num(Json.Obj(config, "camera"), "flashVisibleM");
             light.transform.position = Coords.Place(world, x, z) + Vector3.up * 1.6f;
             light.shadows = LightShadows.None;

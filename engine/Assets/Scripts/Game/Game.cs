@@ -2670,6 +2670,8 @@ namespace Haunted.Game
         const float SafeStillSec = 0.6f;
         /// <summary>A friend's camera is drawn at their eye once it is this far raised.</summary>
         const double GuestUpAt = 0.5;
+        /// <summary>The guest's flash, seen by others: this share of the Spirit Camera's, so the room is only touched by it.</summary>
+        const float GuestFlashShare = 0.12f;
 
         /// <summary>A friend at the safe (E4): kneeling, their fingers on the dial's wing as it turns (and the ticks, the double
         /// clicks, the clunks and the rattle of it, where it is), their fist on the handle, the jam's clank, the bolts, the door
@@ -2746,7 +2748,7 @@ namespace Haunted.Game
             if (!first && Num(c, "flashes") > Num(s.Was, "flashes") && room.State.players.ContainsKey(l.By))
             {
                 var by = room.State.players[l.By];
-                items.Flash(false, by.x, by.z);
+                items.Flash(false, by.x, by.z, GuestFlashShare);
                 TaskSounds.PlayAt("guestShutter", Coords.Place(world, by.x, by.z) + Vector3.up * 1.6f, ClockHeardM, 0);
             }
             s.Was = new Dictionary<string, double>(c);
