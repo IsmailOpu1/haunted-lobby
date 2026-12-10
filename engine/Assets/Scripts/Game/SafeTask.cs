@@ -123,7 +123,6 @@ namespace Haunted.Game
         public override void Leave()
         {
             logic.Left();
-            if (logic.Done) model.Kept = null;
             safe.Set(logic.Angle, 0, logic.Done ? 1 : logic.Handle, logic.Door, true);
             if (pinchHand != null) pinchHand.Drop();
             if (fistHand != null) fistHand.Drop();
