@@ -27,7 +27,7 @@ where they say nothing; the owner can change any of them. All numbers go in `sha
 | 12 | W5 | Tune the spirit radio | Guest Room 2 (default); aerial in the Guest Corridor just outside | nothing | AAA |
 | 13 | W6 | Rebuild the guest register | Restaurant (default) | 4 torn pages | better everything |
 | 14 | W7 | Trap the lost soul | **see conflict 1** | bottle (in the same room) | better everything |
-| 15 | E1 | Restore the power | Service Room, fuse room (default) | a fuse | a solo task |
+| 15 | E1 | Restore the power | Service Room, its east wall by the sink (default) | a fuse | a solo task |
 | 16 | E4 | Open the safe | Guest Room 1, a small iron safe on the floor (default) | the code, in parts (see below) | a solo task |
 
 - **Delete as a task** (T6 candelabra, T7 stove, T8 shutters, T11 cradle): the objects stay as scenery.
