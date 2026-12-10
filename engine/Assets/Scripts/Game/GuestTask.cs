@@ -193,6 +193,7 @@ namespace Haunted.Game
                 // Behind you: lastM back from where you stand, the way you face as it goes there.
                 var back = Vector3.ProjectOnPlane(-eye.forward, Vector3.up).normalized;
                 behindAt = new Vector3(eye.position.x, events.FloorY != null ? events.FloorY() : eye.position.y - 1.55f, eye.position.z) + back * Behind(back);
+                if (logic.Spot < 0) Debug.Log("Guest: behind you, " + (new Vector2(behindAt.x - eye.position.x, behindAt.z - eye.position.z).magnitude).ToString("0.00") + " m back");
             }
             var at = logic.Spot >= 0 && logic.Spot < model.Spots.Count ? model.Spots[logic.Spot] : behindAt;
             if (logic.Lunge < 0) lungeHeld = false;
