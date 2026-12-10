@@ -16,11 +16,11 @@ namespace Haunted.Game
     public class GuestTask : HandsTask
     {
         /// <summary>Where the camera rests in your hand below your eyes, and where it is at your eye (from your eyes: right,
-        /// up, forward); it is drawn until it is this near your eye, then you see through it.</summary>
-        static readonly Vector3 RestAt = new Vector3(-0.07f, -0.22f, 0.3f), EyeAt = new Vector3(0, -0.02f, 0.08f);
+        /// up, forward), where it is last drawn as it comes up, and how far up it is then: from there you see through it.</summary>
+        static readonly Vector3 RestAt = new Vector3(-0.07f, -0.22f, 0.3f), EyeAt = new Vector3(-0.03f, -0.12f, 0.24f);
         /// <summary>At rest the camera is tipped forward this far (its top and lens toward you), level at your eye.</summary>
         const float RestTipDeg = 35;
-        const float SeeThroughAt = 0.97f;
+        const float SeeThroughAt = 0.8f;
         /// <summary>The forearm from the hand: down, back and out to your left side (from your eyes), this long.</summary>
         static readonly Vector3 ArmWay = new Vector3(-0.25f, -0.75f, -0.6f);
         const float ArmM = 0.3f;

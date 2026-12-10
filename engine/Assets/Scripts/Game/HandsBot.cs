@@ -1009,7 +1009,7 @@ namespace Haunted.Game
             int n = 0;
             bool clumsy = Environment.CommandLine.Contains("-guestClumsy");
             Func<int> shots = () => Shots != null ? Shots() : -1;
-            Action<string> shoot = what => { Debug.Log("Hands test: guest " + n.ToString("00") + " " + l.Now + " " + what + " spot " + l.Spot + " off " + t.OffDeg.ToString("0.0") + " deg at " + t.DistM.ToString("0.00") + " m, focus " + l.Focus.ToString("0.00") + ", shots " + l.Shots + ", flashes " + l.Flashes + ", lunge " + l.Lunge.ToString("0.00") + ", your film " + shots()); Shot(ShotDir + "/guest-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + (what != "" ? "-" + what : "") + ".png"); };
+            Action<string> shoot = what => { Debug.Log("Hands test: guest " + n.ToString("00") + " " + l.Now + " " + what + " lens " + l.Lens.ToString("0.00") + " spot " + l.Spot + " off " + t.OffDeg.ToString("0.0") + " deg at " + t.DistM.ToString("0.00") + " m, focus " + l.Focus.ToString("0.00") + ", shots " + l.Shots + ", flashes " + l.Flashes + ", lunge " + l.Lunge.ToString("0.00") + ", your film " + shots()); Shot(ShotDir + "/guest-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + (what != "" ? "-" + what : "") + ".png"); };
             if (Environment.CommandLine.Contains("-guestNoFilm"))
             {
                 for (int i = 0; i < 12 && shots() > 0; i++) { Send("photo", null); yield return Wait(0.3); }
@@ -1019,6 +1019,9 @@ namespace Haunted.Game
             Debug.Log("Hands test: the guest, spots " + t.model.Spots.Count + ", your film " + filmAtStart);
             shoot("raising");
             double w = 0;
+            while (l.Lens < 0.5 && w < 2) { w += Dt; yield return null; }
+            shoot("half-up");
+            w = 0;
             stuck = 0; while (GoingG("g0", l) && l.Now == GuestLogic.Step.Raise && w < 4) { w += Dt; yield return null; }
             yield return Wait(0.3);
             shoot("through");
@@ -1088,6 +1091,7 @@ namespace Haunted.Game
                     followTask = Hands.Task;
                     t = (GuestTask)Hands.Task;
                     l = t.logic;
+                    shoot("back-raising");
                     Debug.Log("Hands test: back at the guest: photographs kept " + l.Shots + " (were " + kept + ")");
                     w = 0;
                     stuck = 0; while (GoingG("g5", l) && l.Now == GuestLogic.Step.Raise && w < 4) { w += Dt; yield return null; }
