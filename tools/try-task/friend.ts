@@ -1144,7 +1144,7 @@ while (env.FRIEND_SHOW === "safe") {
 // ---------------------------------------------------------------- N7: FRIEND_SHOW=guest
 // The guest's spots in Guest Room 3 (maps/hotel task-guest trial.spots): they turn to one, hold still, and the flash goes off.
 const gu = config.tasks.hands.guest;
-const GUEST_SPOTS = [{ x: 86.4, z: -13.35 }, { x: 83.5, z: -11.35 }, { x: 81, z: -12.25 }, { x: 81.45, z: -9.6 }, { x: 83.4, z: -7.65 }, { x: 87.95, z: -11.6 }];
+const GUEST_SPOTS = [{ x: 86.6, z: -12.95 }, { x: 83.5, z: -11.35 }, { x: 81, z: -12.25 }, { x: 81.45, z: -9.6 }, { x: 83.4, z: -7.65 }, { x: 87.95, z: -11.6 }];
 let guestRounds = 0;
 while (env.FRIEND_SHOW === "guest") {
   // Every other round one flash goes off too soon, at nothing.

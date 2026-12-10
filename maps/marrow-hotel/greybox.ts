@@ -826,7 +826,7 @@ piece("bridal-classic-nightstand-1", "table", "Bridal Suite", -7.75, 18.18, 0.56
           trial: {
             only: true,
             spots: [
-              { x: -13.6, z: -13.35 },
+              { x: -13.4, z: -12.95 },
               { x: -16.5, z: -11.35 },
               { x: -19.0, z: -12.25 },
               { x: -18.55, z: -9.6 },
