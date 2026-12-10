@@ -28,6 +28,7 @@ namespace Haunted.Game
         public const float ChestM = 1.25f;
         const float GuestHeightM = 1.68f, ClearAlpha = 0.28f, FocusAlpha = 0.55f, LungeStopM = 0.45f;
         static readonly Color Pale = new Color(0.78f, 0.84f, 0.9f);
+        const float GlowShare = 0.3f;
 
         public readonly GuestModel model;
         public readonly GuestLogic logic;
@@ -91,6 +92,9 @@ namespace Haunted.Game
             if (guest != null)
             {
                 guestMat = Mat(Pale, Look.Clear, ClearAlpha);
+                // A faint glow of its own, so no part of it (the hair, a face turned from your torch) goes black.
+                guestMat.EnableKeyword("_EMISSION");
+                guestMat.SetColor("_EmissionColor", Pale * GlowShare);
                 foreach (var r in guest.Root.GetComponentsInChildren<Renderer>(true))
                 {
                     var mats = new Material[r.sharedMaterials.Length];
