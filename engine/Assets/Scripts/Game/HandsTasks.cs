@@ -52,6 +52,9 @@ namespace Haunted.Game
         public Func<bool> MayScare, TakeScare;
         public bool AlwaysScare;
         public Action<float, float> Shake;
+        /// <summary>Your camera's viewfinder up or down for a task (the guest's, N7), and its flash going off.</summary>
+        public Action<bool> Viewfinder;
+        public Action Flash;
     }
 
     public abstract class HandsTask
@@ -126,6 +129,7 @@ namespace Haunted.Game
             if (trial && model.Kind == "boiler") return new FurnaceTask((BoilerModel)model, events);
             if (model.Kind == "fuses") return new FusePanelTask((FusesModel)model, events);
             if (model.Kind == "safe") return new SafeTask((SafeModel)model, events);
+            if (model.Kind == "guest") return new GuestTask((GuestModel)model, events);
             switch (model.Kind)
             {
                 case "candelabra": return new CandelabraTask((CandelabraModel)model, events);

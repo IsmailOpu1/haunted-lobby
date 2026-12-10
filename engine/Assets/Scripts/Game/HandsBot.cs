@@ -27,6 +27,8 @@ namespace Haunted.Game
         public string ShotDir;
         /// <summary>The relic in your hands ("" for none), and a relic's status by id.</summary>
         public Func<string> Carrying;
+        /// <summary>Your camera's shots left (the guest's task spends none).</summary>
+        public Func<int> Shots;
         public Func<string, string> RelicStatus;
         /// <summary>The relic door (sim x, z) and the axis its wall runs along.</summary>
         [NonSerialized] public double DoorX, DoorZ;
@@ -215,6 +217,7 @@ namespace Haunted.Game
             if (task is FurnaceTask) return Furnace((FurnaceTask)task);
             if (task is FusePanelTask) return Fuses((FusePanelTask)task);
             if (task is SafeTask) return Safe((SafeTask)task);
+            if (task is GuestTask) return Guest((GuestTask)task);
             if (task is FingerPianoTask) return Finger((FingerPianoTask)task);
             if (task is PalmMirrorTask) return Palm((PalmMirrorTask)task);
             if (task is MirrorTask) return Mirror((MirrorTask)task);
@@ -995,6 +998,115 @@ namespace Haunted.Game
         /// past the second number so the wheels fall loose, dials the third wrong and jams the handle (the ghost hears it),
         /// steps away with two wheels caught and comes back (they stay caught), and turns the handle late with a drifting hand.
         /// </summary>
+        /// <summary>
+        /// The guest (N7): turned to it, held still until it comes clear, a click; again where it stands next, and behind.
+        /// -guestClumsy: a click before it is in focus and one at nothing (both wasted), and a step away and back between
+        /// photographs (those taken are kept). -guestNoFilm: your own camera's shots all spent first (the task needs none).
+        /// </summary>
+        IEnumerator Guest(GuestTask t)
+        {
+            var l = t.logic;
+            int n = 0;
+            bool clumsy = Environment.CommandLine.Contains("-guestClumsy");
+            Func<int> shots = () => Shots != null ? Shots() : -1;
+            Action<string> shoot = what => { Debug.Log("Hands test: guest " + n.ToString("00") + " " + l.Now + " " + what + " spot " + l.Spot + " off " + t.OffDeg.ToString("0.0") + " deg at " + t.DistM.ToString("0.00") + " m, focus " + l.Focus.ToString("0.00") + ", shots " + l.Shots + ", flashes " + l.Flashes + ", lunge " + l.Lunge.ToString("0.00") + ", your film " + shots()); Shot(ShotDir + "/guest-" + (n++).ToString("00") + "-" + l.Now.ToString().ToLower() + (what != "" ? "-" + what : "") + ".png"); };
+            if (Environment.CommandLine.Contains("-guestNoFilm"))
+            {
+                for (int i = 0; i < 12 && shots() > 0; i++) { Send("photo", null); yield return Wait(0.3); }
+                Debug.Log("Hands test: guest, your film spent: " + shots() + " left");
+            }
+            int filmAtStart = shots();
+            Debug.Log("Hands test: the guest, spots " + t.model.Spots.Count + ", your film " + filmAtStart);
+            shoot("raising");
+            double w = 0;
+            stuck = 0; while (GoingG("g0", l) && l.Now == GuestLogic.Step.Raise && w < 4) { w += Dt; yield return null; }
+            yield return Wait(0.3);
+            shoot("through");
+            Func<Vector3> at = () => t.GuestAt + Vector3.up * GuestTask.ChestM;
+            bool wastedEarly = false, wastedAtNothing = false, steppedAway = false;
+            while (!l.Done && l.Now != GuestLogic.Step.Lower)
+            {
+                w = 0;
+                stuck = 0; while (GoingG("g1", l) && l.Now == GuestLogic.Step.Gone && w < 4) { w += Dt; yield return null; }
+                if (clumsy && !wastedAtNothing)
+                {
+                    // A click at nothing: the plate is wasted.
+                    Me.Yaw += 1.2;
+                    yield return Wait(0.6);
+                    Press(); yield return null; Release();
+                    yield return Wait(0.2);
+                    shoot("wasted-nothing");
+                    wastedAtNothing = true;
+                    yield return Wait(0.6);
+                }
+                yield return Aim(at());
+                shoot(l.Spot < 0 ? "behind" : "found");
+                if (clumsy && !wastedEarly)
+                {
+                    // Too soon: clicked before it came clear.
+                    Press(); yield return null; Release();
+                    yield return Wait(0.2);
+                    shoot("wasted-soon");
+                    wastedEarly = true;
+                    yield return Wait(0.5);
+                }
+                w = 0;
+                bool half = false;
+                stuck = 0;
+                while (GoingG("g2", l) && l.Now == GuestLogic.Step.Look && l.Focus < 1 && w < 5)
+                {
+                    // Held on it (it may come at you, from behind): the view follows it.
+                    if (l.Lunge >= 0) { var d = (at() - Me.Camera.transform.position).normalized; Me.Yaw = Math.Atan2(-d.x, d.z); Me.Pitch = Math.Asin(d.y); }
+                    if (!half && l.Focus > 0.5) { half = true; shoot("focusing"); }
+                    w += Dt;
+                    yield return null;
+                }
+                shoot("focused");
+                int before = l.Shots;
+                Press(); yield return null; Release();
+                yield return Wait(0.05);
+                shoot("flash");
+                yield return Wait(0.4);
+                shoot(l.Shots > before ? "taken" : "missed");
+                if (clumsy && !steppedAway && l.Shots == 1)
+                {
+                    steppedAway = true;
+                    int kept = l.Shots;
+                    fetching = true;
+                    Send("taskCancel", null);
+                    w = 0;
+                    stuck = 0; while (GoingG("g3", l) && Hands.Active && w < 3) { w += Dt; yield return null; }
+                    yield return Wait(1.2);
+                    Send("use", new Dictionary<string, object> { { "down", true } });
+                    yield return Wait(0.2);
+                    Send("use", new Dictionary<string, object> { { "down", false } });
+                    w = 0;
+                    stuck = 0; while (GoingG("g4", l) && !Hands.Active && w < 3) { w += Dt; yield return null; }
+                    fetching = false;
+                    if (!Hands.Active || !(Hands.Task is GuestTask)) { Debug.Log("Hands test: the guest did not open again"); yield break; }
+                    followTask = Hands.Task;
+                    t = (GuestTask)Hands.Task;
+                    l = t.logic;
+                    Debug.Log("Hands test: back at the guest: photographs kept " + l.Shots + " (were " + kept + ")");
+                    w = 0;
+                    stuck = 0; while (GoingG("g5", l) && l.Now == GuestLogic.Step.Raise && w < 4) { w += Dt; yield return null; }
+                    shoot("back");
+                }
+            }
+            w = 0;
+            stuck = 0; while (GoingG("g6", l) && !l.Done && w < 4) { w += Dt; yield return null; }
+            Debug.Log("Hands test: guest photographed " + l.Shots + ", flashes " + l.Flashes + ", started back " + l.Start + "; your film " + filmAtStart + " then " + shots());
+        }
+
+        /// <summary>A wait at the guest that has gone on too long: says where and how it is, and gives up.</summary>
+        bool GoingG(string where, GuestLogic l)
+        {
+            stuck += Dt;
+            if (stuck < 15) return true;
+            Debug.Log("Hands test: guest stuck at wait " + where + ": " + l.Now + " spot " + l.Spot + " focus " + l.Focus.ToString("0.00") + " shots " + l.Shots);
+            return false;
+        }
+
         IEnumerator Safe(SafeTask t)
         {
             var l = t.logic;

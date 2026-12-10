@@ -964,6 +964,37 @@ namespace Haunted.Game
                     foreach (var s in new[] { 0.35, 0.8, 1.3 }) Noise(b, Filter.BandPass, Fixed(3400), 4, Tone(0.08, 0.01, s), s, s + 0.02);
                     return b;
                 }
+                case "guestShutter":
+                {
+                    // An old camera's shutter and flash: a crisp double snap of the blades, the bulb's soft pop under it.
+                    var b = New(0.3);
+                    Noise(b, Filter.BandPass, Fixed(3400), 4, Tone(0.45, 0.008, 0), 0, 0.02);
+                    Noise(b, Filter.BandPass, Fixed(2800), 4, Tone(0.35, 0.01, 0.05), 0.05, 0.075);
+                    Noise(b, Filter.LowPass, Fixed(1200), 1, Tone(0.3, 0.12, 0.005), 0.005, 0.22);
+                    return b;
+                }
+                case "guestFocus":
+                {
+                    // The lens coming into focus on it: a soft brass click of the focusing ring settling.
+                    var b = New(0.08);
+                    Noise(b, Filter.BandPass, Fixed(4200), 7, Tone(0.16, 0.008, 0), 0, 0.015);
+                    return b;
+                }
+                case "guestPlate":
+                {
+                    // The photograph taken: the plate slides out and the next drops in, a dry wooden slide and a knock.
+                    var b = New(0.5);
+                    Noise(b, Filter.BandPass, Exp(1400, 2200, 0.05, 0.3), 2, Tone(0.18, 0.12, 0.05), 0.05, 0.32);
+                    Noise(b, Filter.LowPass, Fixed(700), 1, Tone(0.32, 0.05, 0.34), 0.34, 0.42);
+                    return b;
+                }
+                case "guestThere":
+                {
+                    // It stands somewhere again: a faint low breath of air through the room.
+                    var b = New(1.4);
+                    Noise(b, Filter.BandPass, Exp(300, 520, 0, 1.2), 1.2, Tone(0.16, 0.6, 0), 0, 1.35);
+                    return b;
+                }
                 case "safeTick":
                 {
                     // A number of the dial passing the mark: a dry little tick.

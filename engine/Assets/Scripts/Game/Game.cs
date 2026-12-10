@@ -137,6 +137,7 @@ namespace Haunted.Game
             else if (bag.Held != (heldSent ?? night.ServerHeld)) { heldSent = bag.Held; room.Send("hold", new Dictionary<string, object> { { "what", heldSent } }); }
             else if (heldSent == null) heldSent = bag.Held;
             if (bag.Held != "camera") hud.CameraRaised = false;
+            if (!hands.Active) hud.TaskViewfinder = false;
             if (hud.CameraRaised != raiseSent) { raiseSent = hud.CameraRaised; room.Send("raise", new Dictionary<string, object> { { "up", raiseSent } }); }
             string kind = !usable || hands.Active || hud.CameraRaised ? "" : night.KindOf(bag.Held) ?? bag.Held;
             // Something big hangs from your hand at your side, out of sight (GDD 26.18).
@@ -1601,7 +1602,7 @@ namespace Haunted.Game
                 held.Fill(fillSky, fillGround);
                 me.BeamTo = held.BeamTo;
                 me.BeamFrom = held.Update(Time.deltaTime, me.Camera.transform.position, me.Yaw, me.Pitch,
-                    (mine == null || mine.health != "dead") && (!hands.Active || hands.HandsShown) && !hud.CameraRaised, flashlightWas, flicker, dressed != null ? dressed.Power : 1);
+                    (mine == null || mine.health != "dead") && (!hands.Active || hands.HandsShown) && !hud.CameraRaised && !hud.TaskViewfinder, flashlightWas, flicker, dressed != null ? dressed.Power : 1);
                 if (night.End != null || (night.Me != null && night.Me.health != "alive")) CloseWheel(false);
                 if (bot != null) bot.Frame();
                 UpdateHands(Time.deltaTime);
@@ -2009,6 +2010,8 @@ namespace Haunted.Game
                 Lean = at => me.LeanTo = at,
                 Face = me.Face,
                 Shake = me.Shake,
+                Viewfinder = up => hud.TaskViewfinder = up,
+                Flash = () => items.Flash(true, me.State.X, me.State.Z),
                 AlwaysScare = tryTask != null,
                 MayScare = () => night.End == null && string.IsNullOrEmpty(room.State.meeting) && !haunting.Hunting && !haunting.Warned(Time.realtimeSinceStartupAsDouble),
                 TakeScare = () => tryTask != null ? Scares.On : scares.Take(Time.realtimeSinceStartupAsDouble),
@@ -2072,6 +2075,7 @@ namespace Haunted.Game
                 if (stations.Hands(l.StationId) is BoilerModel boilerModel) { if (l.Chore != null && l.Chore.ContainsKey("hatch")) ShowFurnaceLook(l, boilerModel, near, work, dt); continue; }
                 if (stations.Hands(l.StationId) is FusesModel fusesModel) { if (l.Chore != null && l.Chore.ContainsKey("mains")) ShowFuseLook(l, fusesModel, near, work, dt); continue; }
                 if (stations.Hands(l.StationId) is SafeModel safeModel) { if (l.Chore != null && l.Chore.ContainsKey("dial")) ShowSafeLook(l, safeModel, near, work, dt); continue; }
+                if (stations.Hands(l.StationId) is GuestModel) { if (l.Chore != null && l.Chore.ContainsKey("lens")) ShowGuestLook(l, work); continue; }
                 var model = stations.Hands(l.StationId) as LetterModel;
                 if (model == null) continue;
                 // What you did yourself you know best.
@@ -2664,6 +2668,8 @@ namespace Haunted.Game
         const float SafeKneelRightM = 0.05f, SafeKneelOutM = 0.66f;
         /// <summary>A friend's fingers stay on the wing this long after the dial last turned.</summary>
         const float SafeStillSec = 0.6f;
+        /// <summary>A friend's camera is drawn at their eye once it is this far raised.</summary>
+        const double GuestUpAt = 0.5;
 
         /// <summary>A friend at the safe (E4): kneeling, their fingers on the dial's wing as it turns (and the ticks, the double
         /// clicks, the clunks and the rattle of it, where it is), their fist on the handle, the jam's clank, the bolts, the door
@@ -2726,6 +2732,27 @@ namespace Haunted.Game
             };
         }
 
+        /// <summary>
+        /// A friend at the guest (N7, GDD 26.18): only their camera at their eye, and its flash going off each time they
+        /// click. The guest itself is never shown: only the one at the lens sees it.
+        /// </summary>
+        void ShowGuestLook(Night.TaskLook l, Dictionary<string, RemotePlayers.Work> work)
+        {
+            if (l.By == "" || l.By == room.SessionId) return;
+            var c = l.Chore;
+            bool first = !choresShown.TryGetValue(l.StationId, out var s);
+            if (first) choresShown[l.StationId] = s = new ChoreShown { Was = new Dictionary<string, double>(c) };
+            looksShown[l.StationId] = l;
+            if (!first && Num(c, "flashes") > Num(s.Was, "flashes") && room.State.players.ContainsKey(l.By))
+            {
+                var by = room.State.players[l.By];
+                items.Flash(false, by.x, by.z);
+                TaskSounds.PlayAt("guestShutter", Coords.Place(world, by.x, by.z) + Vector3.up * 1.6f, ClockHeardM, 0);
+            }
+            s.Was = new Dictionary<string, double>(c);
+            if (Num(c, "lens") > GuestUpAt) work[l.By] = new RemotePlayers.Work { CameraUp = true };
+        }
+
         /// <summary>A furnace nobody is at (or only you, done with it) burns on: its flames lick and its light flickers.</summary>
         void FurnacesBurn(float dt, HashSet<string> drawn)
         {
@@ -2768,6 +2795,7 @@ namespace Haunted.Game
                 if (stations.Hands(t.Id) is BoilerModel boilerModel) { boilerModel.Kept = null; if (boilerModel.Board != null) boilerModel.Board.Rest(null); }
                 if (stations.Hands(t.Id) is FusesModel fusesModel) { fusesModel.Kept = null; if (fusesModel.Board != null) fusesModel.Board.Rest(null, fusesModel.Blown); }
                 if (stations.Hands(t.Id) is SafeModel safeModel) { safeModel.Kept = null; if (safeModel.Safe != null) safeModel.Safe.Set(0, 0, 0, 0, true); }
+                if (stations.Hands(t.Id) is GuestModel guestModel) guestModel.Kept = null;
                 var model = stations.Hands(t.Id) as LetterModel;
                 if (model == null || model.Kept == null) continue;
                 model.Kept = null;
@@ -2778,7 +2806,7 @@ namespace Haunted.Game
 
         void UpdateHands(float dt)
         {
-            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : hands.Shown.ContainsKey("plugs") ? "plugBoard" : hands.Shown.ContainsKey("nails") ? "nailTrunk" : hands.Shown.ContainsKey("pump") ? "waterRoses" : hands.Shown.ContainsKey("hatch") ? "furnace" : hands.Shown.ContainsKey("mains") ? "fusePanel" : hands.Shown.ContainsKey("dial") ? "safe" : "lighter", "lookHz")))
+            if (hands.Active && taskState == "open" && hands.Shown != null && (hands.Task.Beats != beatsSent || Time.realtimeSinceStartupAsDouble - lookSentAt > 1 / HandsConfig.N(hands.Shown.ContainsKey("wiping") ? "wipe" : hands.Shown.ContainsKey("presses") ? "piano" : hands.Shown.ContainsKey("minutes") ? "windClock" : hands.Shown.ContainsKey("plugs") ? "plugBoard" : hands.Shown.ContainsKey("nails") ? "nailTrunk" : hands.Shown.ContainsKey("pump") ? "waterRoses" : hands.Shown.ContainsKey("hatch") ? "furnace" : hands.Shown.ContainsKey("mains") ? "fusePanel" : hands.Shown.ContainsKey("dial") ? "safe" : hands.Shown.ContainsKey("lens") ? "guest" : "lighter", "lookHz")))
             {
                 beatsSent = hands.Task.Beats;
                 lookSentAt = Time.realtimeSinceStartupAsDouble;
@@ -2932,6 +2960,7 @@ namespace Haunted.Game
                     Send = (type, body) => room.Send(type, body), Shot = path => { ScreenCapture.CaptureScreenshot(path); Debug.Log("Screenshot " + path); },
                     Hands = hands, Me = me, Map = map, Stations = stations, ShotDir = handsShots,
                     Carrying = () => night.Me != null ? night.Me.relic : "",
+                    Shots = () => night.Me != null ? night.Me.cameraShots : -1,
                     RelicStatus = id => { Relic r; return room.State.relics.TryGetValue(id, out r) ? r.status : "?"; },
                 };
                 // The relic door, from the map data.

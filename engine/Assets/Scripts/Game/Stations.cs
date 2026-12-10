@@ -82,6 +82,14 @@ namespace Haunted.Game
         public SafeLogic Kept;
         public bool Done;
     }
+    public class GuestModel : HandsModel
+    {
+        /// <summary>The guest who isn't there (N7, GDD 26.18): nothing in the room; where the guest may stand (the world, on
+        /// the floor); what you have done of it so far.</summary>
+        public string Id;
+        public readonly List<Vector3> Spots = new List<Vector3>();
+        public GuestLogic Kept;
+    }
     public class PortraitsModel : HandsModel { public List<GameObject> Frames; public Action<double[]> SetTilt; }
     public class RosesModel : HandsModel
     {
@@ -234,6 +242,12 @@ namespace Haunted.Game
                         safeModel.CardSpots.Add(spot);
                     }
                 }
+                if (view.Hands is GuestModel guestModel)
+                {
+                    guestModel.Id = def.Id;
+                    guestModel.Root = view.Root;
+                    foreach (var s in def.Spots) guestModel.Spots.Add(Coords.Place(world, s.X, s.Z));
+                }
                 if (def.Clue != null)
                 {
                     Action<int> setTime;
@@ -316,6 +330,7 @@ namespace Haunted.Game
                 case "shutters": return Shutters(dressed);
                 case "fuses": return Fuses();
                 case "safe": return SafeBox();
+                case "guest": return new StationView { Root = NewRoot("Guest"), Hands = new GuestModel { Kind = "guest" } };
                 // The portraits hang in a dressed corridor (the browser asks for its bench).
                 default: return Portraits(drawn.Contains("guest-west-bench"));
             }

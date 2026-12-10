@@ -37,6 +37,8 @@ namespace Haunted.Game
         public bool ShowTasks;
         /// <summary>The Spirit Camera's viewfinder is up (click with the camera in your hand).</summary>
         public bool CameraRaised;
+        /// <summary>Your camera at your eye for a task (the guest's, N7): the same viewfinder, its own words.</summary>
+        public bool TaskViewfinder;
         /// <summary>
         /// What you hear that matters, in words, each with an arrow toward it (GDD 23 subtitles;
         /// game.ts updateWhereabouts): the relic's music box, the bell, a slammed door, the ghost.
@@ -303,7 +305,7 @@ namespace Haunted.Game
             }
             else Ui.SetRoom(null, null);
 
-            Ui.SetCameraRaised(live && CameraRaised);
+            Ui.SetCameraRaised(live && (CameraRaised || TaskViewfinder), TaskViewfinder ? "Click to take the photo · step away to lower it" : null);
             Ui.SetSoundCues(SoundCues, live && !meeting);
             Ui.SetLooking(live && !meeting && Cursor.lockState == CursorLockMode.Locked, RoomPage);
 
@@ -454,12 +456,12 @@ namespace Haunted.Game
                 if (WheelOpen) PowerHud.DrawWheel(night.Powers, WheelSelected, label);
             }
 
-            if (CameraRaised)
+            if (CameraRaised || TaskViewfinder)
             {
                 var frame = new Rect(Screen.width * 0.2f, Screen.height * 0.18f, Screen.width * 0.6f, Screen.height * 0.6f);
                 foreach (var edge in new[] { new Rect(frame.x, frame.y, frame.width, 2), new Rect(frame.x, frame.yMax, frame.width, 2), new Rect(frame.x, frame.y, 2, frame.height), new Rect(frame.xMax, frame.y, 2, frame.height + 2) })
                     Fill(edge, new Color(1, 1, 1, 0.7f));
-                GUI.Label(new Rect(frame.x, frame.yMax + 8, frame.width, 30), "Click to take the photo · put the camera away to lower it", new GUIStyle(label) { alignment = TextAnchor.UpperCenter });
+                GUI.Label(new Rect(frame.x, frame.yMax + 8, frame.width, 30), TaskViewfinder ? "Click to take the photo · step away to lower it" : "Click to take the photo · put the camera away to lower it", new GUIStyle(label) { alignment = TextAnchor.UpperCenter });
             }
             DrawSoundCues();
 

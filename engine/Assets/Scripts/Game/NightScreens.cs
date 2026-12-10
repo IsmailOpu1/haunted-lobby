@@ -267,10 +267,10 @@ namespace Haunted.Game
             roomName.RemoveFromClassList("on");
         }
 
-        public void SetCameraRaised(bool raised)
+        public void SetCameraRaised(bool raised, string text = null)
         {
             Show(viewfinder, raised);
-            if (raised) Set(viewfinderText, "Click to take the photo · put the camera away to lower it");
+            if (raised) Set(viewfinderText, text ?? "Click to take the photo · put the camera away to lower it");
         }
 
         /// <summary>main.ts setSoundCues: one row each, an arrow toward it unless it is everywhere.</summary>

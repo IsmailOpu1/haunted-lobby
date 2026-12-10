@@ -170,6 +170,8 @@ namespace Haunted.Game
         class View
         {
             public GameObject Root;
+            /// <summary>Their camera at their eye for a task (Work.CameraUp).</summary>
+            public bool CameraUp;
             /// <summary>The plain body, while no character's model is in.</summary>
             public GameObject Plain;
             public Material PlainMaterial;
@@ -429,6 +431,8 @@ namespace Haunted.Game
             public Vector3 HandAt;
             public Quaternion HandTurn;
             public string HandGrip;
+            /// <summary>Only their camera at their eye (the guest's task, N7): no work pose, as if they held it up themselves.</summary>
+            public bool CameraUp;
         }
 
         /// <summary>Nothing solid between two simulation points (the game's collision); for looks only.</summary>
@@ -437,7 +441,12 @@ namespace Haunted.Game
         /// <summary>Every frame: who works at what (GDD 26.18).</summary>
         public void ShowWork(Dictionary<string, Work> work)
         {
-            foreach (var kv in views) kv.Value.Job = work.TryGetValue(kv.Key, out var w) ? w : null;
+            foreach (var kv in views)
+            {
+                var w = work.TryGetValue(kv.Key, out var job) ? job : null;
+                kv.Value.CameraUp = w != null && w.CameraUp;
+                kv.Value.Job = w != null && w.CameraUp ? null : w;
+            }
         }
 
         /// <summary>At a mirror they stand nearer, move along a little with the hand, and face it.</summary>
@@ -613,12 +622,12 @@ namespace Haunted.Game
             if (job == null || !job.Lit) v.LitAt = Time.timeAsDouble;
             string act = alive ? v.State.Action ?? "" : "", holds = alive ? v.State.Holding ?? "" : "";
             v.Poured = act == "salt" ? Mathf.MoveTowards(v.Poured, 1, dt / PourSec) : 0;
-            string thing = job != null ? (job.Wipe || job.Play || job.Wind != null || job.Plugs != null || job.Chore ? "" : "lighter") : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" ? "camera" : holds;
+            string thing = job != null ? (job.Wipe || job.Play || job.Wind != null || job.Plugs != null || job.Chore ? "" : "lighter") : act == "salt" ? "salt" : act == "placeRelic" ? "relic" : holds == "cameraUp" || v.CameraUp ? "camera" : holds;
             if (!alive || Array.IndexOf(BodyPose.Kinds, thing) < 0) thing = "";
             var w = new BodyPose.Wanted
             {
                 Up = alive, Torch = true, TorchOn = v.State.FlashlightOn, Thing = thing,
-                Aim = holds == "cameraUp", Pour = act == "salt" ? v.Poured : -1, Place = act == "placeRelic", PlaceAt = RelicSlot,
+                Aim = holds == "cameraUp" || v.CameraUp, Pour = act == "salt" ? v.Poured : -1, Place = act == "placeRelic", PlaceAt = RelicSlot,
                
                 Facing = root.rotation, PitchDeg = (float)(v.Pitch * Mathf.Rad2Deg),
                 Play = v.Playing, Presses = job != null && job.Play ? job.Presses : 0, Wrongs = job != null && job.Play ? job.Wrongs : 0,
