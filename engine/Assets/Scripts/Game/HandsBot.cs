@@ -1030,6 +1030,9 @@ namespace Haunted.Game
             while (!l.Done && l.Now != GuestLogic.Step.Lower)
             {
                 w = 0;
+                // Clumsy, before the last: turned with your back to the bed, so behind you there is no room to stand at
+                // its full distance (it stands nearer, clear of it).
+                if (clumsy && l.Shots == GuestLogic.ShotsNeeded - 1 && l.Now == GuestLogic.Step.Gone) { Me.LetGoFace(); Me.Yaw = Math.PI; Me.Pitch = 0; }
                 stuck = 0; while (GoingG("g1", l) && l.Now == GuestLogic.Step.Gone && w < 4) { w += Dt; yield return null; }
                 if (clumsy && !wastedAtNothing)
                 {
