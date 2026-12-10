@@ -28,7 +28,7 @@ where they say nothing; the owner can change any of them. All numbers go in `sha
 | 13 | W6 | Rebuild the guest register | Restaurant (default) | 4 torn pages | better everything |
 | 14 | W7 | Trap the lost soul | **see conflict 1** | bottle (in the same room) | better everything |
 | 15 | E1 | Restore the power | Service Room, fuse room (default) | a fuse | a solo task |
-| 16 | E4 | Open the safe | Guest Room 1, a wall safe (default) | the code, in parts (see below) | a solo task |
+| 16 | E4 | Open the safe | Guest Room 1, a small iron safe on the floor (default) | the code, in parts (see below) | a solo task |
 
 - **Delete as a task** (T6 candelabra, T7 stove, T8 shutters, T11 cradle): the objects stay as scenery.
 - **Delete** (T9 portraits, T12 bedsheets): the task objects go; the rooms keep furniture that fits.
@@ -353,7 +353,7 @@ Each step ends with tests passing, a commit, and a build for the owner to play.
 | **4** | Creaks, friends' steps, the doll (small, quick wins) | the owner plays it. **Done 2026-12-01: the owner on the doll and the friend's steps: "Yes, both good"** |
 | **5** | The reworks, one at a time: T10, T4, T1, T2, T5, T13, T14 | each rated. T10 rated "4 or better", 2026-12-01; T4 rated "4 or better", 2026-12-04; T1 passed ("clock is good"), 2026-12-04; T2 rated 3, 2026-12-05; fixed the same day from the owner's notes (the plug stays in the hand, yours and a friend's; slower), rechecked with the next batch. **From here in batches (section 10): T5, T13, T14 together.** Batch 1 built 2026-12-05 (the roses watered from the pump, the trunk nailed shut, the furnace fed with two scuttles and the valve turned; each alone and seen by a friend, robot runs and key frames checked, check-sim and vitest green; in `E:/HauntedLobby/try`). Owner, 2026-12-06: T13 trunk "good"; T5 could not be finished (the pour was too fiddly), so it now pours with the right mouse button; T14 now needs one scuttle or two at random. Owner, 2026-12-09: batch 1 passed ("we can pass them"), no numbers; T2's recheck taken as passed with it. **Step 5 done** |
 | **6** | Rain and storm; then pictures, bed, shadow | the owner plays each; smooth on Low. **Built 2026-12-09** (section 6); awaiting the owner's rating of the four together |
-| **7** | The new, one at a time: E1, E4, N7, W6, N3, W2, W5, W7 | each rated |
+| **7** | The new, one at a time: E1, E4, N7, W6, N3, W2, W5, W7 | each rated. **Batch 2 (E1, E4, N7) built 2026-12-10**: each alone, clumsy and seen by a friend, on Low too; robot runs and key frames checked; check-sim and vitest green; try files in `E:/HauntedLobby/try`. Awaiting the owner's rating of the three together |
 | **8** | Full nights with bots, then friends: times, balance; old tasks removed | a whole night with only approved tasks |
 | **9** | Merge to main and release together | the owner says so |
 
@@ -383,7 +383,8 @@ From now on:
 
 1. **A fresh, short session per batch**, started from a one-page brief (section 10.1), not from a long history.
 2. **Batches of three.** Build three tasks, then the owner plays all three in one sitting and rates them
-   together. Batch 1 (T5, T13, T14) passed 2026-12-09. Next: rain and storm (step 6), then the eight new tasks in batches.
+   together. Batch 1 (T5, T13, T14) passed 2026-12-09. Rain and storm (step 6) built 2026-12-09. Batch 2 (E1, E4, N7) built
+   2026-12-10. Next: W6, N3, W2, then W5, W7.
 3. **A solid 4 the first time.** A 3 gets one round of fixes from the owner's notes, then work goes on. Polish only
    at the end, if time is left.
 4. **Fewer pictures.** About six key frames per check (small); the robot and friend runs once a task is whole,

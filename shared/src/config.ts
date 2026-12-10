@@ -182,7 +182,7 @@ export const config = {
       // takes the new fuse from the tray (takeSec); move the mouse up to push it home (pushPerPx, at most pushMaxPerSec),
       // past arcAt with the lever up it arcs too. Its clips full and the lever up, the lights come up in onSec.
       fusePanel: { fuses: 4, stowSec: 1.2, leverPerPx: 0.005, leverMaxPerSec: 2.2, snapSec: 0.18, pullPerPx: 0.0045, pullMaxPerSec: 1.1, arcAt: 0.45, arcSec: 0.7, inspectSec: 1.5, bagSec: 1.0, backSec: 1.0, takeSec: 1.1, pushPerPx: 0.0045, pushMaxPerSec: 1.0, onSec: 2.0, lookHz: 10 },
-      // Open the safe (E4, being tried, GDD 26.18): a wall safe low in Guest Room 1. Its dial has `numbers` numbers; the
+      // Open the safe (E4, being tried, GDD 26.18): a small iron safe on the floor of Guest Room 1. Its dial has `numbers` numbers; the
       // code is `wheels` of them (from the night's seed, at least apart from each other), each written on a card in a
       // different upstairs room, with which of them it is. Hold the dial and move the mouse right to turn it right
       // (degPerPx, at most maxDegPerSec). Every number passes with a tick; at the wheel's number, and at `decoys` others

@@ -5,7 +5,7 @@ using System.Linq;
 namespace Haunted.Sim
 {
     /// <summary>
-    /// Open the safe (E4, GDD 26.18): a wall safe low in Guest Room 1. Its code is `wheels` numbers of a dial of `numbers`,
+    /// Open the safe (E4, GDD 26.18): a small iron safe on the floor of Guest Room 1. Its code is `wheels` numbers of a dial of `numbers`,
     /// new each night (from the night's seed), each written on a card in a different upstairs room. Hold the dial and move
     /// the mouse right to turn it right. Every number passes with a tick; at the wheel's number and at a few others the
     /// fence touches a gate, a double click, and the dial gives a little: the cards say which of them is the one. The first
