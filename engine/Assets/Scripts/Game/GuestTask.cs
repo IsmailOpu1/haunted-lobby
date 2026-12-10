@@ -29,6 +29,9 @@ namespace Haunted.Game
         const float GuestHeightM = 1.68f, ClearAlpha = 0.28f, FocusAlpha = 0.55f, LungeStopM = 0.45f;
         static readonly Color Pale = new Color(0.78f, 0.84f, 0.9f);
         const float GlowShare = 0.3f;
+        /// <summary>Behind you it stands no nearer than this, with room for its body (half as wide, this far past it) clear
+        /// of walls and furniture at its knees and its head.</summary>
+        const float BehindLeastM = 0.7f, BehindStepM = 0.1f, BodyHalfM = 0.28f, BodyPastM = 0.3f, KneeM = 0.45f, HeadM = 1.5f;
 
         public readonly GuestModel model;
         public readonly GuestLogic logic;
@@ -189,7 +192,7 @@ namespace Haunted.Game
                 spotWas = logic.Spot;
                 // Behind you: lastM back from where you stand, the way you face as it goes there.
                 var back = Vector3.ProjectOnPlane(-eye.forward, Vector3.up).normalized;
-                behindAt = new Vector3(eye.position.x, events.FloorY != null ? events.FloorY() : eye.position.y - 1.55f, eye.position.z) + back * (float)GuestLogic.N("lastM");
+                behindAt = new Vector3(eye.position.x, events.FloorY != null ? events.FloorY() : eye.position.y - 1.55f, eye.position.z) + back * Behind(back);
             }
             var at = logic.Spot >= 0 && logic.Spot < model.Spots.Count ? model.Spots[logic.Spot] : behindAt;
             if (logic.Lunge < 0) lungeHeld = false;
@@ -205,6 +208,24 @@ namespace Haunted.Game
             var d = chest - ray.origin;
             OffDeg = Vector3.Angle(ray.direction, d);
             DistM = new Vector2(d.x, d.z).magnitude;
+        }
+
+        /// <summary>How far behind you it stands: lastM, or nearer where a wall or furniture is in the way.</summary>
+        float Behind(Vector3 back)
+        {
+            float far = (float)GuestLogic.N("lastM");
+            if (events.ClearFromMe == null) return far;
+            var side = Vector3.Cross(Vector3.up, back) * BodyHalfM;
+            for (float d = far; d > BehindLeastM; d -= BehindStepM)
+            {
+                var to = back * (d + BodyPastM);
+                bool clear = true;
+                foreach (var h in new[] { KneeM, HeadM })
+                    foreach (var s in new[] { -1, 0, 1 })
+                        clear &= events.ClearFromMe(to + side * s, h);
+                if (clear) return d;
+            }
+            return BehindLeastM;
         }
 
         void Show(float dt)

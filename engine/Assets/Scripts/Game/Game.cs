@@ -2011,6 +2011,7 @@ namespace Haunted.Game
                 Face = me.Face,
                 Shake = me.Shake,
                 Viewfinder = up => hud.TaskViewfinder = up,
+                ClearFromMe = (off, h) => hotel.Collision.LineOfSight(me.State.X, me.State.Z, me.State.X + off.x, me.State.Z - off.z, h),
                 Flash = () => hud.TaskFlashAt = Time.realtimeSinceStartupAsDouble,
                 AlwaysScare = tryTask != null,
                 MayScare = () => night.End == null && string.IsNullOrEmpty(room.State.meeting) && !haunting.Hunting && !haunting.Warned(Time.realtimeSinceStartupAsDouble),

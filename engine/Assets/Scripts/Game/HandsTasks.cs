@@ -55,6 +55,8 @@ namespace Haunted.Game
         /// <summary>Your camera's viewfinder up or down for a task (the guest's, N7), and its flash going off.</summary>
         public Action<bool> Viewfinder;
         public Action Flash;
+        /// <summary>Nothing solid from where you stand to there (an offset on the floor, in Unity), at that height above it.</summary>
+        public Func<Vector3, float, bool> ClearFromMe;
     }
 
     public abstract class HandsTask
