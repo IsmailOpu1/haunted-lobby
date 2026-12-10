@@ -17,14 +17,16 @@ namespace Haunted.Game
     {
         /// <summary>Where the camera rests in your hand below your eyes, and where it is at your eye (from your eyes: right,
         /// up, forward); it is drawn until it is this near your eye, then you see through it.</summary>
-        static readonly Vector3 RestAt = new Vector3(-0.1f, -0.36f, 0.3f), EyeAt = new Vector3(0, -0.03f, 0.1f);
+        static readonly Vector3 RestAt = new Vector3(-0.07f, -0.22f, 0.3f), EyeAt = new Vector3(0, -0.02f, 0.08f);
+        /// <summary>At rest the camera is tipped forward this far (its top and lens toward you), level at your eye.</summary>
+        const float RestTipDeg = 35;
         const float SeeThroughAt = 0.97f;
         /// <summary>The forearm from the hand: down, back and out to your left side (from your eyes), this long.</summary>
         static readonly Vector3 ArmWay = new Vector3(-0.25f, -0.75f, -0.6f);
         const float ArmM = 0.3f;
         /// <summary>The guest: how tall, how pale (see-through at rest, clearer in focus), and where its eyes look from.</summary>
         public const float ChestM = 1.25f;
-        const float GuestHeightM = 1.68f, ClearAlpha = 0.22f, FocusAlpha = 0.5f, LungeStopM = 0.45f;
+        const float GuestHeightM = 1.68f, ClearAlpha = 0.28f, FocusAlpha = 0.55f, LungeStopM = 0.45f;
         static readonly Color Pale = new Color(0.78f, 0.84f, 0.9f);
 
         public readonly GuestModel model;
@@ -88,7 +90,7 @@ namespace Haunted.Game
             guest = CharacterBody.Make(pick[(m.Id ?? "").Length % pick.Count], HauntedQuality.Current == HauntedQuality.Level.Low, GuestHeightM);
             if (guest != null)
             {
-                guestMat = Mat(Pale, Look.UnlitClear, ClearAlpha);
+                guestMat = Mat(Pale, Look.Clear, ClearAlpha);
                 foreach (var r in guest.Root.GetComponentsInChildren<Renderer>(true))
                 {
                     var mats = new Material[r.sharedMaterials.Length];
@@ -96,7 +98,6 @@ namespace Haunted.Game
                     r.sharedMaterials = mats;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
-                if (guest.Animation != null && guest.Animation.GetClip("idle") != null) guest.Animation.Play("idle");
                 guest.Root.SetActive(false);
             }
             was = logic.Now;
@@ -166,6 +167,8 @@ namespace Haunted.Game
             wasHolding = f.Holding;
             Measure(f.Ray);
             logic.Update(f.Dt, click, OffDeg, DistM, f.LookSpeed);
+            // Where it stands after this frame (it may have gone to another spot).
+            Measure(f.Ray);
             if (logic.Now != was) { beats++; was = logic.Now; }
             Show((float)f.Dt);
         }
@@ -211,7 +214,12 @@ namespace Haunted.Game
             if (guest != null)
             {
                 bool there = see && (logic.Now == GuestLogic.Step.Look || logic.Now == GuestLogic.Step.Gone && logic.Flash >= 0);
-                if (guest.Root.activeSelf != there) guest.Root.SetActive(there);
+                if (guest.Root.activeSelf != there)
+                {
+                    guest.Root.SetActive(there);
+                    // It stands as anyone waiting stands (the players' own idle), from the start each time it is seen.
+                    if (there && guest.Animation != null && guest.Animation.GetClip("idle") != null) guest.Animation.Play("idle");
+                }
                 if (there && events.Eye != null)
                 {
                     var eyeAt = events.Eye.transform.position;
@@ -226,7 +234,7 @@ namespace Haunted.Game
             if (events.Eye == null || Tool.parent == null) return;
             var eye = events.Eye.transform;
             var at = Vector3.Lerp(eye.TransformPoint(RestAt), eye.TransformPoint(EyeAt), e);
-            var turn = Quaternion.Slerp(eye.rotation * Quaternion.Euler(-25, 0, 0), eye.rotation, e);
+            var turn = Quaternion.Slerp(eye.rotation * Quaternion.Euler(RestTipDeg, 0, 0), eye.rotation, e);
             float scale = Mathf.Tan(HauntedHeld.HeldFovDeg * Mathf.Deg2Rad / 2) / Mathf.Tan(events.Eye.fieldOfView * Mathf.Deg2Rad / 2);
             Tool.localPosition = Vector3.zero;
             Tool.localRotation = Quaternion.identity;

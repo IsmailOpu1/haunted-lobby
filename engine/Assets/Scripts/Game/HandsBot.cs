@@ -1057,6 +1057,7 @@ namespace Haunted.Game
                 {
                     // Held on it (it may come at you, from behind): the view follows it.
                     if (l.Lunge >= 0) { var d = (at() - Me.Camera.transform.position).normalized; Me.Yaw = Math.Atan2(-d.x, d.z); Me.Pitch = Math.Asin(d.y); }
+                    else if (t.OffDeg > GuestLogic.N("frameDeg")) yield return Aim(at());
                     if (!half && l.Focus > 0.5) { half = true; shoot("focusing"); }
                     w += Dt;
                     yield return null;

@@ -271,6 +271,7 @@ namespace Haunted.Game
         {
             Show(viewfinder, raised);
             if (raised) Set(viewfinderText, text ?? "Click to take the photo · put the camera away to lower it");
+            Show(viewfinderText, raised && text != "");
         }
 
         /// <summary>main.ts setSoundCues: one row each, an arrow toward it unless it is everywhere.</summary>

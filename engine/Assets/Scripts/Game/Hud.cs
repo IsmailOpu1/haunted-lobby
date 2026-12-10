@@ -198,7 +198,7 @@ namespace Haunted.Game
                 // body.in-room:not(.looking) ... visibility: hidden); the countdown and reveal stay on top.
                 case "night": if (!PageUp) DrawNight(s, now); break;
             }
-            float flash = ScreenFlash(now - ScreenFlashAt, ScreenFlashGentle);
+            float flash = Mathf.Max(ScreenFlash(now - ScreenFlashAt, ScreenFlashGentle), TaskFlash(now - TaskFlashAt));
             if (flash > 0) Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(1, 1, 1, flash));
             if (night.Banner != null && now < night.BannerUntil)
                 GUI.Label(new Rect(Screen.width / 2f - 400, 90, 800, 70), Options.Keys.Hint(night.Banner), big);
@@ -208,6 +208,18 @@ namespace Haunted.Game
         /// style.css #screen-flash: white at 0.9 that fades out over 0.6 s (ease-out); in photosensitivity
         /// mode a glow that rises to 0.25 over 0.5 s (ease-in), then fades over 1.4 s (ease-in-out).
         /// </summary>
+        /// <summary>A task's own flash (the guest's camera, N7): low and quick, as it goes off again and again; gentler still
+        /// for the photosensitive.</summary>
+        public double TaskFlashAt = double.NegativeInfinity;
+        const float TaskFlashPeak = 0.35f, TaskFlashSec = 0.35f, GentleTaskFlashPeak = 0.12f;
+
+        static float TaskFlash(double t)
+        {
+            if (t < 0 || t >= TaskFlashSec) return 0;
+            float k = 1 - (float)(t / TaskFlashSec);
+            return (Options.Photosensitive ? GentleTaskFlashPeak : TaskFlashPeak) * k * k;
+        }
+
         static float ScreenFlash(double t, bool gentle)
         {
             if (t < 0) return 0;
@@ -305,7 +317,7 @@ namespace Haunted.Game
             }
             else Ui.SetRoom(null, null);
 
-            Ui.SetCameraRaised(live && (CameraRaised || TaskViewfinder), TaskViewfinder ? "Click to take the photo · step away to lower it" : null);
+            Ui.SetCameraRaised(live && (CameraRaised || TaskViewfinder), TaskViewfinder ? "" : null);
             Ui.SetSoundCues(SoundCues, live && !meeting);
             Ui.SetLooking(live && !meeting && Cursor.lockState == CursorLockMode.Locked, RoomPage);
 
@@ -372,7 +384,7 @@ namespace Haunted.Game
 
             if (Meeting != null) Meeting.ShowUi(live && s.stage == "night" && meeting, s, sessionId(), Ui);
             Ui.SetEnd(night.End, night.EndPhotos, s.host == sessionId());
-            Ui.SetFlash(ScreenFlash(now - ScreenFlashAt, ScreenFlashGentle));
+            Ui.SetFlash(Mathf.Max(ScreenFlash(now - ScreenFlashAt, ScreenFlashGentle), TaskFlash(now - TaskFlashAt)));
         }
 
         void DrawCentre(string head, string text, string extra, Color headColor)
@@ -461,7 +473,7 @@ namespace Haunted.Game
                 var frame = new Rect(Screen.width * 0.2f, Screen.height * 0.18f, Screen.width * 0.6f, Screen.height * 0.6f);
                 foreach (var edge in new[] { new Rect(frame.x, frame.y, frame.width, 2), new Rect(frame.x, frame.yMax, frame.width, 2), new Rect(frame.x, frame.y, 2, frame.height), new Rect(frame.xMax, frame.y, 2, frame.height + 2) })
                     Fill(edge, new Color(1, 1, 1, 0.7f));
-                GUI.Label(new Rect(frame.x, frame.yMax + 8, frame.width, 30), TaskViewfinder ? "Click to take the photo · step away to lower it" : "Click to take the photo · put the camera away to lower it", new GUIStyle(label) { alignment = TextAnchor.UpperCenter });
+                if (!TaskViewfinder) GUI.Label(new Rect(frame.x, frame.yMax + 8, frame.width, 30), "Click to take the photo · put the camera away to lower it", new GUIStyle(label) { alignment = TextAnchor.UpperCenter });
             }
             DrawSoundCues();
 
