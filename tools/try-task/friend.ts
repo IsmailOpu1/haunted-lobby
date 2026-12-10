@@ -874,7 +874,7 @@ while (env.FRIEND_SHOW === "roses") {
   await choreBack("roses");
 }
 
-const fu = config.tasks.hands.furnace;
+const fc = config.tasks.hands.furnace;
 let furnaceRounds = 0;
 while (env.FRIEND_SHOW === "furnace") {
   // One scuttle needed one round, two the next (the server rolls it in a real night).
@@ -882,13 +882,13 @@ while (env.FRIEND_SHOW === "furnace") {
   room.send("debug", { errandNeed: need });
   await choreStart("furnace");
   if (!(await toChore("furnace"))) continue;
-  const f: Record<string, number> = { hatch: 0, step: 0, brought: 1, fed: 0, set: 0, take: 0, tilt: 0, down: 0, coal: 1, flow: 0, fire: fu.startFire, fireTo: fu.startFire, choke: -1, blowback: -1, wheel: 0, handDeg: 0, regrip: -1, needle: fu.startPressure, chokes: 0, blowbacks: 0, bangs: 0 };
+  const f: Record<string, number> = { hatch: 0, step: 0, brought: 1, fed: 0, set: 0, take: 0, tilt: 0, down: 0, coal: 1, flow: 0, fire: fc.startFire, fireTo: fc.startFire, choke: -1, blowback: -1, wheel: 0, handDeg: 0, regrip: -1, needle: fc.startPressure, chokes: 0, blowbacks: 0, bangs: 0 };
   /** The fire grows toward what is fed, and once all are burnt the needle follows the fire less the valve. */
   const burn = (dt: number) => {
-    f.fire = f.fire! + Math.sign(f.fireTo! - f.fire!) * Math.min(Math.abs(f.fireTo! - f.fire!), dt / fu.fireSec);
+    f.fire = f.fire! + Math.sign(f.fireTo! - f.fire!) * Math.min(Math.abs(f.fireTo! - f.fire!), dt / fc.fireSec);
     if (f.fed! >= need) {
-      const settle = f.fire! * (1 - Math.min(1, f.wheel! / fu.openDeg) * fu.ventShare);
-      f.needle = f.needle! + (settle - f.needle!) * Math.min(1, dt / fu.pressureSec);
+      const settle = f.fire! * (1 - Math.min(1, f.wheel! / fc.openDeg) * fc.ventShare);
+      f.needle = f.needle! + (settle - f.needle!) * Math.min(1, dt / fc.pressureSec);
     }
   };
   const go = (sec: number, step: (t: number) => void) =>
@@ -899,19 +899,19 @@ while (env.FRIEND_SHOW === "furnace") {
   const feed = async (choke: boolean) => {
     f.step = 1;
     f.take = 0;
-    await go(fu.takeSec, (x) => (f.take = x));
+    await go(fc.takeSec, (x) => (f.take = x));
     f.step = 2;
     await go(1.4, (x) => (f.tilt = (choke ? 0.95 : 0.7) * ease(x)));
     let choked = false;
     await go(choke ? 4 : 5, (x) => {
-      f.flow = choke && x < 0.3 ? fu.coalPerSec * 0.9 : fu.coalPerSec * 0.18;
+      f.flow = choke && x < 0.3 ? fc.coalPerSec * 0.9 : fc.coalPerSec * 0.18;
       f.coal = Math.max(0, 1 - x);
-      f.fireTo = Math.min(1, fu.startFire + (f.fed! + 1 - f.coal!) / need);
+      f.fireTo = Math.min(1, fc.startFire + (f.fed! + 1 - f.coal!) / need);
       if (choke && !choked && x > 0.12) {
         choked = true;
         f.choke = 0;
         f.chokes = f.chokes! + 1;
-        f.fire = Math.max(0, f.fire! - fu.chokeLoss);
+        f.fire = Math.max(0, f.fire! - fc.chokeLoss);
       }
       if (f.choke! >= 0) f.choke = f.choke! + 0.1 / 1.6 >= 1 ? -1 : f.choke! + 0.1 / 1.6;
       if (choke && x > 0.3) f.tilt = Math.max(0.7, f.tilt! - 0.02);
@@ -921,7 +921,7 @@ while (env.FRIEND_SHOW === "furnace") {
     const tilted = f.tilt!;
     await go(0.6, (x) => (f.tilt = tilted * (1 - x)));
     f.step = 3;
-    await go(fu.setSec, (x) => (f.down = x));
+    await go(fc.setSec, (x) => (f.down = x));
     f.fed = f.fed! + 1;
     f.coal = 1;
     f.down = 0;
@@ -929,8 +929,8 @@ while (env.FRIEND_SHOW === "furnace") {
   // The scuttle set down from their hand; the door pulled open, swinging on by itself; the banked fire blows back.
   await go(1.1, (x) => (f.set = x));
   f.set = 1;
-  await go(1.2, (x) => (f.hatch = fu.doorFreeAt * ease(x)));
-  await go((1 - fu.doorFreeAt) / fu.doorSwingPerSec, (x) => (f.hatch = fu.doorFreeAt + (1 - fu.doorFreeAt) * x));
+  await go(1.2, (x) => (f.hatch = fc.doorFreeAt * ease(x)));
+  await go((1 - fc.doorFreeAt) / fc.doorSwingPerSec, (x) => (f.hatch = fc.doorFreeAt + (1 - fc.doorFreeAt) * x));
   f.blowback = 0;
   f.blowbacks = 1;
   await go(0.9, (x) => (f.blowback = x));
@@ -957,22 +957,22 @@ while (env.FRIEND_SHOW === "furnace") {
   await go(1.6, (x) => (f.hatch = 1 - ease(x)));
   f.step = 6;
   await go(1.5, () => {});
-  const still = ((1 - (fu.safeMin + fu.safeMax) / 2) / fu.ventShare) * fu.openDeg;
+  const still = ((1 - (fc.safeMin + fc.safeMax) / 2) / fc.ventShare) * fc.openDeg;
   while (f.wheel! < still - 1) {
-    const from = f.wheel!, turnBy = Math.min(fu.regripDeg, still - from);
+    const from = f.wheel!, turnBy = Math.min(fc.regripDeg, still - from);
     await go(turnBy / 70, (x) => {
       f.wheel = from + turnBy * x;
       f.handDeg = turnBy * x;
     });
     f.handDeg = 0;
     f.regrip = 0;
-    await go(fu.regripSec, (x) => (f.regrip = x));
+    await go(fc.regripSec, (x) => (f.regrip = x));
     f.regrip = -1;
   }
   let held = 0;
-  for (let i = 0; i < 400 && held < fu.holdSec + 0.5; i++) {
+  for (let i = 0; i < 400 && held < fc.holdSec + 0.5; i++) {
     await go(0.1, () => {});
-    held = f.needle! >= fu.safeMin && f.needle! <= fu.safeMax ? held + 0.1 : 0;
+    held = f.needle! >= fc.safeMin && f.needle! <= fc.safeMax ? held + 0.1 : 0;
   }
   f.step = 7;
   send("taskLook", { ...f });
