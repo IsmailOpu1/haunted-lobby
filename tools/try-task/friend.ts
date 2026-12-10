@@ -694,6 +694,7 @@ const CHORES: Record<string, { id: string; item: string; at: Spot; stand: Spot; 
   furnace: { id: "task-boiler", item: "coalScuttle", at: { x: 112.2, z: -20 }, stand: { x: 113.15, z: -20 }, back: { x: 114.1, z: -21 }, watcher: { x: 114.3, z: -18.7 } },
   fuses: { id: "task-fuses", item: "fuse", at: { x: 22.55, z: -18.6 }, stand: { x: 22.0, z: -18.6 }, back: { x: 21.1, z: -19.8 }, watcher: { x: 21.0, z: -17.2 } },
   safe: { id: "task-safe", item: "", at: { x: 85.6, z: 11.05 }, stand: { x: 85.65, z: 10.4 }, back: { x: 84.6, z: 9.6 }, watcher: { x: 86.6, z: 10.0 } },
+  guest: { id: "task-guest", item: "", at: { x: 83.5, z: -11.35 }, stand: { x: 84.6, z: -10.2 }, back: { x: 85.6, z: -8.6 }, watcher: { x: 86.4, z: -9.0 } },
 };
 /** Over sec seconds, step(t) for t from 0 to 1, telling the look (about ten times a second). */
 async function chore(shown: Record<string, number>, sec: number, step: (t: number) => void) {
@@ -1138,6 +1139,43 @@ while (env.FRIEND_SHOW === "safe") {
   await pause(0.8);
   note(done ? "opened the safe" : "the safe was not done");
   await choreBack("safe");
+}
+
+// ---------------------------------------------------------------- N7: FRIEND_SHOW=guest
+// The guest's spots in Guest Room 3 (maps/hotel task-guest trial.spots): they turn to one, hold still, and the flash goes off.
+const gu = config.tasks.hands.guest;
+const GUEST_SPOTS = [{ x: 86.4, z: -13.35 }, { x: 83.5, z: -11.35 }, { x: 81, z: -12.25 }, { x: 81.45, z: -9.6 }, { x: 83.4, z: -7.65 }, { x: 87.95, z: -11.6 }];
+let guestRounds = 0;
+while (env.FRIEND_SHOW === "guest") {
+  // Every other round one flash goes off too soon, at nothing.
+  const careless = guestRounds++ % 2 === 1;
+  await choreStart("guest");
+  if (!(await toChore("guest"))) continue;
+  const s: Record<string, number> = { lens: 0, step: 0, shots: 0, flashes: 0, focus: 0, start: 0 };
+  await chore(s, gu.raiseSec, (x) => (s.lens = x));
+  s.step = 1;
+  const flash = async () => { s.flashes! += 1; send("taskLook", { ...s }); await chore(s, gu.flashSec, () => {}); };
+  for (let i = 0; i < gu.shots; i++) {
+    const at = GUEST_SPOTS[(guestRounds * 2 + i * 3) % GUEST_SPOTS.length]!;
+    await look(turn(at.x, at.z), -0.05, 1.2);
+    if (careless && i === 0) { await flash(); await pause(0.6); }
+    await chore(s, gu.focusSec + 0.3, (x) => (s.focus = x));
+    s.shots! += 1;
+    s.focus = 0;
+    await flash();
+    s.step = i + 1 < gu.shots ? 2 : 3;
+    send("taskLook", { ...s });
+    await pause(gu.goneSec);
+    s.step = 1;
+  }
+  s.step = 3;
+  await chore(s, gu.lowerSec, (x) => (s.lens = 1 - x));
+  s.step = 4;
+  send("taskLook", { ...s });
+  send("taskDone", { stationId: "task-guest" });
+  await pause(0.8);
+  note("photographed the guest");
+  await choreBack("guest");
 }
 
 for (;;) {

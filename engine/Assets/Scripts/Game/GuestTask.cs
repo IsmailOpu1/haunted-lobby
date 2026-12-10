@@ -68,13 +68,13 @@ namespace Haunted.Game
         {
             model = m;
             events = e;
-            logic = m.Kept ?? new GuestLogic(Heard, m.Spots.Count, Random.Range(0, int.MaxValue));
+            logic = m.Kept ?? new GuestLogic(Heard, m.Spots.Count, UnityEngine.Random.Range(0, int.MaxValue));
             logic.Rehear(Heard);
             m.Kept = logic;
             Tool = new GameObject("Hand").transform;
             palm = new GameObject("Camera grip").transform;
             palm.SetParent(Tool, false);
-            cameraThing = Items.Make("camera").transform;
+            cameraThing = Things.Make("camera").transform;
             cameraThing.SetParent(palm, false);
             if (e.Held != null)
             {
